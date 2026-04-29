@@ -1,8 +1,13 @@
+import { PageTransition } from "../../../shared/PageTransition"
 
 
-export function Dashboard(){
 
-    return(<h1 className="font-bold">Home Teste</h1>)
-        
+export function Dashboard() {
+
+    return (
+        <PageTransition>
+            <h1 className="font-bold">Dashboard</h1>
+        </PageTransition>
+    )
     
 }
