@@ -18,27 +18,96 @@
 
 .jm .jm-scroll { width: 100%; }
 .jm .jm-scroll.is-horizontal { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 26px; }
-.jm .jm-scroll.is-vertical { display: none; }
+.jm .jm-scroll.is-vertical, .jm .jm-frame.is-vertical { display: none; }
 
 @container (max-width: 840px) {
-  .jm .jm-scroll.is-horizontal { display: none; }
-  .jm .jm-scroll.is-vertical { display: block; }
+  .jm .jm-scroll.is-horizontal, .jm .jm-frame.is-horizontal { display: none; }
+  .jm .jm-scroll.is-vertical, .jm .jm-frame.is-vertical { display: block; }
 }
 
 /* orientation="vertical": só o mapa vertical, em qualquer largura. */
-.jm.is-vertical-only .jm-scroll.is-vertical { display: block; }
+.jm.is-vertical-only .jm-scroll.is-vertical, .jm.is-vertical-only .jm-frame.is-vertical { display: block; }
 
-/* scrollable: a altura vem de quem usa o mapa; a trilha rola por dentro sem arrastar a página. */
+/*
+ * scrollable: a moldura (.jm-frame) tem a borda e fica parada; só a trilha rola por
+ * dentro, sem arrastar a página. A barra nativa fica oculta (cortaria a borda
+ * arredondada); sombras internas mostram que há mais trilha e um indicador fino,
+ * recuado dos cantos, mostra a posição. Vertical: altura vem de quem usa o mapa.
+ * Horizontal: altura do próprio mapa, largura do contêiner.
+ */
 .jm.is-scroll-y { height: 100%; min-height: 0; }
-.jm.is-scroll-y .jm-scroll.is-vertical {
-  height: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+
+.jm .jm-frame {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 3px solid var(--sp-black);
   border-radius: 26px;
-  scrollbar-width: thin;
+  /* Recorte da trilha com raio interno, sem vazar nos cantos. */
+  isolation: isolate;
 }
+
+.jm .jm-frame.is-vertical { height: 100%; max-width: 420px; margin: 0 auto; }
+.jm .jm-frame.is-horizontal { width: 100%; }
+
+/* Dentro da moldura o rolador sempre aparece (quem some é a moldura). */
+.jm .jm-frame > .jm-scroll.is-vertical,
+.jm .jm-frame > .jm-scroll.is-horizontal { display: block; border-radius: 0; overscroll-behavior: contain; scrollbar-width: none; }
+.jm .jm-frame > .jm-scroll.is-vertical { height: 100%; overflow-x: hidden; overflow-y: auto; }
+.jm .jm-frame > .jm-scroll.is-horizontal { overflow-x: auto; overflow-y: hidden; }
+.jm .jm-frame > .jm-scroll::-webkit-scrollbar { display: none; }
+.jm .jm-frame .jm-board { border: 0; border-radius: 0; }
+.jm .jm-frame .jm-board.is-vertical { max-width: none; }
+
+.jm .jm-fade {
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.jm .jm-frame.is-vertical .jm-fade { right: 0; left: 0; height: 30px; }
+.jm .jm-frame.is-vertical .jm-fade.is-start { top: 0; background: linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0)); }
+.jm .jm-frame.is-vertical .jm-fade.is-end { bottom: 0; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.28)); }
+.jm .jm-frame.is-horizontal .jm-fade { top: 0; bottom: 0; width: 30px; }
+.jm .jm-frame.is-horizontal .jm-fade.is-start { left: 0; background: linear-gradient(to right, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0)); }
+.jm .jm-frame.is-horizontal .jm-fade.is-end { right: 0; background: linear-gradient(to left, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0)); }
+.jm .jm-frame:not([data-scroll='none'])[data-at-start='false'] .jm-fade.is-start,
+.jm .jm-frame:not([data-scroll='none'])[data-at-end='false'] .jm-fade.is-end { opacity: 1; }
+
+.jm .jm-rail {
+  position: absolute;
+  z-index: 5;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  transition: opacity 180ms ease, width 120ms ease, height 120ms ease;
+}
+
+.jm .jm-frame.is-vertical .jm-rail { top: 22px; right: 7px; bottom: 22px; width: 6px; }
+.jm .jm-frame.is-horizontal .jm-rail { right: 22px; bottom: 7px; left: 22px; height: 6px; }
+.jm .jm-frame:not([data-scroll='none']) .jm-rail { opacity: 1; }
+.jm .jm-frame.is-vertical[data-scroll='y'] .jm-rail:hover { width: 10px; }
+.jm .jm-frame.is-horizontal[data-scroll='x'] .jm-rail:hover { height: 10px; }
+
+.jm .jm-thumb {
+  --jm-thumb-len: max(40px, calc(var(--jm-thumb, 1) * 100%));
+  position: absolute;
+  border-radius: 999px;
+  background: var(--sp-black);
+  box-shadow: 0 0 0 2px rgba(249, 238, 220, 0.6);
+  cursor: grab;
+  touch-action: none;
+}
+
+.jm .jm-frame.is-vertical .jm-thumb { top: calc(var(--jm-progress, 0) * (100% - var(--jm-thumb-len))); left: 0; width: 100%; height: var(--jm-thumb-len); }
+.jm .jm-frame.is-horizontal .jm-thumb { top: 0; left: calc(var(--jm-progress, 0) * (100% - var(--jm-thumb-len))); width: var(--jm-thumb-len); height: 100%; }
+
+/* Área de toque maior que o traço visível. */
+.jm .jm-thumb::before { content: ''; position: absolute; inset: -8px; }
+.jm .jm-thumb:active { cursor: grabbing; }
+.jm .jm-frame[data-scroll='none'] .jm-thumb { pointer-events: none; }
 
 .jm .jm-board {
   position: relative;
@@ -205,4 +274,5 @@
   .jm .jm-node { transition: none; }
   .jm .jm-node:hover { transform: none; }
   .jm .jm-nodes > li.is-dim .jm-pebble { transition: none; }
+  .jm .jm-fade, .jm .jm-rail { transition: none; }
 }
