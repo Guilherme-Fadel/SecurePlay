@@ -1,4 +1,4 @@
-import { ContentLoading } from '@/components/shared/ContentLoading';
+import { LessonLoading } from './LessonLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, PlayCircle, RotateCcw } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -141,10 +141,10 @@ export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolv
   };
 
   if (loading || !aula) {
-    if (!aulaError) return <ContentLoading variant="reader" />;
+    if (!aulaError) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
     return <LessonState message={aulaError} kind={errorKind} onRetry={refetch} onBack={onBack} />;
   }
-  if (onTypeResolved && aula.type !== 'video') return <ContentLoading variant="reader" />;
+  if (onTypeResolved && aula.type !== 'video') return <LessonLoading aulaId={aulaId} modulo={modulo} />;
 
   const resumeAt = !aula.completed && !started && aula.content_url && aula.progress.lastVideoSecond > 0
     ? formatClock(aula.progress.lastVideoSecond) : null;

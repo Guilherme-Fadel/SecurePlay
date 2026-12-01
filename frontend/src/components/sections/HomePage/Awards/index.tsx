@@ -111,21 +111,20 @@ function AwardsHeader({ view, onViewChange, trail, prestigeBalance }: {
     <header className="al-header">
       <div>
         <h1 className="al-display al-title">{view === 'album' ? 'Meu álbum' : 'Colecionáveis'}</h1>
-        {view === 'album' && trail && (
+        {/* Carregando, a linha e o saldo ficam reservados (invisíveis): o cabeçalho não cresce quando os dados chegam. */}
+        {view === 'album' && (trail ? (
           <p className="al-lead">
             <strong>{trail.summary.unlocked} de {trail.summary.total}</strong> figurinhas coladas · Nível {trail.summary.level}
           </p>
-        )}
+        ) : <p className="al-lead is-pending" aria-hidden="true"><strong>0 de 0</strong> figurinhas coladas · Nível 0</p>)}
       </div>
       <div className="al-header-side">
         <AwardsTabs view={view} onChange={onViewChange} />
-        {prestigeBalance !== undefined && (
-          <p className="al-key">
-            <DigitalKeyIcon size={32} />
-            <strong>{prestigeBalance}</strong>
-            <span className="al-key-label">{prestigeBalance === 1 ? 'Chave Digital' : 'Chaves Digitais'}</span>
-          </p>
-        )}
+        <p className={`al-key${prestigeBalance === undefined ? ' is-pending' : ''}`} aria-hidden={prestigeBalance === undefined || undefined}>
+          <DigitalKeyIcon size={32} />
+          <strong>{prestigeBalance ?? 0}</strong>
+          <span className="al-key-label">{prestigeBalance === 1 ? 'Chave Digital' : 'Chaves Digitais'}</span>
+        </p>
       </div>
     </header>
   );

@@ -190,7 +190,7 @@ function loadModuleView(state, actions) {
     './ModulePageModel': { formatModuleNumber: String },
   });
   return load('src/components/sections/HomePage/Conteudos/ModuloDetalhes.tsx', {
-    '@/components/shared/ContentLoading': { ContentLoading: 'content-loading' },
+    '@/components/shared/GhostLoading': { GhostLoading: 'ghost-loading' },
     '@/hooks/useModulo': { useModulo: () => ({ ...state(), refetch: () => actions.push('fetch') }) },
     '@/hooks/useConteudos': { useConteudos: () => ({ modulos: null }) },
     './learnMapModel': loadLearnMapModel(),
@@ -237,8 +237,10 @@ test('module view: API failure offers retry and back; 403 shows reason and only 
   actions.length = 0;
   current = { modulo: null, loading: true, error: null, errorKind: null };
   tree = render();
-  assert.ok(tree.some((n) => n.type === 'content-loading' && n.props.variant === 'module'));
-  const exits = tree.filter((n) => n.type === 'button' || n.type === 'app-button');
+  assert.ok(tree.some((n) => n.type === 'ghost-loading' && n.props.label === 'Carregando o módulo'));
+  // Botões dentro do fantasma de carregamento (GhostLoading) são inertes; a única saída real é voltar.
+  const outside = (node) => !node || typeof node !== 'object' || node.type === 'ghost-loading' ? [] : typeof node.type === 'function' ? outside(node.type(node.props)) : [node, ...React.Children.toArray(node.props?.children).flatMap(outside)];
+  const exits = outside(ModuloDetalhes({ moduloId: 1, onBack: () => actions.push('back'), onSelectAula() {} })).filter((n) => n.type === 'button' || n.type === 'app-button');
   assert.equal(exits.length, 1);
   exits[0].props.onClick();
   assert.deepEqual(actions, ['back']);

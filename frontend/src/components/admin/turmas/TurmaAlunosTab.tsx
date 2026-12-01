@@ -14,6 +14,7 @@ import { adicionarAlunosTurma, listarAlunosDaJornada, listarAlunosTurma, remover
 import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 function dataCurta(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -55,7 +56,7 @@ function AdicionarAlunos({ escopo, turmaId, onClose, onAdicionados }: { escopo: 
       </div>
       <fieldset className="turma-add-list" disabled={salvando}>
         <legend className="sr-only">Alunos para adicionar</legend>
-        {candidatos.loading ? <p role="status">Carregando alunos…</p>
+        {candidatos.loading ? <LoadingIndicator label="Carregando alunos" />
           : candidatos.error ? <p role="alert">Não foi possível carregar os alunos. <AppButton variant="ghost" size="sm" onClick={candidatos.refetch}>Tentar novamente</AppButton></p>
           : !itens.length ? <p>{origem === 'nenhuma' ? 'Todos os alunos já estão em uma turma.' : 'Nenhum aluno encontrado.'}</p>
           : itens.map((aluno) => (

@@ -9,9 +9,18 @@ import { LearnContinue } from './LearnContinue';
 import { LearnLevels, LearnTerritoryPanel } from './LearnTerritory';
 import { LearnMap } from './LearnMap';
 import { buildLearnJourney, type LearnJourney, type TerritoryIndex } from './learnMapModel';
+import { GhostLoading } from '@/components/shared/GhostLoading';
+import type { Modulo } from '@/services/conteudo';
 import '@/styles/learn-map.css';
 
 interface ModuloListProps { onSelectModulo: (moduloId: number) => void; }
+
+/** Módulos de exemplo do carregamento (só dão formato ao mapa em silhueta; o texto não aparece). */
+const GHOST_LEARN = buildLearnJourney([1, 2, 3, 4].map((id): Modulo => ({
+  id, title: 'Módulo da jornada', description: 'Descrição do módulo.', thumbnail: null, artworkUrl: null, type: 'misto',
+  category: 'Segurança', difficulty: 'iniciante', xp_total: 300, xp_bonus: 50, order: id, totalAulas: 4,
+  completedAulas: id === 1 ? 4 : 0, progress: id === 1 ? 100 : 0, hasStarted: id === 1, lastAccessedAt: null, nextAulaId: null,
+})), 2);
 
 const LEAD = 'Escolha o nível. Cada parada do mapa é um módulo, com capítulos e aulas dentro.';
 
@@ -24,23 +33,6 @@ function LearnHeader({ children }: { children?: ReactNode }) {
       </div>
       {children}
     </header>
-  );
-}
-
-function LearnSkeleton() {
-  return (
-    <div className="lv-skeleton-wrap" aria-busy="true" aria-label="Carregando os módulos">
-      <span className="lv-skeleton is-next" />
-      <div className="lv-columns">
-        <div className="lv-skeleton-col">
-          <span className="lv-skeleton is-title" />
-          <span className="lv-skeleton is-row" />
-          <span className="lv-skeleton is-row" />
-          <span className="lv-skeleton is-row" />
-        </div>
-        <span className="lv-skeleton is-map" />
-      </div>
-    </div>
   );
 }
 
@@ -73,8 +65,7 @@ function useTerritorySelection(learn: LearnJourney) {
   return { visible, index, territory: learn.territories[index], setPicked };
 }
 
-function LearnMessage({ status, onRetry }: { status: Exclude<LoadStatus, 'ready'>; onRetry: () => void }) {
-  if (status === 'loading') return <LearnSkeleton />;
+function LearnMessage({ status, onRetry }: { status: 'error' | 'empty'; onRetry: () => void }) {
   if (status === 'error') {
     return (
       <div className="lv-state" role="alert">
@@ -95,25 +86,33 @@ function LearnMessage({ status, onRetry }: { status: Exclude<LoadStatus, 'ready'
 
 /** Mapa de módulos do Aprender (canvas Aprender-tela V4). */
 export function ModuloList({ onSelectModulo }: ModuloListProps) {
-  const { learn, status, refetch } = useLearnData();
+  const { learn: loaded, status, refetch } = useLearnData();
+  // Carregando: o próprio mapa em silhueta, com módulos de exemplo (mesmo tamanho da tela pronta).
+  const ghost = status === 'loading';
+  const learn = ghost ? GHOST_LEARN : loaded;
   const selection = useTerritorySelection(learn);
   const { setContentTarget } = useSectionContext();
   const openAula = (moduloId: number, aulaId: number) => setContentTarget({ moduloId, aulaId });
 
-  if (status !== 'ready') {
+  if (status === 'error' || status === 'empty') {
     return <div className="learn-v"><LearnHeader /><LearnMessage status={status} onRetry={refetch} /></div>;
   }
-
-  return (
-    <div className="learn-v">
-      <LearnHeader>
-        {selection.visible.length > 1 && <LearnLevels territories={selection.visible} selected={selection.index} onSelect={selection.setPicked} />}
-      </LearnHeader>
+  const body = (
+    <>
       <LearnContinue journey={learn} onOpenAula={openAula} onOpenModulo={onSelectModulo} />
       <div className="lv-columns">
         {selection.territory && <LearnTerritoryPanel territory={selection.territory} onOpenModulo={onSelectModulo} />}
         <LearnMap journey={learn} activeTerritory={selection.index} onOpenModulo={onSelectModulo} />
       </div>
+    </>
+  );
+
+  return (
+    <div className="learn-v">
+      <LearnHeader>
+        {!ghost && selection.visible.length > 1 && <LearnLevels territories={selection.visible} selected={selection.index} onSelect={selection.setPicked} />}
+      </LearnHeader>
+      {ghost ? <GhostLoading label="Carregando os módulos">{body}</GhostLoading> : body}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { AdminPageHeader } from '../AdminListLayout';
 import { AdminRecordCard } from './AdminRecordCard';
 import { AdminFeedback } from './AdminFeedback';
 import { AppButton } from '@/components/ui/buttons/AppButton';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 type Draft = { nome: string; cadastro: CompanyRegistrationDraft };
 export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
@@ -47,7 +48,7 @@ export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
     </> : undefined} />
     {message && <AdminFeedback variant={message.error ? 'error' : 'success'}>{message.text}</AdminFeedback>}
     {query.error && <AdminFeedback variant="error">Não foi possível carregar os dados. <AppButton variant="ghost" size="sm" onClick={query.refetch}>Tentar novamente</AppButton></AdminFeedback>}
-    {!draft ? !query.error && <p role="status">Carregando dados…</p> : <AdminRecordCard className="admin-company-registration-card" busy={saving}>
+    {!draft ? !query.error && <LoadingIndicator label="Carregando dados" /> : <AdminRecordCard className="admin-company-registration-card" busy={saving}>
       {!query.data?.completo && <p className="company-registration-note">Este cadastro ainda tem informações não preenchidas. Os acessos existentes continuam disponíveis.</p>}
       <form ref={form} onSubmit={event => { event.preventDefault(); void save(); }}>
         <CompanyRegistrationFields nome={draft.nome} onNomeChange={nome => setDraft({ ...draft, nome })} value={draft.cadastro} onChange={cadastro => setDraft({ ...draft, cadastro })} readOnly={!canEdit} disabled={saving || Boolean(query.error)} empresaId={empresaId} />

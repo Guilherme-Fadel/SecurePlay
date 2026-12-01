@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 export interface AdminDataGridColumn<Row> {
   key: string;
@@ -31,7 +32,7 @@ export function AdminDataGrid<Row>({ columns, rows, rowKey, toolbar, footer, loa
     <section className={cn('admin-data-grid', className)} aria-busy={loading}>
       <div className="admin-data-grid-toolbar">{toolbar}</div>
       <div className="admin-data-grid-body">
-        {loading ? <div className="admin-data-grid-state" role="status">Carregando registros…</div>
+        {loading ? <LoadingIndicator label="Carregando registros" />
           : error ? <div className="admin-data-grid-state is-error" role="alert"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry}>Tentar novamente</button>}</div>
           : rows.length === 0 ? <div className="admin-data-grid-state">{empty}</div>
           : <div className="admin-data-grid-table-wrap"><table className="admin-data-grid-table" style={{ gridTemplateColumns: columns.map((column) => column.width ?? (column.className?.includes('admin-grid-icon-column') ? '64px' : column.key === 'level' ? '100px' : column.key === 'status' ? '140px' : 'minmax(0, 1fr)')).join(' ') }}>

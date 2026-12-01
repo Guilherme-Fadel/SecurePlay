@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react';
-import { CircleCheck, CircleX, Loader2, RotateCcw } from 'lucide-react';
+import { CircleCheck, CircleX, RotateCcw } from 'lucide-react';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import { useQuiz } from '@/hooks/useQuiz';
 import type { QuestionResponse, SubmitResult } from '@/services/challenge';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -43,9 +44,9 @@ export function QuizContent({ challengeId, onComplete, onClose }: Props) {
   let content: ReactNode;
 
   if (phase === 'idle' || phase === 'loading') {
-    content = <QuizLoading message="Carregando perguntas..." />;
+    content = <QuizLoading message="Carregando perguntas" />;
   } else if (phase === 'submitting') {
-    content = <QuizLoading message="Calculando resultado..." />;
+    content = <QuizLoading message="Calculando resultado" />;
   } else if (phase === 'error') {
     content = (
       <QuizState
@@ -171,10 +172,7 @@ function QuizPlaying({ question, index, total, previouslyAnswered, last, selecte
 function QuizLoading({ message }: { message: string }) {
   return (
     <div className="lesson-page">
-      <p className="lesson-empty lesson-loading" role="status" aria-busy="true">
-        <Loader2 className="lesson-spin" size={22} aria-hidden="true" />
-        <span>{message}</span>
-      </p>
+      <LoadingIndicator label={message} />
     </div>
   );
 }

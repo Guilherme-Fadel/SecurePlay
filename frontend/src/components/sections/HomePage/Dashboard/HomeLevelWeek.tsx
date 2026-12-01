@@ -66,7 +66,8 @@ export function HomeLevelWeek({ stats, streak }: HomeLevelWeekProps) {
         <p className="hv-eyebrow"><strong>{fmt(total)}</strong> XP no total</p>
         <div className="hv-xp-line">
           <strong>{stats ? `${fmt(points)} / ${fmt(range)} XP` : '— XP'}</strong>
-          {stats && <span>Faltam {fmt(stats.xpToNextLevel)} XP para o nível {nextLevel}</span>}
+          {/* Sem dados ainda, a linha fica reservada (vazia) para o card não crescer quando eles chegam. */}
+          {stats ? <span>Faltam {fmt(stats.xpToNextLevel)} XP para o nível {nextLevel}</span> : <span aria-hidden="true">&nbsp;</span>}
         </div>
         <div className="hv-track" role="progressbar" aria-label="Progresso de experiência" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={valueText} title={valueText}>
           <span className="hv-track-fill" style={{ width: `${percent}%` }} />

@@ -264,21 +264,7 @@ button.lv-mod:hover { transform: translateX(4px); }
 .lv-state p { color: var(--lv-muted); font-size: 16px; font-weight: 600; }
 .lv-state-art { width: 90px; }
 
-.lv-skeleton-wrap { display: flex; flex-direction: column; gap: 34px; }
-.lv-skeleton-col { display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 12px; }
-.lv-skeleton {
-  display: block;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--lv-muted) 22%, transparent);
-  animation: lv-pulse 1.4s ease-in-out infinite;
-}
 
-.lv-skeleton.is-next { height: 220px; border-radius: 34px; }
-.lv-skeleton.is-title { width: 60%; height: 48px; }
-.lv-skeleton.is-row { height: 88px; }
-.lv-skeleton.is-map { min-width: 0; height: clamp(380px, 62vh, 620px); flex: 1.25 1 460px; border-radius: 26px; }
-
-@keyframes lv-pulse { 50% { opacity: 0.45; } }
 
 /* ---------- Responsivo ---------- */
 @container learn-v (max-width: 900px) {
@@ -296,7 +282,7 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-next-art { width: 96px; }
   .lv-next h2 { font-size: 38px; }
   .lv-next-cta { flex: 1 1 100%; }
-  .lv-territory, .lv-map, .lv-skeleton-col, .lv-skeleton.is-map { flex-basis: 100%; }
+  .lv-territory, .lv-map { flex-basis: 100%; }
   .lv-territory-art { width: 56px; }
   .lv-territory-head .lv-display { font-size: 38px; }
   .lv-mod { gap: 12px; padding: 10px 12px; }
@@ -350,15 +336,9 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-map { display: flex; min-height: 0; flex-direction: column; contain: size; }
   .lv-map .jm { height: auto; min-height: 0; flex: 1 1 0; }
 
-  .lv-skeleton-wrap { min-height: 0; flex: 1 1 auto; gap: 18px; }
-  .lv-skeleton.is-next { height: clamp(110px, 16vh, 150px); flex: 0 0 auto; }
-  .lv-skeleton-wrap .lv-columns { min-height: 0; flex: 1 1 auto; }
-  .lv-skeleton.is-row { height: 72px; }
-  .lv-skeleton.is-map { height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lv-skeleton { animation: none; }
   .lv-mod { transition: none; }
   button.lv-mod:hover { transform: none; }
 }

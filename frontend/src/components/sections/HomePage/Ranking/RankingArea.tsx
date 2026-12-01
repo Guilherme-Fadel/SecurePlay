@@ -7,7 +7,7 @@ import { hallEntries, hallSceneKey } from './hallModel';
 import { mineBar } from './mineModel';
 import { RankingScoreboard } from './RankingScoreboard';
 import { RankingHighlights } from './RankingSide';
-import { RankingState } from './RankingStates';
+import { RankingEmptyStage, RankingState } from './RankingStates';
 import { leaderboardOf, viewerOf } from './rankingModel';
 import type { ScoreboardFiltersProps } from './ScoreboardFilters';
 import { scoreboardView } from './scoreboardModel';
@@ -17,7 +17,7 @@ export interface RankingAreaProps {
   filters: ScoreboardFiltersProps;
   /** Já com as entradas normalizadas (`boardRanking`); `null` enquanto carrega ou se falhou. */
   ranking: RankingData | null;
-  /** O ranking recebido é o do filtro anterior, enquanto o novo carrega: o palco avisa "Trocando o placar…" e o placar mostra silhuetas. */
+  /** O ranking recebido é o do filtro anterior, enquanto o novo carrega: o palco mostra o carregamento e o placar mostra silhuetas. */
   stale: boolean;
   loading: boolean;
   onRetry: () => void;
@@ -145,10 +145,11 @@ export function RankingArea(props: RankingAreaProps) {
   // Carregando outro filtro, o palco segue com a classificação anterior até a nova chegar.
   const board = stageRanking(status, ranking);
   return (
-    <div className={`rk-grid${board ? ' has-board' : ''}${status.kind === 'loading' ? ' is-loading' : ''}`}>
+    // Sempre duas colunas (palco + placar): carregando, vazio ou com erro, o palco mantém o lugar e o tamanho.
+    <div className={`rk-grid has-board${status.kind === 'loading' ? ' is-loading' : ''}`}>
       {board
         ? <AreaStage ranking={board} entries={entries} selectedId={selectedId} onSelect={select} seasonName={seasonName} pending={status.kind === 'loading'} />
-        : status.kind === 'loading' && <ContentLoading variant="ranking" />}
+        : status.kind === 'loading' ? <ContentLoading variant="ranking" /> : <RankingEmptyStage seasonLabel={seasonName} />}
       <RankingScoreboard
         {...extras}
         filters={filters}

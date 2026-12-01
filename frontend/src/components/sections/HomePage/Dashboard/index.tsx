@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { GhostLoading } from '@/components/shared/GhostLoading';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDashboardJourney, useDashboardStats, useWeeklyStreak } from '@/hooks/useDashboard';
@@ -12,6 +13,7 @@ import { HomeJourney } from './HomeJourney';
 import { HomeRanking } from './HomeRanking';
 import { HomeAchievements } from './HomeAchievements';
 import { buildHomeJourney, type HomeJourneyNode } from './homeJourneyModel';
+import { GHOST_JOURNEY } from './ghostData';
 import { bloqueioDaTurma } from '../Conteudos/lockCopy';
 import '@/styles/home-start.css';
 
@@ -23,6 +25,10 @@ function contentTargetOf(node: HomeJourneyNode): ContentTarget {
   // Próxima aula fechada pela turma abre o módulo, não a aula bloqueada.
   const resume = !!node.nextAulaId && !bloqueioDaTurma(node.nextLessonLockReason) && (node.hasStarted || node.completedAulas > 0) && node.state !== 'done';
   return resume && node.nextAulaId ? { moduloId: node.id, aulaId: node.nextAulaId } : { moduloId: node.id };
+}
+
+function MaybeGhost({ on, label, children }: { on: boolean; label: string; children: ReactNode }) {
+  return on ? <GhostLoading label={label}>{children}</GhostLoading> : <>{children}</>;
 }
 
 function greetingFor(user: CurrentUser | null, management: boolean): string {
@@ -51,8 +57,10 @@ export function Dashboard() {
     return () => setLoading('dashboard', false);
   }, [userLoading, statsLoading, setLoading]);
 
-  const home = useMemo(() => buildHomeJourney(journey), [journey]);
-  const summary = journey?.summary ?? null;
+  // Primeira carga: o card principal e o mapa aparecem em silhueta, no formato de uma jornada típica.
+  const ghost = journeyLoading && !journey;
+  const home = useMemo(() => buildHomeJourney(ghost ? GHOST_JOURNEY : journey), [ghost, journey]);
+  const summary = (ghost ? GHOST_JOURNEY : journey)?.summary ?? null;
 
   const openNode = (node: HomeJourneyNode) => navigateToContent(contentTargetOf(node));
   const continueTrail = () => {
@@ -68,10 +76,11 @@ export function Dashboard() {
       <div className="home-v">
         <h1 className="hv-sr">{greeting} Este é o seu início.</h1>
         <div className={layout}>
+          <MaybeGhost on={ghost} label="Carregando sua jornada">
           <HomeHero
             journey={home}
             summary={summary}
-            loading={journeyLoading}
+            loading={journeyLoading && !ghost}
             error={!!journeyError}
             onRetry={refetch}
             onContinue={openNode}
@@ -79,16 +88,19 @@ export function Dashboard() {
             onPlay={features.games.length > 0 ? () => navigateToSection('desafios') : undefined}
             onOpenLearn={() => navigateToSection('conteudos')}
           />
+          </MaybeGhost>
           <HomeLevelWeek stats={stats} streak={streak} />
           <DailyChallenge />
+          <MaybeGhost on={ghost} label="Carregando o mapa da jornada">
           <HomeJourney
             journey={home}
             summary={summary}
-            loading={journeyLoading}
+            loading={journeyLoading && !ghost}
             error={!!journeyError}
             onRetry={refetch}
             onOpenNode={openNode}
           />
+          </MaybeGhost>
           {features.ranking && (
             <HomeRanking
               onContinue={continueTrail}

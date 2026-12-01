@@ -243,7 +243,7 @@ button.mv-row:hover .mv-row-title { text-decoration: underline; text-underline-o
  */
 @media (min-width: 1100px) and (min-height: 700px) {
   .module-v { display: flex; min-height: var(--sp-fit-h); flex-direction: column; padding: 0; }
-  .module-v > * { flex: 0 0 auto; }
+  .module-v > *, .module-v > .sp-ghost > .sp-ghost-body > * { flex: 0 0 auto; }
   .mv-back { min-height: 38px; align-self: flex-start; margin-bottom: clamp(8px, 1.4vh, 14px); font-size: 13px; }
 
   .mv-hero { flex-wrap: nowrap; gap: 18px 28px; padding: clamp(12px, 2vh, 22px) 28px; border-radius: 28px; box-shadow: 0 6px 0 var(--sp-black); }
@@ -256,7 +256,7 @@ button.mv-row:hover .mv-row-title { text-decoration: underline; text-underline-o
   .mv-count { font-size: clamp(34px, 5vh, 50px); }
   .mv-track { height: 14px; }
 
-  .module-v > .mv-chapters { flex: 0 0 auto; margin-top: clamp(14px, 2.4vh, 26px); }
+  .module-v > .mv-chapters, .module-v > .sp-ghost > .sp-ghost-body > .mv-chapters { flex: 0 0 auto; margin-top: clamp(14px, 2.4vh, 26px); }
   .mv-section-title strong { font-size: clamp(22px, 3.2vh, 30px); }
   .mv-cbar { flex: 0 0 auto; margin: 10px 0 clamp(10px, 1.8vh, 16px); }
   .mv-cseg { gap: 3px; padding: 8px 12px; border-radius: 16px; }

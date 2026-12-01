@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { CollectibleSkeletons } from './CollectibleCard';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 interface FooterProps {
   shown: number;
@@ -32,7 +33,7 @@ export function CollectibleFeedFooter({ shown, total, page, hasMore, loadingMore
   return <div className="collectible-feed-footer">
     {loadingMore && <ul className="collectible-grid" aria-hidden="true"><CollectibleSkeletons count={4} /></ul>}
     {failed && <div className="collectible-feed-error" role="alert"><span>Não foi possível carregar mais.</span><AppButton variant="secondary" onClick={onLoadMore}>Tentar novamente</AppButton></div>}
-    <p className="collectible-feed-count" role="status" aria-live="polite">{loadingMore ? 'Carregando mais…' : `Mostrando ${shown} de ${total}`}</p>
+    {loadingMore ? <LoadingIndicator layout="inline" size="sm" label="Carregando mais" /> : <p className="collectible-feed-count" role="status" aria-live="polite">Mostrando {shown} de {total}</p>}
     {hasMore && !loadingMore && !failed && <AppButton variant="secondary" onClick={onLoadMore}>Carregar mais</AppButton>}
     <div ref={sentinel} className="collectible-feed-sentinel" aria-hidden="true" />
   </div>;

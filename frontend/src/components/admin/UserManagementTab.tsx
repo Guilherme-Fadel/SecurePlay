@@ -19,6 +19,7 @@ import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 import { AdminRecordCard } from '@/components/admin/console/AdminRecordCard';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 interface UserManagementTabProps { empresaId?: number; consoleMode?: boolean; usuarioId?: number; }
 const emptyResult: UsuariosPaginados = { items: [], page: 1, pageSize: 25, total: 0, totalPages: 0 };
@@ -237,7 +238,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
         </form>
       )}
       {usuarioId ? <AdminRecordCard className="admin-user-editor" busy={detail.loading}>
-        {detail.loading ? <p role="status">Carregando usuário…</p> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
+        {detail.loading ? <LoadingIndicator label="Carregando usuário" /> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
           <header><h2>{detail.data.name}</h2><span className={`admin-user-status ${detail.data.active ? 'is-active' : 'is-inactive'}`}>{detail.data.active ? 'Ativo' : 'Inativo'}</span></header>
           {draft && <form ref={formRef} className="admin-user-edit-form" onSubmit={event => { event.preventDefault(); void saveRecord(); }}>
             <fieldset className="admin-form-grid" disabled={!canEditRecord || savingRecord}>
