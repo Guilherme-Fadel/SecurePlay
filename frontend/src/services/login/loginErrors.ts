@@ -18,6 +18,8 @@ export const LOGIN_ERROR_MESSAGES = {
   session:
     'Não foi possível confirmar sua sessão. Tente novamente. Se o problema continuar, entre em contato com o suporte.',
   mfa_expired: 'Sua verificação expirou. Entre de novo.',
+  mfa_recovery:
+    'A verificação em duas etapas desta conta foi redefinida. Use o link enviado ao seu e-mail para cadastrá-la de novo.',
 } as const satisfies Record<LoginFailureReason, string>;
 
 function failure(reason: LoginFailureReason, message: string = LOGIN_ERROR_MESSAGES[reason]): LoginFailure {

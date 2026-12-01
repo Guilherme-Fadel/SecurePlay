@@ -57,4 +57,6 @@ export interface SenhaAlteradaPayload {
 export interface MfaAlteradoPayload {
   usuarioId: number;
   ativado: boolean;
+  /** `recuperacao`: a gestão da plataforma redefiniu o MFA para recadastro por link. */
+  origem?: 'recuperacao';
 }

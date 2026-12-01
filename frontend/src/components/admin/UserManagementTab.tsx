@@ -1,7 +1,8 @@
 import { atualizarUsuarioAdministrativo, obterPropriosDadosPlataforma, type UpdateAdminUser } from '@/services/convites';
 import { AdminFeedback } from './console/AdminFeedback';
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Ban, Copy, KeyRound, Pencil, Plus, RotateCcw, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, Ban, Copy, KeyRound, Pencil, Plus, RotateCcw, ShieldAlert, UsersRound, X } from 'lucide-react';
+import { MfaRecoveryDialog } from './MfaRecoveryDialog';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
@@ -54,6 +55,9 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const [statusChange, setStatusChange] = useState<{ usuario: UsuarioEmpresa; action: 'inativar' | 'reativar'; empresaId?: number } | null>(null);
   const [reason, setReason] = useState('');
   const [resetLink, setResetLink] = useState<{ userId: number; value: string } | null>(null);
+  const [mfaRecoveryOpen, setMfaRecoveryOpen] = useState(false);
+  // Recuperar MFA: só gestão da plataforma, para outra conta, ativa, com MFA ativo ou recuperação pendente.
+  const canRecoverMfa = Boolean(user?.role === 'platform_admin' && empresaId && detail.data && detail.data.id !== user.userId && detail.data.active && (detail.data.mfa_ativo || detail.data.mfa_recuperacao_pendente));
   const [draft, setDraft] = useState<{ name: string; email: string; nickname: string; level: number; role: string } | null>(null);
   const [baseline, setBaseline] = useState<typeof draft>(null);
   const [savingRecord, setSavingRecord] = useState(false);
@@ -237,6 +241,12 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           </div>
         </form>
       )}
+      {mfaRecoveryOpen && canRecoverMfa && empresaId && detail.data && <MfaRecoveryDialog
+        empresaId={empresaId}
+        usuario={detail.data}
+        onClose={() => setMfaRecoveryOpen(false)}
+        onDone={(message) => { setMfaRecoveryOpen(false); setFeedback(message); detail.refetch(); }}
+      />}
       {usuarioId ? <AdminRecordCard className="admin-user-editor" busy={detail.loading}>
         {detail.loading ? <LoadingIndicator label="Carregando usuário" /> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
           <header><h2>{detail.data.name}</h2><span className={`admin-user-status ${detail.data.active ? 'is-active' : 'is-inactive'}`}>{detail.data.active ? 'Ativo' : 'Inativo'}</span></header>
@@ -252,7 +262,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
             </fieldset>
             {!canEditRecord && <p role="status">Somente o administrador da plataforma pode editar os próprios dados. Contas da plataforma são editadas pelo próprio titular.</p>}
             <div className="admin-user-editor-footer">
-              <div className="admin-user-access-actions">{columns.find((column) => column.key === 'actions')?.render(detail.data)}</div>
+              <div className="admin-user-access-actions">{columns.find((column) => column.key === 'actions')?.render(detail.data)}{canRecoverMfa && <AppButton type="button" variant="ghost" size="sm" icon={<ShieldAlert size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => { setFeedback(null); setMfaRecoveryOpen(true); }}>{detail.data.mfa_recuperacao_pendente ? 'Reenviar recuperação de MFA' : 'Recuperar MFA'}</AppButton>}</div>
               <div className="admin-console-setting-actions"><AppButton variant="ghost" disabled={!recordDirty || savingRecord} onClick={() => setDraft(baseline)}>Cancelar</AppButton><AppButton type="submit" disabled={!canEditRecord || !recordDirty || savingRecord}>{savingRecord ? 'Salvando…' : 'Salvar'}</AppButton></div>
             </div>
           </form>}

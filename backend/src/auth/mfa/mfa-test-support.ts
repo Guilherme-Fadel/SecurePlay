@@ -1,5 +1,6 @@
 import { Usuario } from '../../usuario/usuario.entity';
 import { Role } from '../roles.enum';
+import type { MfaRecoveryReset } from './mfa.store';
 
 /** Apoio dos testes de MFA: conta em memória, Redis e bloqueio por conta falsos. */
 export function contaDeTeste(overrides: Partial<Usuario> = {}): Usuario {
@@ -46,7 +47,44 @@ export class FakeMfaStore {
       return Promise.resolve(false);
     conta.mfa_enabled_at = new Date();
     conta.mfa_recovery_codes = hashes;
+    conta.mfa_reset_required = false;
+    conta.mfa_reset_token_hash = null;
+    conta.mfa_reset_expires_at = null;
     return Promise.resolve(true);
+  }
+
+  /** Eventos de auditoria gravados pelo reset e pela conclusão da recuperação. */
+  readonly auditorias: { acao: string; ator_id: number; alvo_id: number }[] =
+    [];
+
+  resetForRecovery(input: MfaRecoveryReset) {
+    const conta = this.contas.get(input.targetId);
+    if (!conta?.active || conta.empresa_id !== input.empresaId)
+      return Promise.resolve(null);
+    Object.assign(conta, {
+      mfa_secret_encrypted: null,
+      mfa_recovery_codes: null,
+      mfa_enabled_at: null,
+      mfa_reset_required: true,
+      mfa_reset_token_hash: input.tokenHash,
+      mfa_reset_expires_at: input.expiresAt,
+      session_version: (conta.session_version ?? 0) + 1,
+    });
+    this.auditorias.push({
+      acao: 'usuario.mfa_recuperacao_iniciada',
+      ator_id: input.actorId,
+      alvo_id: input.targetId,
+    });
+    return Promise.resolve(conta.session_version);
+  }
+
+  auditRecoveryCompleted(conta: Usuario) {
+    this.auditorias.push({
+      acao: 'usuario.mfa_recuperacao_concluida',
+      ator_id: conta.id,
+      alvo_id: conta.id,
+    });
+    return Promise.resolve();
   }
 
   consumeRecoveryCode(id: number, hash: string) {

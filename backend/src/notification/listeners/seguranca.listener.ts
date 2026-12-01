@@ -40,6 +40,14 @@ export class SegurancaNotificationListener {
 
   @OnEvent(NOTIFICATION_EVENTS.mfaAlterado, { suppressErrors: false })
   async aoAlterarMfa(payload: MfaAlteradoPayload): Promise<void> {
+    if (payload.origem === 'recuperacao') {
+      await this.avisar(
+        payload.usuarioId,
+        'Verificação em duas etapas redefinida',
+        'A gestão da plataforma redefiniu a verificação em duas etapas da sua conta. Cadastre o app autenticador de novo pelo link enviado ao seu e-mail.',
+      );
+      return;
+    }
     await this.avisar(
       payload.usuarioId,
       payload.ativado

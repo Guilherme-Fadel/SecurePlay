@@ -14,6 +14,11 @@ import { LoginAttemptsService } from './login-attempts.service';
 import { MfaController } from './mfa/mfa.controller';
 import { MfaService } from './mfa/mfa.service';
 import { MfaStore } from './mfa/mfa.store';
+import {
+  MfaRecoveryAdminController,
+  MfaRecoveryController,
+} from './mfa/mfa-recovery.controller';
+import { MfaRecoveryService } from './mfa/mfa-recovery.service';
 
 @Module({
   imports: [
@@ -47,8 +52,14 @@ import { MfaStore } from './mfa/mfa.store';
     LoginAttemptsService,
     MfaStore,
     MfaService,
+    MfaRecoveryService,
   ],
-  controllers: [AuthController, MfaController],
+  controllers: [
+    AuthController,
+    MfaController,
+    MfaRecoveryController,
+    MfaRecoveryAdminController,
+  ],
   exports: [AuthService, JwtAuthGuard, JwtModule, SocketSessionService],
 })
 export class AuthModule {}

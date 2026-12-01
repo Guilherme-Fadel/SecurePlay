@@ -10,7 +10,8 @@ export type LoginFailureReason =
   | 'network'
   | 'server'
   | 'session'
-  | 'mfa_expired';
+  | 'mfa_expired'
+  | 'mfa_recovery';
 
 /** Resultado do envio do formulário de login (contrato entre serviço e tela). */
 export type LoginOutcome =

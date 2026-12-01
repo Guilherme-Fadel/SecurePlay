@@ -29,6 +29,10 @@ function pendingStep(data: Record<string, unknown>, fallbackEmail: string): Logi
   if (data.requiresPasswordSetup === true) {
     return { status: 'password_setup', email, message: message ?? DEFAULT_MESSAGES.password_setup };
   }
+  // MFA redefinido pela gestão: a senha certa não abre nada; o recadastro é pelo link do e-mail.
+  if (data.requiresMfaRecovery === true) {
+    return { status: 'error', reason: 'mfa_recovery', message: message ?? LOGIN_ERROR_MESSAGES.mfa_recovery };
+  }
   if (data.requiresMfa === true) {
     return { status: 'mfa', setupRequired: data.mfaSetupRequired === true, message: message ?? DEFAULT_MESSAGES.mfa };
   }

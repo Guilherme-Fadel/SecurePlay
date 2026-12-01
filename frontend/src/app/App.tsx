@@ -13,6 +13,7 @@ const AdminConsole = lazy(() => import('@/pages/AdminConsole'));
 const AdminGridPreview = import.meta.env.DEV ? lazy(() => import('@/pages/AdminGridPreview')) : null;
 const InviteRegister = lazy(() => import('@/pages/InviteRegister'));
 const StudentPasswordReset = lazy(() => import('@/pages/StudentPasswordReset'));
+const MfaRecovery = lazy(() => import('@/pages/MfaRecovery'));
 const TrialRegister = lazy(() => import('@/pages/TrialRegister'));
 const TrialExpired = lazy(() => import('@/pages/TrialExpired'));
 const CheckEmail = lazy(() => import('@/pages/EmailVerification').then((module) => ({ default: module.CheckEmail })));
@@ -53,6 +54,7 @@ export default function App() {
           </Suspense>}/>
         <Route path="/cadastro/:token" element={<LegacyInviteRedirect />}/>
         <Route path="/recuperar-acesso" element={<Suspense fallback={<PageLoading />}><StudentPasswordReset /></Suspense>}/>
+        <Route path="/recuperar-mfa" element={<Suspense fallback={<PageLoading />}><MfaRecovery /></Suspense>}/>
         <Route path="/teste-gratuito" element={<PublicRoute><Suspense fallback={<PageLoading />}><TrialRegister /></Suspense></PublicRoute>}/>
         <Route path="/verifique-email" element={<Suspense fallback={<PageLoading />}><CheckEmail /></Suspense>}/>
         <Route path="/confirmar-email" element={<Suspense fallback={<PageLoading />}><ConfirmEmail /></Suspense>}/>

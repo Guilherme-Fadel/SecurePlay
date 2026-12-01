@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { loginService } from '@/services/login/login';
+import { startMfaRecovery } from '@/services/login/mfaRecovery';
 import type { LoginFailureReason, LoginOutcome } from '@/services/login/types';
 import { useMfaActions, type MfaStage } from './useLoginMfa';
 
@@ -84,7 +85,12 @@ function useLoginFields() {
 type LoginFields = ReturnType<typeof useLoginFields>;
 
 /** Envio, resposta do serviço e transição para a área logada. */
-function useLoginSubmit(fields: LoginFields, onReaction: () => void, onMfa: (stage: MfaStage) => void) {
+function useLoginSubmit(
+  fields: LoginFields,
+  onReaction: () => void,
+  onMfa: (stage: MfaStage) => void,
+  recoveryToken?: string,
+) {
   const [feedback, setFeedback] = useState<LoginFeedback | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);
@@ -131,12 +137,12 @@ function useLoginSubmit(fields: LoginFields, onReaction: () => void, onMfa: (sta
       showError(outcome.reason, outcome.message);
     } else if (outcome.status === 'mfa') {
       setPassword('');
-      onMfa({ identifier: identifier.trim(), setupRequired: outcome.setupRequired, message: outcome.message });
+      onMfa({ identifier: identifier.trim(), setupRequired: outcome.setupRequired, message: outcome.message, recoveryToken });
     } else {
       setPassword('');
       setFeedback({ kind: outcome.status, email: outcome.email || identifier.trim(), message: outcome.message });
     }
-  }, [finishSuccess, showError, onMfa, identifier, setPassword]);
+  }, [finishSuccess, showError, onMfa, identifier, setPassword, recoveryToken]);
 
   const validate = useCallback(() => {
     const errors = { identifier: !identifier.trim(), password: !password };
@@ -154,26 +160,29 @@ function useLoginSubmit(fields: LoginFields, onReaction: () => void, onMfa: (sta
     inFlight.current = true;
     setSubmitting(true);
     try {
-      applyOutcome(await loginService(identifier, password));
+      applyOutcome(await (recoveryToken
+        ? startMfaRecovery(recoveryToken, identifier, password)
+        : loginService(identifier, password)));
     } catch {
       showError('server', UNEXPECTED_FAILURE);
     } finally {
       inFlight.current = false;
       setSubmitting(false);
     }
-  }, [applyOutcome, showError, validate, feedback, identifier, password]);
+  }, [applyOutcome, showError, validate, feedback, identifier, password, recoveryToken]);
 
   return { feedback, submitting, handleSubmit, finishSuccess, showError };
 }
 
 /** Estado completo da tela de login "Sala da turma". */
-export function useLoginClassroom() {
+/** `recoveryToken`: tela aberta pelo link de recuperação do MFA (entra pelo link, não pelo login). */
+export function useLoginClassroom(recoveryToken?: string) {
   const fields = useLoginFields();
   const [startled, setStartled] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const startle = useCallback(() => setStartled(true), []);
   const [mfa, setMfa] = useState<MfaStage | null>(null);
-  const submit = useLoginSubmit(fields, startle, setMfa);
+  const submit = useLoginSubmit(fields, startle, setMfa, recoveryToken);
   const { changeIdentifier, changePassword, setPendingFocus } = fields;
   const { finishSuccess, showError } = submit;
   const focusPassword = useCallback(() => setPendingFocus({ field: 'password' }), [setPendingFocus]);
