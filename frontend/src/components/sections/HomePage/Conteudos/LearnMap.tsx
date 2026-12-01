@@ -22,8 +22,10 @@ function ariaOf(item: LearnModule): string {
 }
 
 /**
- * Mapa vertical com todas as paradas; territórios fora do nível escolhido ficam esmaecidos.
- * Altura fixa (learn-map.css) com rolagem própria, começando no ponto atual.
+ * Mapa com todas as paradas; territórios fora do nível escolhido ficam esmaecidos. A trilha
+ * rola dentro da moldura, começando no ponto atual. Orientação e altura (learn-map.css):
+ * no desktop, vertical ao lado da lista e com a altura dela; abaixo disso, embaixo da
+ * lista e horizontal na largura toda; em telas de celular, vertical de altura fixa.
  */
 export function LearnMap({ journey, activeTerritory, onOpenModulo }: LearnMapProps) {
   const nodes = useMemo<JourneyMapNode[]>(() => journey.modules.map((item) => ({
@@ -45,7 +47,6 @@ export function LearnMap({ journey, activeTerritory, onOpenModulo }: LearnMapPro
         selectedId={null}
         onSelect={onOpenModulo}
         label="Paradas da trilha. Cada parada é um módulo."
-        orientation="vertical"
         interaction="open"
         activeStage={activeTerritory}
         flagLabel="Guardião digital"
