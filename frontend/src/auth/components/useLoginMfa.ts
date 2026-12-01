@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { getMe } from '@/services/me';
 import { LOGIN_ERROR_MESSAGES } from '@/services/login/loginErrors';
 import { loginService } from '@/services/login/login';
+import { startMfaRecovery } from '@/services/login/mfaRecovery';
 import { groupSecret, mfaFailureAction, startMfaSetup, verifyMfa, type MfaFailure, type MfaVerifyInput } from '@/services/login/mfa';
 import type { LoginFailureReason, LoginOutcome } from '@/services/login/types';
 
@@ -11,6 +12,8 @@ export interface MfaStage {
   identifier: string;
   setupRequired: boolean;
   message: string;
+  /** Recuperação pelo link do e-mail: o desafio expirado é renovado pelo link, não pelo login. */
+  recoveryToken?: string;
 }
 
 /** `setup`: primeira vez (chave + código); `code`/`recovery`: conta já protegida; `codes`: códigos guardados. */
@@ -222,6 +225,7 @@ const REAUTH_UNEXPECTED = 'Não foi possível continuar agora. Volte ao login e 
 /** Desafio expirado: pede só a senha (o identificador veio do login) e renova o desafio sem sair da etapa. */
 function useMfaReauth(
   identifier: string,
+  recoveryToken: string | undefined,
   onVerified: EntryHandlers['onVerified'],
   onRenewed: (setupRequired: boolean) => void,
 ) {
@@ -241,7 +245,9 @@ function useMfaReauth(
     setError(null);
     let outcome: LoginOutcome | null = null;
     try {
-      outcome = await loginService(identifier, password);
+      outcome = recoveryToken
+        ? await startMfaRecovery(recoveryToken, identifier, password)
+        : await loginService(identifier, password);
     } catch {
       outcome = null;
     }
@@ -255,7 +261,7 @@ function useMfaReauth(
     } else {
       setError(outcome ? outcome.message : REAUTH_UNEXPECTED);
     }
-  }, [identifier, mounted, onRenewed, onVerified]);
+  }, [identifier, recoveryToken, mounted, onRenewed, onVerified]);
 
   return { error, submitting, submit };
 }
@@ -299,7 +305,7 @@ export function useLoginMfa(stage: MfaStage, { onVerified }: MfaHandlers) {
     else if (phase === 'setup') void retrySetup();
     refocus();
   }, [phase, retrySetup, refocus]);
-  const reauth = useMfaReauth(stage.identifier, onVerified, renewed);
+  const reauth = useMfaReauth(stage.identifier, stage.recoveryToken, onVerified, renewed);
 
   return { phase, setup, retrySetup, entry, expired, reauth, codes: issued?.codes ?? [], finishing, switchPhase, confirmSaved };
 }

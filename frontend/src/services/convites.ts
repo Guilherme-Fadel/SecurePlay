@@ -26,6 +26,10 @@ export interface UsuarioEmpresa {
   nickname: string | null;
   nickname_pending: string | null;
   nickname_request_status: 'none' | 'pending' | 'approved' | 'rejected';
+  /** App autenticador cadastrado (contas de gestão). */
+  mfa_ativo?: boolean;
+  /** MFA redefinido pela gestão da plataforma, aguardando o recadastro pelo link. */
+  mfa_recuperacao_pendente?: boolean;
   /** Turma do aluno (listagem paginada); `null` sem turma. */
   turma?: { id: number; nome: string } | null;
 }
@@ -188,6 +192,16 @@ export async function inativarUsuario(usuarioId: number, motivo: string, empresa
 export async function reativarUsuario(usuarioId: number, motivo: string, empresaId?: number): Promise<UsuarioEmpresa> {
   const response = await api.post(`${empresaPath(empresaId)}/usuarios/${usuarioId}/reativar`, { motivo });
   invalidateAdminResources(empresaId, 'users', 'nicknames', 'summary', 'audit-events');
+  return response.data;
+}
+
+/**
+ * Só gestão da plataforma: redefine o MFA do usuário com o código atual do app de quem
+ * pede. O usuário recebe por e-mail um link de uso único para cadastrar o app de novo.
+ */
+export async function recuperarMfaUsuario(empresaId: number, usuarioId: number, code: string): Promise<{ message: string; expiresInMinutes: number }> {
+  const response = await api.post(`/platform/admin/empresas/${empresaId}/usuarios/${usuarioId}/mfa/recuperar`, { code });
+  invalidateAdminResources(empresaId, 'users', 'audit-events');
   return response.data;
 }
 

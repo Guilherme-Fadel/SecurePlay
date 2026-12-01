@@ -21,7 +21,8 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      const publicPaths = ['/', '/login', '/start'];
+      // /recuperar-mfa: senha errada ou desafio vencido no recadastro do MFA ficam na própria tela.
+      const publicPaths = ['/', '/login', '/start', '/recuperar-mfa'];
       if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = '/login';
       }

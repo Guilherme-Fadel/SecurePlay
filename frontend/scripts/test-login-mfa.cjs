@@ -193,3 +193,59 @@ test('reautenticação com senha errada ou bloqueio devolve erro com mensagem pa
   assert.equal(blocked.reason, 'rate_limited');
   assert.ok(blocked.message.length > 10);
 });
+
+/** Carrega o serviço do link de recuperação do MFA com `api` simulado. */
+function setupRecovery(post) {
+  const calls = [];
+  const api = { post: async (url, body) => { calls.push({ url, body }); return post(url, body); } };
+  const loginErrors = loadModule('src/services/login/loginErrors.ts', { axios: { isAxiosError } });
+  const recovery = loadModule('src/services/login/mfaRecovery.ts', {
+    axios: { isAxiosError }, '@/services/api': { api }, './loginErrors': loginErrors,
+  });
+  return { calls, recovery, loginErrors };
+}
+
+const TOKEN = 'A'.repeat(40) + '_-9';
+
+test('login de conta com MFA redefinido vira erro mfa_recovery, sem etapa de MFA nem getMe', async () => {
+  const { login, loginErrors } = setup({ post: async () => ({ data: { requiresMfaRecovery: true } }) });
+  const outcome = await login.loginService('gestor@escola.com', 'senha');
+  assert.equal(outcome.status, 'error');
+  assert.equal(outcome.reason, 'mfa_recovery');
+  assert.equal(outcome.message, loginErrors.LOGIN_ERROR_MESSAGES.mfa_recovery);
+});
+
+test('token do link: só aceita 43 caracteres base64url', () => {
+  const { recovery } = setupRecovery(async () => ({}));
+  assert.equal(recovery.readMfaRecoveryToken('#' + TOKEN), TOKEN);
+  assert.equal(recovery.readMfaRecoveryToken(''), null);
+  assert.equal(recovery.readMfaRecoveryToken('#curto'), null);
+  assert.equal(recovery.readMfaRecoveryToken('#' + TOKEN + 'x'), null);
+  assert.equal(recovery.readMfaRecoveryToken('#' + 'A'.repeat(42) + '='), null);
+});
+
+test('link de recuperação: envia token, identificador e senha e abre o cadastro do MFA', async () => {
+  const { recovery, calls } = setupRecovery(async () => ({ data: { requiresMfa: true, mfaSetupRequired: true } }));
+  const outcome = await recovery.startMfaRecovery(TOKEN, ' gestor@escola.com ', 'senha');
+  assert.equal(outcome.status, 'mfa');
+  assert.equal(outcome.setupRequired, true);
+  assert.equal(calls[0].url, '/auth/mfa/recovery');
+  assert.deepEqual({ ...calls[0].body }, { token: TOKEN, identifier: 'gestor@escola.com', password: 'senha' });
+});
+
+test('link de recuperação vencido ou usado (410) mostra o texto do link; 401 e 429 seguem o login', async () => {
+  const errors = [httpError(410, { code: 'mfa_recovery_invalid' }), httpError(401, {}), httpError(429, {})];
+  const { recovery } = setupRecovery(async () => { throw errors.shift(); });
+  const gone = await recovery.startMfaRecovery(TOKEN, 'gestor', 'senha');
+  assert.equal(gone.reason, 'mfa_recovery');
+  assert.equal(gone.message, recovery.MFA_RECOVERY_LINK_INVALID);
+  assert.equal((await recovery.startMfaRecovery(TOKEN, 'gestor', 'errada')).reason, 'invalid_credentials');
+  assert.equal((await recovery.startMfaRecovery(TOKEN, 'gestor', 'senha')).reason, 'rate_limited');
+});
+
+test('link de recuperação sem senha não chama o servidor', async () => {
+  const { recovery, calls } = setupRecovery(async () => { throw new Error('não deveria chamar'); });
+  const outcome = await recovery.startMfaRecovery(TOKEN, 'gestor', '');
+  assert.equal(outcome.reason, 'missing_fields');
+  assert.equal(calls.length, 0);
+});

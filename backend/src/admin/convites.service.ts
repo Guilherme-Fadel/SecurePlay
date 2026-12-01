@@ -953,6 +953,8 @@ export class ConvitesService {
       nickname: usuario.nickname,
       nickname_pending: usuario.nickname_pending,
       nickname_request_status: usuario.nickname_request_status,
+      mfa_ativo: !!usuario.mfa_enabled_at,
+      mfa_recuperacao_pendente: !!usuario.mfa_reset_required,
     };
   }
 

@@ -128,6 +128,17 @@ export class Usuario {
   @Column({ type: 'json', nullable: true, select: false })
   mfa_recovery_codes: string[] | null;
 
+  /** MFA redefinido pela gestão da plataforma: login só pelo link de recuperação. */
+  @Column({ default: false })
+  mfa_reset_required: boolean;
+
+  /** SHA-256 hex do token do link de recuperação do MFA (uso único). */
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  mfa_reset_token_hash: string | null;
+
+  @Column({ type: 'datetime', nullable: true, select: false })
+  mfa_reset_expires_at: Date | null;
+
   @Column({ nullable: true })
   empresa_id: number;
 

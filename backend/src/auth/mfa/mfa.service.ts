@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   Optional,
@@ -91,6 +92,35 @@ export class MfaService {
       'MFA_ENCRYPTION_KEY ausente ou com menos de 32 caracteres: login de conta com MFA ativo recusado',
     );
     throw new ServiceUnavailableException(MFA_UNAVAILABLE_MESSAGE);
+  }
+
+  /** Ações administrativas que dependem do MFA exigem a chave configurada. */
+  assertConfigured(): void {
+    if (mfaEncryptionKey()) return;
+    this.logger.error(
+      'MFA_ENCRYPTION_KEY ausente ou com menos de 32 caracteres: recuperação de MFA recusada',
+    );
+    throw new ServiceUnavailableException(MFA_UNAVAILABLE_MESSAGE);
+  }
+
+  /**
+   * Confirma uma ação sensível com o código atual do app autenticador de quem a pede.
+   * Só TOTP (código de recuperação não vale), com antirreplay e o mesmo bloqueio por
+   * conta do login. Código errado é 400 com `mfa_code_invalid` (401 encerraria a sessão).
+   */
+  async confirmActorCode(actorId: number, code: string): Promise<void> {
+    this.assertConfigured();
+    const actor = await this.store.load(actorId);
+    if (!actor?.active || !actor.mfa_enabled_at)
+      throw new ForbiddenException(
+        'Ative a verificação em duas etapas na sua conta antes de usar esta ação.',
+      );
+    const subject = loginSubject('', actor.id);
+    await this.attempts.reserveAttempt(subject);
+    const step = this.totpStepFor(actor, code);
+    if (step === null || !(await this.acceptStep(actor.id, step)))
+      throw new BadRequestException({ ...CODE_INVALID });
+    await this.attempts.reset(subject);
   }
 
   /** Desafio de 5 min para quem já tem MFA; 30 min no primeiro cadastro. */
@@ -239,6 +269,14 @@ export class MfaService {
       throw new ConflictException(
         'Não foi possível ativar a verificação em duas etapas. Gere o segredo novamente.',
       );
+    if (account.mfa_reset_required) {
+      this.logger.log(`Recuperação de MFA concluída pela conta ${account.id}`);
+      await this.store
+        .auditRecoveryCompleted(account)
+        .catch(() =>
+          this.logger.error('Falha ao auditar a conclusão da recuperação de MFA'),
+        );
+    }
     this.events?.emit(NOTIFICATION_EVENTS.mfaAlterado, {
       usuarioId: account.id,
       ativado: true,

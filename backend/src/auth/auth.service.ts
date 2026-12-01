@@ -20,6 +20,9 @@ import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 export const TIMING_DUMMY_HASH =
   '$2b$10$Yi9abbrr2oaTtgs.vbaSpuh6hIz8DD4cGuGhNNhamxLz1hTJuOTVG';
 
+export const MFA_RECOVERY_LOGIN_MESSAGE =
+  'A verificação em duas etapas desta conta foi redefinida. Use o link enviado ao seu e-mail para cadastrá-la de novo.';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -75,7 +78,7 @@ export class AuthService {
    * o bloqueio, nem a senha certa entra. Identificador sem conta segue a mesma regra.
    * O contador só é zerado quando uma sessão é emitida (`signIn` ou `mfa/verify`).
    */
-  private async verifyCredentials(identifier: string, password: string) {
+  async verifyCredentials(identifier: string, password: string) {
     const user =
       await this.usuarioService.getUsuarioByLoginIdentifier(identifier);
     const attemptSubject = loginSubject(identifier, user?.id);
@@ -121,6 +124,16 @@ export class AuthService {
         email: user.email,
         message:
           'Defina sua senha pelo link enviado ao seu e-mail antes de entrar.',
+      };
+    }
+
+    if (user.mfa_reset_required) {
+      // MFA redefinido pela gestão: a senha sozinha não abre sessão nem o cadastro do
+      // app autenticador. O recadastro só começa pelo link de recuperação do e-mail.
+      await this.loginAttempts.refund(attemptSubject);
+      return {
+        requiresMfaRecovery: true,
+        message: MFA_RECOVERY_LOGIN_MESSAGE,
       };
     }
 

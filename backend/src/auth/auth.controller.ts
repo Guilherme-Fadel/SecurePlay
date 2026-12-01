@@ -38,7 +38,11 @@ export class AuthController {
   ) {
     const result = await this.authService.signIn(dto);
 
-    if (result.requiresEmailVerification || result.requiresPasswordSetup) {
+    if (
+      result.requiresEmailVerification ||
+      result.requiresPasswordSetup ||
+      result.requiresMfaRecovery
+    ) {
       return result;
     }
 
