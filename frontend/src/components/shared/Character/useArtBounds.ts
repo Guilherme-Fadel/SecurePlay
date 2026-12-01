@@ -49,34 +49,61 @@ function boundsOf(src: string, cors: boolean): Promise<Settled> {
   });
 }
 
+type Priority = 'high' | 'low' | 'auto';
+
 /**
- * Segunda tentativa: se o navegador já tinha a arte em cache sem CORS (carregada pelo personagem), a
- * leitura acima falha. Busca de novo sem cache, em modo CORS, e mede a cópia local (mesma origem).
+ * Falhas seguidas de leitura com CORS. O bucket sem regra de CORS recusa todas, e cada tentativa
+ * baixaria a arte duas vezes à toa; depois de algumas, as próximas já saem como `failed` (personagem
+ * vestindo a peça). Uma leitura bem-sucedida zera a contagem.
  */
-async function boundsFromFreshCopy(url: string): Promise<Settled> {
-  if (!/^https?:/i.test(url)) return FAILED;
+const CORS_GIVE_UP_AFTER = 3;
+let corsFailures = 0;
+
+/** Baixa a arte em modo CORS; `null` se o navegador recusar a resposta (sem CORS ou rede). */
+async function fetchForReading(url: string, cache: RequestCache, priority: Priority): Promise<Blob | null> {
   try {
-    const response = await fetch(url, { mode: 'cors', cache: 'no-store', credentials: 'omit' });
-    if (!response.ok) return FAILED;
-    const local = URL.createObjectURL(await response.blob());
-    try { return await boundsOf(local, false); } finally { URL.revokeObjectURL(local); }
+    const response = await fetch(url, { mode: 'cors', credentials: 'omit', cache, priority } as RequestInit);
+    return response.ok ? await response.blob() : null;
   } catch {
-    return FAILED;
+    return null;
   }
 }
 
-async function measure(url: string): Promise<Settled> {
-  const first = await boundsOf(url, true);
-  return first.status === 'ready' ? first : boundsFromFreshCopy(url);
+/**
+ * Mede uma cópia local (mesma origem) da arte. A exibição usa `<img>` comum, sem CORS, então só a
+ * medição depende do bucket liberar CORS. Primeiro tenta o cache; se a cópia guardada veio sem CORS
+ * (carregada pelo personagem), a leitura falha e a segunda busca ignora o cache e guarda uma cópia com
+ * CORS, que serve às duas formas de carregar.
+ */
+async function measure(url: string, priority: Priority): Promise<Settled> {
+  if (corsFailures >= CORS_GIVE_UP_AFTER) return FAILED;
+  const blob = await fetchForReading(url, 'default', priority) ?? await fetchForReading(url, 'reload', priority);
+  if (!blob) {
+    corsFailures += 1;
+    return FAILED;
+  }
+  corsFailures = 0;
+  const local = URL.createObjectURL(blob);
+  try { return await boundsOf(local, false); } finally { URL.revokeObjectURL(local); }
 }
 
-function load(url: string): Promise<Settled> {
+/** Mede as artes em segundo plano, poucas por vez, para a loja abrir com as miniaturas prontas. */
+export async function preloadArtBounds(urls: ReadonlyArray<string>, concurrency = 3): Promise<void> {
+  const queue = Array.from(new Set(urls)).filter((url) => !settled.has(cacheKey(url)));
+  let next = 0;
+  const worker = async () => {
+    while (next < queue.length) await load(queue[next++], 'low');
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+}
+
+function load(url: string, priority: Priority = 'auto'): Promise<Settled> {
   const key = cacheKey(url);
   const done = settled.get(key);
   if (done) return Promise.resolve(done);
   const running = pending.get(key);
   if (running) return running;
-  const task = measure(url).then((result) => {
+  const task = measure(url, priority).then((result) => {
     settled.set(key, result);
     pending.delete(key);
     return result;

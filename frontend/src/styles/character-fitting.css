@@ -219,9 +219,7 @@
 .chr-thumb--pet .character-avatar { width: auto; max-width: 100%; height: 100%; }
 .chr-thumb--art { container-type: size; padding: 6px; }
 .chr-art-crop { position: relative; width: min(100cqw, 100cqh * var(--art-ratio)); aspect-ratio: var(--art-ratio); overflow: hidden; }
-.chr-art-crop img, .chr-art-whole { display: block; max-width: none; }
-.chr-art-crop img { position: absolute; height: auto; }
-.chr-art-whole { width: 100%; height: 100%; object-fit: contain; }
+.chr-art-crop img { display: block; max-width: none; position: absolute; height: auto; }
 .chr-thumb--swatch { border: 2px solid var(--sp-black); }
 .cole-tile.is-locked .chr-thumb { filter: var(--cole-sil); }
 
