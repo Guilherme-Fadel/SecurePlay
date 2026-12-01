@@ -1,11 +1,16 @@
 import { useEffect } from "react";
 import { preloadImagesInBackground } from "@/lib/imageCache";
-import { fetchCached } from "@/lib/queryCache";
+import { fetchCached, getCached } from "@/lib/queryCache";
 import { companyCacheKey, companyFeaturesForUser } from "@/config/features";
 import {
+  getAchievementShop,
   getAchievementTrail,
   getRecentAchievements,
+  type AchievementShop,
 } from "@/services/achievements";
+import { isCharacterSlot } from "@/components/sections/HomePage/Awards/characterModel";
+import { isSafeArtUrl } from "@/components/shared/Character/characterLook";
+import { preloadArtBounds } from "@/components/shared/Character/useArtBounds";
 import { getArcadeGames } from "@/services/arcade";
 import { getModulos } from "@/services/conteudo";
 import {
@@ -80,6 +85,32 @@ function warmRequests(user: CurrentUser) {
   return requests;
 }
 
+/** Artes enviadas das peças do personagem (itens e peças de kits), as que viram miniatura recortada. */
+function shopArtUrls(shop: AchievementShop): string[] {
+  const pieces = [...shop.items, ...shop.kits.flatMap((kit) => kit.pieces)];
+  return pieces
+    .filter((piece) => isCharacterSlot(piece.type) && isSafeArtUrl(piece.artUrl))
+    .map((piece) => piece.artUrl as string);
+}
+
+/**
+ * Loja de colecionáveis: dados na mesma chave de `useAchievementShop` e as artes já medidas, para a
+ * tela do personagem abrir com as miniaturas prontas. Fica fora da coleta genérica de imagens porque
+ * a medição baixa a arte em modo CORS (ver useArtBounds) e não pode disputar o cache com um download
+ * sem CORS. Roda depois das imagens da Home, poucas por vez e em prioridade baixa.
+ */
+async function warmCollectibles(user: CurrentUser) {
+  if (!companyFeaturesForUser(user).achievements) return;
+  try {
+    // O personagem do topo já pede a loja ao entrar; reaproveita a resposta se ela chegou.
+    const key = companyCacheKey("achievementShop", user);
+    const shop = getCached<AchievementShop>(key) ?? await fetchCached(key, getAchievementShop);
+    await preloadArtBounds(shopArtUrls(shop), 3);
+  } catch {
+    // Sem a loja agora, a tela busca de novo quando abrir.
+  }
+}
+
 async function warmVisualCache(user: CurrentUser) {
   const results = await Promise.allSettled(warmRequests(user));
   const imageUrls = new Set<string>(bundledImageUrls);
@@ -92,6 +123,7 @@ async function warmVisualCache(user: CurrentUser) {
   // Quatro downloads paralelos aquecem o cache sem saturar a conexão nem
   // bloquear as chamadas essenciais do dashboard.
   await preloadImagesInBackground([...imageUrls], 4);
+  await warmCollectibles(user);
 }
 
 export function useVisualPreload(user: CurrentUser | null) {
