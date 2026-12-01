@@ -1,4 +1,4 @@
-import { ContentLoading } from '@/components/shared/ContentLoading';
+import { LessonLoading } from './LessonLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -86,7 +86,7 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
   };
 
   if (loading || !aula) {
-    if (!aulaError) return <ContentLoading variant="reader" />;
+    if (!aulaError) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
     return <LessonState message={aulaError} kind={errorKind} onRetry={refetch} onBack={onBack} />;
   }
 

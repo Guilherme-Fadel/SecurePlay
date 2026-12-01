@@ -5,6 +5,8 @@ import { DigitalKeyIcon } from '@/components/ui/visuals/DigitalKeyIcon';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { useRecentAchievements } from '@/hooks/useAchievements';
 import type { AchievementNode, RecentAchievements } from '@/services/achievements';
+import { GhostLoading } from '@/components/shared/GhostLoading';
+import { GHOST_ACHIEVEMENTS, GHOST_ACHIEVEMENT_SUMMARY } from './ghostData';
 import { formatNumber } from './homeJourneyModel';
 
 const keysLabel = (value: number) => `+${formatNumber(value)} ${value === 1 ? 'Chave Digital' : 'Chaves Digitais'}`;
@@ -49,7 +51,7 @@ export function HomeAchievements({ onOpen }: { onOpen: () => void }) {
   const { data, loading, error, refetch } = useRecentAchievements();
 
   if (loading && !data) {
-    return <section className="hv-card hv-ach is-loading" aria-busy="true" aria-label="Carregando conquistas"><span className="hv-skeleton is-title" /><span className="hv-skeleton" /><span className="hv-skeleton" /></section>;
+    return <GhostLoading label="Carregando conquistas"><AchievementsCard nodes={GHOST_ACHIEVEMENTS} summary={GHOST_ACHIEVEMENT_SUMMARY} onOpen={() => {}} /></GhostLoading>;
   }
   if (error && !data) {
     return (
@@ -61,7 +63,11 @@ export function HomeAchievements({ onOpen }: { onOpen: () => void }) {
     );
   }
 
-  const recent = (data?.nodes ?? []).slice(0, 3);
+  return <AchievementsCard nodes={data?.nodes ?? []} summary={data?.summary} onOpen={onOpen} />;
+}
+
+function AchievementsCard({ nodes, summary, onOpen }: { nodes: AchievementNode[]; summary: RecentAchievements['summary'] | undefined; onOpen: () => void }) {
+  const recent = nodes.slice(0, 3);
   return (
     <section className="hv-card hv-ach" aria-labelledby="hv-ach-title">
       {HEADING}
@@ -76,7 +82,7 @@ export function HomeAchievements({ onOpen }: { onOpen: () => void }) {
           <p>Conclua uma aula para ganhar a primeira figurinha.</p>
         </div>
       )}
-      {data?.summary && <AchievementSummary summary={data.summary} />}
+      {summary && <AchievementSummary summary={summary} />}
       <button type="button" className="hv-link" onClick={onOpen}>Ver todas as conquistas <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>
     </section>
   );

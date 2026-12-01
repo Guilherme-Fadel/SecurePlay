@@ -18,6 +18,7 @@ import { AdminRecordCard } from './AdminRecordCard';
 import { AdminFeedback } from './AdminFeedback';
 import { CompanyAppearanceFields } from './CompanyAppearanceFields';
 import { companyEditorPath, companyEditorTabs, resolveCompanyEditorTab, type CompanyEditorTab } from './companyEditorNavigation';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 type Draft = { nome: string; paleta: NonNullable<TemaEmpresa['paleta']>; logo_url: string | null; parametros: CompanyParameters; cadastro: CompanyRegistrationDraft };
 function toDraft(theme: TemaEmpresa, parameters: CompanyParameters, cadastro: Partial<CompanyRegistrationData>): Draft {
@@ -107,7 +108,7 @@ export function CompanyEditorTabs({ empresaId, fallbackTab }: { empresaId: numbe
       {companyEditorTabs.map(item => <Link key={item.id} to={companyEditorPath(empresaId, item.id)} state={{ ...location.state, returnTo }} aria-current={tab === item.id ? 'page' : undefined} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>{item.label}</Link>)}
     </nav>
     {feedback && <AdminFeedback variant={feedback.error ? 'error' : 'success'}>{feedback.text}</AdminFeedback>}
-    {!draft ? query.error ? <AdminFeedback variant="error">Não foi possível carregar a empresa. <button type="button" onClick={query.refetch}>Tentar novamente</button></AdminFeedback> : <p role="status">Carregando empresa…</p> : <>
+    {!draft ? query.error ? <AdminFeedback variant="error">Não foi possível carregar a empresa. <button type="button" onClick={query.refetch}>Tentar novamente</button></AdminFeedback> : <LoadingIndicator label="Carregando empresa" /> : <>
       {tab === 'data' && <section><AdminPageHeader title="Dados cadastrais" description="Identificação da unidade, contato institucional e endereço." /><AdminRecordCard>
         {!query.data?.registration.completo && <p className="company-registration-note">Cadastro ainda incompleto. Os acessos existentes continuam disponíveis.</p>}
         <form ref={dataForm} onSubmit={event => { event.preventDefault(); void save(); }}><CompanyRegistrationFields nome={draft.nome} onNomeChange={nome => setDraft({ ...draft, nome })} value={draft.cadastro} onChange={cadastro => setDraft({ ...draft, cadastro })} disabled={busy || Boolean(query.error)} empresaId={empresaId} /></form>

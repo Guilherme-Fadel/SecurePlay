@@ -3,6 +3,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { COMPANY_GAMES, type CompanyParameters } from "@/config/features";
 import { InfoCard } from "@/components/ui/visuals/InfoCard";
 import { AdminCardHeading, AdminPageHeader } from "@/components/admin/AdminListLayout";
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 export function CompanyParametersTab({
   parameters,
@@ -26,7 +27,7 @@ export function CompanyParametersTab({
           ? "Escolha os recursos disponíveis somente para esta instituição."
           : "Consulte os recursos da instituição. Somente o administrador da plataforma pode alterá-los."}
       />
-      {!parameters && <p role="status">Carregando parâmetros…</p>}
+      {!parameters && <LoadingIndicator label="Carregando parâmetros" />}
       {parameters && (
         <InfoCard raised>
           <AdminCardHeading

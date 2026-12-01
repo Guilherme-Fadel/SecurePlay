@@ -276,3 +276,15 @@
 @media (prefers-reduced-motion: reduce) {
   .hall *, .hall *::before, .hall *::after { animation: none !important; transition: none !important; }
 }
+
+/* Palco vazio (classificação sem participantes ou indisponível): mesma moldura, sem placa nem setas. */
+.hall-stage--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  background: var(--dashboard-surface-soft, var(--sp-paper));
+}
+.hall-empty-pet { width: 34%; opacity: .55; }
+.hall-empty-copy { margin: 0; color: var(--dashboard-muted, var(--sp-black)); font-size: clamp(18px, 5cqi, 30px); }

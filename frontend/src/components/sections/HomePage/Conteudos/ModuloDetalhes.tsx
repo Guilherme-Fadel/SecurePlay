@@ -1,4 +1,5 @@
-import { ContentLoading } from '@/components/shared/ContentLoading';
+import { GhostLoading } from '@/components/shared/GhostLoading';
+import type { Modulo, ModuloDetalhes as ModuloComAulas } from '@/services/conteudo';
 import { useModulo } from '@/hooks/useModulo';
 import { useConteudos } from '@/hooks/useConteudos';
 import { useCanonicalLearnPath } from './useCanonicalLearnPath';
@@ -8,6 +9,25 @@ import { ModuleBackLink, ModulePageHero } from './ModulePageHero';
 import { ModulePageChapters } from './ModulePageChapters';
 import { ModulePageState } from './ModulePageState';
 import '@/styles/module-page.css';
+
+/** Módulo de exemplo do carregamento; usa o que o mapa já sabe (título e total de aulas) quando houver. */
+function ghostModulo(id: number, known: Modulo | undefined): ModuloComAulas {
+  const base: Modulo = {
+    id, title: 'Módulo da jornada', description: 'Descrição do módulo.', thumbnail: null, artworkUrl: null, type: 'misto', category: '',
+    difficulty: 'iniciante', xp_total: 300, xp_bonus: 50, order: id, totalAulas: 4, completedAulas: 0, progress: 0, hasStarted: false,
+    lastAccessedAt: null, nextAulaId: null,
+  };
+  const modulo = { ...base, ...known, completedAulas: 0, progress: 0, hasStarted: false };
+  const total = Math.max(1, modulo.totalAulas);
+  return {
+    ...modulo,
+    totalAulas: total,
+    aulas: Array.from({ length: total }, (_, index) => ({
+      id: -(index + 1), title: 'Aula do módulo', description: null, type: 'texto' as const, duration: 5, xp: 20, order: index + 1, section_name: null,
+      status: 'unlocked' as const, page_count: 4, progress_percent: 0, last_video_second: 0, last_page: 0, last_accessed_at: null,
+    })),
+  };
+}
 
 interface ModuloDetalhesProps { moduloId: number; onBack: () => void; onSelectAula: (aulaId: number) => void; }
 
@@ -19,12 +39,20 @@ export function ModuloDetalhes({ moduloId, onBack, onSelectAula }: ModuloDetalhe
   // Antes dos retornos antecipados: a URL ganha o texto do módulo quando ele carrega.
   useCanonicalLearnPath(modulo);
 
-  if (loading) return (
-    <div className="module-v">
-      <ModuleBackLink onBack={onBack} />
-      <ContentLoading variant="module" />
-    </div>
-  );
+  if (loading) {
+    // A própria página em silhueta. Com o módulo já na lista do mapa, o fantasma tem o mesmo número de aulas.
+    const ghost = ghostModulo(moduloId, modulos?.find((item) => item.id === moduloId));
+    const ghostPage = buildModulePage(ghost);
+    return (
+      <div className="module-v">
+        <ModuleBackLink onBack={onBack} />
+        <GhostLoading label="Carregando o módulo">
+          <ModulePageHero modulo={ghost} page={ghostPage} number={moduleNumberOf(modulos, moduloId)} onSelectAula={() => {}} />
+          <ModulePageChapters moduloId={moduloId} page={ghostPage} onSelectAula={() => {}} />
+        </GhostLoading>
+      </div>
+    );
+  }
 
   if (error || !modulo) return (
     <div className="module-v">

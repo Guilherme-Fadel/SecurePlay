@@ -178,7 +178,7 @@ function lessonDependencies(h, overrides) {
   return {
     react: h.react, 'lucide-react': icons,
     '@/components/ui/buttons/AppButton': { AppButton: 'button' },
-    '@/components/shared/ContentLoading': { ContentLoading: 'content-loading' },
+    './LessonLoading': { LessonLoading: 'lesson-loading' },
     '@/hooks/useModulo': { useModulo: () => ({ modulo: null, refetch: async () => {} }) },
     '@/hooks/usePageNavigation': { usePageNavigation: () => ({ currentPage: 0, goTo() {} }) },
     './LearningShell': { LearningShell: 'shell' }, './LessonNavigator': { LessonNavigator: 'navigator' },

@@ -10,6 +10,7 @@ import {
   hallAnnouncement, hallPokeLabel, hallScopeText, hallStageClass, hallTheme, hallTrio, isHallMe, selectedEntry,
 } from './hallModel';
 import { useHallSteps } from './useHallSteps';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 export interface HallStageProps {
   /** Quem pode subir ao palco, na ordem da classificação (top 50 e, abaixo dele, o próprio aluno). */
@@ -28,7 +29,7 @@ export interface HallStageProps {
   /** Nome da temporada, escrito na aba do alto do palco. */
   seasonLabel: string;
   showCompany: boolean;
-  /** Uma classificação nova carrega: o palco avisa "Trocando o placar…" até o resultado chegar. */
+  /** Uma classificação nova carrega: o palco mostra o carregamento até o resultado chegar. */
   pending: boolean;
 }
 
@@ -36,7 +37,7 @@ export interface HallStageProps {
  * Palco do Hall da Fama: o personagem montável do aluno sobre o fundo equipado, o selo de posição
  * (colorido pelo pódio), as setas, uma placa no tema do card dele (ou, nas turmas, o trio padrão e
  * os totais) e o nome da temporada. Trocar o aluno em destaque só faz o personagem pular para o
- * palco; enquanto um filtro novo carrega, a pílula "Trocando o placar…" aparece sobre o palco.
+ * palco; enquanto um filtro novo carrega, uma pílula com o carregamento padrão aparece sobre o palco.
  */
 export function HallStage(props: HallStageProps) {
   const { entries, selectedId, onSelect, viewerKey, scope, mode, category, unit, seasonLabel, showCompany, pending } = props;
@@ -62,7 +63,7 @@ export function HallStage(props: HallStageProps) {
           trio={hallTrio(entry)}
         />
         <p className="hall-season rk-display" aria-hidden="true">{seasonLabel}</p>
-        <p className="hall-wait" role="status">{pending ? 'Trocando o placar…' : ''}</p>
+        {pending && <span className="hall-wait"><LoadingIndicator layout="inline" label="Trocando o placar" /></span>}
         <HallCastLayer
           entry={entry}
           me={me}

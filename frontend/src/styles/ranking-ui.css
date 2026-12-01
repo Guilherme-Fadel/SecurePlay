@@ -323,7 +323,7 @@
 
   .rk-grid { gap: 16px 20px; }
   /* O palco cresce com a coluna (grade 1fr / 1fr, como o canvas) e é limitado pela altura útil junto da faixa; o placar compacto fica com altura parecida. */
-  .rank-v .hall { max-width: min(780px, calc((var(--sp-fit-h) - 110px) * 0.9375)); }
+  .rank-v .hall, .rank-v .content-loading-rank-stage { max-width: min(780px, calc((var(--sp-fit-h) - 110px) * 0.9375)); }
   .rk-card { padding: 16px 18px; }
   .rk-card-head { margin-bottom: 10px; }
   .rk-card-title { font-size: 20px; }

@@ -12,6 +12,22 @@ interface RankingStateProps {
   inline?: boolean;
 }
 
+/**
+ * Palco sem ninguém (classificação vazia): mesma moldura e tamanho do palco do Hall da Fama, para a
+ * tela não trocar de duas colunas para uma quando o resultado chega vazio. A explicação fica no placar.
+ */
+export function RankingEmptyStage({ seasonLabel }: { seasonLabel: string }) {
+  return (
+    <section className="hall" aria-hidden="true">
+      <div className="hall-stage hall-stage--empty">
+        <p className="hall-season rk-display">{seasonLabel}</p>
+        <span className="hall-empty-pet"><BrandCharacter expression="curious" /></span>
+        <p className="hall-empty-copy rk-display">Palco livre</p>
+      </div>
+    </section>
+  );
+}
+
 /** Estados explícitos (erro, vazio, histórico indisponível) no lugar da lista do placar. */
 export function RankingState({ title, children, kind = 'status', onRetry, inline = false }: RankingStateProps) {
   return (

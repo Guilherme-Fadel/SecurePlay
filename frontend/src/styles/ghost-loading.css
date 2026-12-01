@@ -1,0 +1,47 @@
+/*
+ * GhostLoading: o componente real com dados de exemplo, desenhado como silhueta.
+ * Mesmas caixas do conteúdo carregado (nenhum salto de layout), sem texto legível.
+ */
+.sp-ghost, .sp-ghost-body { display: contents; }
+.sp-ghost-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sp-ghost-body > * {
+  /* Barras e blocos do fantasma; cartões coloridos trocam por um tom claro. */
+  --ghost-bar: color-mix(in srgb, var(--dashboard-text, #1d1d1f) 11%, transparent);
+  pointer-events: none;
+  user-select: none;
+  animation: sp-ghost-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.sp-ghost-body * { color: transparent !important; text-shadow: none !important; caret-color: transparent; }
+.sp-ghost-body :is(h1, h2, h3, h4, p, small, dt, dd, label, td, th, .app-chip) {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--ghost-bar) !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.sp-ghost-body :is(p, small, dt, dd, td, th) :is(span, strong, b, em, small) { background: none !important; }
+.sp-ghost-body :is(button, a, .app-button, input, select, textarea) {
+  border-color: transparent !important;
+  background: var(--ghost-bar) !important;
+  box-shadow: none !important;
+}
+.sp-ghost-body :is(img, svg, video, canvas, picture) { opacity: 0 !important; }
+/* Ícones, artes, selos e etiquetas coloridos viram blocos neutros (sem as cores do conteúdo real). */
+.sp-ghost-body :is(i, [class*="-art"], [class*="chip"], [class*="pebble"], [class*="tag"], [class*="badge"]) {
+  border-color: transparent !important;
+  background: var(--ghost-bar) !important;
+  box-shadow: none !important;
+}
+
+@keyframes sp-ghost-pulse { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .sp-ghost-body > * { animation: none; } }

@@ -1,3 +1,4 @@
+import { GhostLoading } from '@/components/shared/GhostLoading';
 import type { ReactNode } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { RankingCategory, RankingEntry, RankingUnit } from '@/services/dashboard';
@@ -40,11 +41,16 @@ export interface RankingScoreboardProps {
   onContinue: () => void;
 }
 
-function Skeleton() {
+/** Página cheia do placar em silhueta: cabeçalho de colunas, 8 linhas e a paginação, como na lista carregada. */
+function Skeleton({ head }: { head: ReturnType<typeof boardHead> }) {
   return (
-    <div className="sb-list sb-skels" role="status" aria-label="Carregando placar">
-      {Array.from({ length: 8 }, (_, index) => <div key={index} className="sb-skel" aria-hidden="true" />)}
-    </div>
+    <>
+      <div className="sb-head" aria-hidden="true"><span>Pos.</span><span /><span>{head.who}</span><span>{head.level}</span><span>{head.value}</span></div>
+      <div className="sb-list sb-skels" role="status" aria-label="Carregando placar">
+        {Array.from({ length: 8 }, (_, index) => <div key={index} className="sb-skel" aria-hidden="true" />)}
+      </div>
+      <GhostLoading label=""><ScoreboardPager page={0} pages={1} info="Mostrando 1 a 8" onGo={() => {}} /></GhostLoading>
+    </>
   );
 }
 
@@ -90,7 +96,7 @@ export function RankingScoreboard(props: RankingScoreboardProps) {
             <ScoreboardPager page={page} pages={pages} info={scoreboardInfo(page, entries.length, listed, participants)} onGo={go} />
           </>
         )}
-        {status === 'loading' ? <Skeleton /> : !hasRows && status}
+        {status === 'loading' ? <Skeleton head={head} /> : !hasRows && status}
       </div>
       {mine && <ScoreboardMine mine={mine} onSelect={onSelect} onContinue={props.onContinue} />}
     </section>

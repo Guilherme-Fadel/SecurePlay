@@ -2,6 +2,7 @@ import type { FormEventHandler, ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AdminHelpTip } from '@/components/admin/AdminHelpTip';
 import { cn } from '@/lib/utils';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 interface AdminPageHeaderProps {
   title: string;
@@ -83,8 +84,9 @@ interface AdminListStateProps {
 }
 
 export function AdminListState({ kind, children, onRetry }: AdminListStateProps) {
+  if (kind === 'loading') return <LoadingIndicator label={typeof children === 'string' ? children : 'Carregando'} />;
   return (
-    <div className={cn('admin-list-state', `is-${kind}`)} role={kind === 'error' ? 'alert' : kind === 'loading' ? 'status' : undefined}>
+    <div className={cn('admin-list-state', `is-${kind}`)} role={kind === 'error' ? 'alert' : undefined}>
       <span>{children}</span>
       {kind === 'error' && onRetry && <AppButton variant="ghost" size="sm" onClick={onRetry}>Tentar novamente</AppButton>}
     </div>

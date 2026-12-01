@@ -31,6 +31,7 @@ import { AdminConsoleSidebar } from '@/components/admin/console/AdminConsoleSide
 import { adminBreadcrumbs } from '@/components/admin/console/adminBreadcrumbs';
 import { paths } from '@/lib/appPaths';
 import { platformPageCompanyId, platformResources, platformSectionPath } from '@/components/admin/console/platformNavigation';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import './admin-users.css';
 import '@/styles/app-ui.css';
 import '@/components/admin/admin-shared.css';
@@ -165,7 +166,7 @@ function PlatformTurmas() {
 function ResolvedCompany({ companyId }: { companyId: number }) {
   const { data: theme, loading, error, refetch } = useCachedQuery(adminQueryKey('theme', companyId), () => getTema(companyId), { keepPreviousDataOnInvalidate: true });
   const company = theme ? { ...theme, id: companyId } : null;
-  if (loading) return <section className="admin-console-unavailable" role="status">Carregando empresa…</section>;
+  if (loading) return <LoadingIndicator layout="page" label="Carregando empresa" />;
   if (!company) return <section className="admin-console-unavailable" role="alert"><h1>Empresa indisponível</h1><p>{error ? 'Não foi possível carregar as empresas.' : 'Esta empresa não está disponível no contexto atual.'}</p>{error && <button type="button" onClick={refetch}>Tentar novamente</button>}<Link to="/admin/empresas">Voltar</Link></section>;
   return <>{error && <p role="alert">Não foi possível atualizar os dados da empresa. <button type="button" onClick={refetch}>Tentar novamente</button></p>}<ConsoleCompanyPage key={companyId} empresa={company} /></>;
 }
@@ -206,7 +207,7 @@ function PlatformWorkspace({ companyId }: { companyId: number | null }) {
   else if (!empresaId && ['appearance', 'features', 'data'].includes(page.id)) content = <Navigate to="/admin/empresas" replace />;
   else if (!empresaId) content = <section className="admin-console-unavailable"><h1>{page.title}</h1><p>Selecione uma empresa no filtro acima para {page.id.startsWith('new-') ? 'criar o registro' : 'abrir as configurações'}.</p></section>;
   else if (['data', 'edit-company', 'appearance', 'features'].includes(page.id)) content = <CompanySettingsPage empresaId={empresaId} />;
-  else if (company.loading) content = <p role="status">Carregando empresa…</p>;
+  else if (company.loading) content = <LoadingIndicator layout="page" label="Carregando empresa" />;
   else if (company.error || !company.data) content = <section className="admin-console-unavailable" role="alert"><h1>Empresa indisponível</h1><button type="button" onClick={company.refetch}>Tentar novamente</button></section>;
   else if (page.id === 'edit-user') content = <CompanyPeoplePage empresaId={empresaId} />;
   else if (page.id === 'edit-pilot') content = <SchoolPilotManagementTab key={empresaId} empresaId={empresaId} empresaNome={company.data.nome} headerActions={<ConsoleBackLink to={returnUrl} label="Pilotos escolares" />} />;
