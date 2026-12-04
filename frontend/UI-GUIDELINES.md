@@ -49,6 +49,11 @@ Referência metodológica: [Geist Design System](https://vercel.com/geist/introd
 - `ContentLoading` representa ranking (palco 2-1-3, cartão lateral e linhas), módulo (card, barra de capítulos e capítulos), leitor da aula (painel neutro) e roteiro com silhuetas desfocadas, sem dados fictícios ou controles ativos. A espera tem nome acessível e `aria-busy`, sem mensagem de loading visível. Respeita movimento reduzido e usa tokens de tema nas superfícies.
 - Erros, conteúdo vazio e acesso negado continuam com estados explícitos e ações pertinentes. As listagens administrativas mantêm os estados de `AdminListState` descritos abaixo.
 
+## Visão geral do console
+
+- `AdminOverviewTab` (CSS em `components/admin/admin-overview.css`, peças em `components/admin/overview/`) lê `GET …/painel?dias=7|30` e o resumo de pendências. Composição: manchete em uma frase, faixa de indicadores com comparação ao período anterior, gráficos e listas em seções com filete de 1px. Sem ícones decorativos nem gradientes.
+- Cores de série (aulas, missões, jogos) e a escala de engajamento ficam em variáveis `--painel-*`, com valores próprios para claro e escuro validados para daltonismo; não use a cor da escola como série. Todo gráfico tem legenda, detalhe por hover/foco e tabela para leitor de tela.
+
 ## Dimensões de formulários administrativos
 
 - Cadastro e edição usam `admin-form-grid`, com o cadastro de usuário como referência: área máxima de 900 px, duas colunas iguais e intervalo de 20 px; em até 600 px, uma coluna. Esse limite evita esticar os campos pela largura inteira de monitores grandes.
