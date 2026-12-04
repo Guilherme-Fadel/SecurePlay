@@ -12,10 +12,12 @@ import { PhishingHandler } from './games/phishing.handler';
 import { DataClassifyHandler } from './games/data-classify.handler';
 import { ArcadeSubmissionService } from './arcade-submission.service';
 import { ArcadeRunStore } from './arcade-run.store';
+import { ArcadeConteudoController } from './admin/arcade-conteudo.controller';
+import { ArcadeConteudoService } from './admin/arcade-conteudo.service';
 
 @Module({
   imports: [DatabaseModule, RedisModule, GamificationModule],
-  controllers: [ArcadeController],
+  controllers: [ArcadeController, ArcadeConteudoController],
   providers: [
     ...arcadeProviders,
     ...questionProviders,
@@ -26,6 +28,7 @@ import { ArcadeRunStore } from './arcade-run.store';
     ArcadeService,
     ArcadeSubmissionService,
     ArcadeRunStore,
+    ArcadeConteudoService,
   ],
   exports: [TokenService],
 })
