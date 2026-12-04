@@ -45,6 +45,9 @@ services:
         sync: false
       - key: COOKIE_SAME_SITE
         value: lax
+      # Dias sem acesso até anonimizar a conta de aluno (mínimo 30; vazio = desligado). Sugestão: 730.
+      - key: RETENCAO_CONTA_INATIVA_DIAS
+        sync: false
       - key: TRUST_PROXY
         value: "1"
       - key: PROXY_SHARED_SECRET

@@ -80,6 +80,15 @@ export class Usuario {
   @Column({ type: 'varchar', length: 255, nullable: true })
   consentimento_observacao: string | null;
 
+  /** Criação da conta; base da retenção quando a pessoa nunca acessou. */
+  @Column({
+    type: 'datetime',
+    precision: 6,
+    default: () => 'CURRENT_TIMESTAMP(6)',
+    select: false,
+  })
+  criado_em: Date;
+
   /** Preenchido quando a conta foi anonimizada (LGPD); a conta fica inativa e sem dados pessoais. */
   @Column({ type: 'datetime', precision: 6, nullable: true })
   anonimizado_em: Date | null;
