@@ -58,7 +58,9 @@ describe('AulaQuizController', () => {
       correct_index: 0,
     });
 
-    expect((await validate(dto)).map((error) => error.property)).toContain('text');
+    expect((await validate(dto)).map((error) => error.property)).toContain(
+      'text',
+    );
     await expect(controller.create(dto)).rejects.toBeInstanceOf(
       BadRequestException,
     );
