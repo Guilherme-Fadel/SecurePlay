@@ -235,8 +235,8 @@
   outline: var(--app-control-focus);
   outline-offset: 2px;
 }
-.app-select-wrap.is-disabled { opacity: .55; cursor: not-allowed; }
-.app-select-wrap.is-disabled:hover { border-color: var(--app-control-border, var(--dashboard-border)); }
+.app-select-wrap.is-disabled { cursor: not-allowed; }
+.app-select-wrap.is-disabled:hover { border-color: var(--app-locked-border); }
 .app-select-native {
   position: absolute;
   width: 1px;
@@ -299,12 +299,55 @@
   border-color: var(--primary-60);
 }
 
-.app-filter-select:disabled,
-.app-text-input:disabled,
-.app-search-control:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.55;
+/* Campo bloqueado (desabilitado ou somente leitura): fundo cinza, texto
+   apagado, cursor "proibido" e um cadeado discreto à direita. Vale para todo
+   campo do sistema, no claro e no escuro. */
+:root {
+  --app-locked-bg: rgba(255, 255, 255, 0.06);
+  --app-locked-border: rgba(255, 255, 255, 0.12);
+  --app-locked-text: #8E887E;
+  --app-locked-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='%238E887E'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.6'/%3E%3Cpath d='M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7' fill='none' stroke='%238E887E' stroke-width='1.5'/%3E%3C/svg%3E");
 }
+[data-theme='light'] {
+  --app-locked-bg: #ECE8E1;
+  --app-locked-border: #D9D3C8;
+  --app-locked-text: #7A7368;
+  --app-locked-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='%237A7368'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.6'/%3E%3Cpath d='M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7' fill='none' stroke='%237A7368' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+.app-text-input:disabled,
+.app-text-input:read-only:not(select),
+.app-select-wrap.is-disabled,
+.app-filter-select:disabled,
+.app-search-control:has(input:disabled),
+.app-search-control:has(input:read-only) {
+  background-color: var(--app-locked-bg);
+  border-color: var(--app-locked-border);
+  border-style: dashed;
+  color: var(--app-locked-text);
+  -webkit-text-fill-color: var(--app-locked-text);
+  cursor: not-allowed;
+  opacity: 1;
+}
+.app-text-input:disabled,
+.app-text-input:read-only:not(select) {
+  padding-right: 34px;
+  background-image: var(--app-locked-icon);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+}
+textarea.app-text-input:disabled,
+textarea.app-text-input:read-only {
+  background-position: right 12px top 12px;
+}
+.app-text-input:disabled::placeholder,
+.app-text-input:read-only::placeholder { color: var(--app-locked-text); opacity: .8; }
+.app-select-wrap.is-disabled > button > svg { opacity: .5; }
+.app-text-input:disabled:hover,
+.app-text-input:read-only:hover,
+.app-filter-select:disabled:hover { border-color: var(--app-locked-border); }
+.app-text-input:read-only:focus-visible { outline: none; }
 
 .app-text-input[aria-invalid='true'],
 .app-filter-select[aria-invalid='true'],
