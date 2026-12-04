@@ -48,7 +48,7 @@ export function AdminThemePreview({ paleta, logoPreview, onLogoError, empresaNom
               </div>
               <div className="admin-preview-welcome">
                 <div className="admin-preview-user-icon">{userInitial}</div>
-                <div><strong>Bem-vindo de volta!</strong><span>Continue sua jornada de segurança.</span></div>
+                <div><strong>Que bom te ver de novo!</strong><span>Continue sua jornada de segurança.</span></div>
               </div>
               <div className="admin-preview-cards">
                 <div><span>Progresso</span><strong>72%</strong><i><b /></i></div>

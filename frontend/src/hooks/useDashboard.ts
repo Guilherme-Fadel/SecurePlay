@@ -6,8 +6,8 @@ export function useDashboardStats() {
     return { stats, loading, error };
 }
 export function useDailyChallenge() {
-    const { data: challenge, loading, error } = useCachedQuery<DashboardDailyChallenge>('dashboardDaily', getDashboardDailyChallenge, { refetchInterval: 60_000 });
-    return { challenge, loading, error };
+    const { data: challenge, loading, error, refetch } = useCachedQuery<DashboardDailyChallenge>('dashboardDaily', getDashboardDailyChallenge, { refetchInterval: 60_000 });
+    return { challenge, loading, error, refetch };
 }
 export function useWeeklyStreak() {
     const { data: streak, loading, error } = useCachedQuery<WeeklyStreak>('weeklyStreak', getWeeklyStreak, { refetchInterval: 60_000 });

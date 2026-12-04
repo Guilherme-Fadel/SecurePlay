@@ -21,6 +21,9 @@ import { AdminRecordCard } from '@/components/admin/console/AdminRecordCard';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { obterAcessosUsuarios } from '@/services/usuarioAtividade';
+import { UsuarioAtividadePanel } from './usuarios/UsuarioAtividadePanel';
+import { dataHora, quandoRelativo, ultimoAcesso } from './usuarios/acessoFormat';
 
 interface UserManagementTabProps { empresaId?: number; consoleMode?: boolean; usuarioId?: number; }
 const emptyResult: UsuariosPaginados = { items: [], page: 1, pageSize: 25, total: 0, totalPages: 0 };
@@ -50,6 +53,10 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const query = useCachedQuery(adminQueryKey('users', empresaId, filters), () => listarUsuarios(filters, empresaId), { enabled: !usuarioId && restoredKey === sessionKey });
   const detail = useCachedQuery(adminQueryKey('users', empresaId, { id: usuarioId }), () => user?.role === 'platform_admin' && !empresaId ? obterPropriosDadosPlataforma(usuarioId ?? 0) : obterUsuario(usuarioId ?? 0, empresaId), { enabled: Boolean(usuarioId) });
   const usuarios = query.data ?? emptyResult;
+  // Último acesso: só no escopo de uma instituição (a da conta ou a escolhida pela plataforma).
+  const escopoInstituicao = !(user?.role === 'platform_admin' && !empresaId);
+  const idsDaPagina = usuarios.items.map((item) => item.id);
+  const acessos = useCachedQuery(adminQueryKey('users', empresaId, { acessos: idsDaPagina }), () => obterAcessosUsuarios(idsDaPagina, empresaId), { enabled: !usuarioId && escopoInstituicao && idsDaPagina.length > 0 });
   const loading = query.loading;
   const loadError = Boolean(query.error);
   const [statusChange, setStatusChange] = useState<{ usuario: UsuarioEmpresa; action: 'inativar' | 'reativar'; empresaId?: number } | null>(null);
@@ -177,6 +184,13 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
     { key: 'username', label: 'Usuário de acesso', render: (usuario) => usuario.username || '—' },
     { key: 'email', label: 'E-mail', width: 'minmax(0, 1.3fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
     { key: 'level', label: 'Nível', render: (usuario) => usuario.level },
+    ...(escopoInstituicao ? [{ key: 'acesso', label: 'Último acesso', render: (usuario: UsuarioEmpresa) => {
+      const acesso = acessos.data?.[String(usuario.id)];
+      const quando = ultimoAcesso(acesso);
+      return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>
+        {acessos.loading && !acesso ? '…' : quandoRelativo(quando)}{acesso?.ultimaAtividade && <small>Atividade: {quandoRelativo(acesso.ultimaAtividade).toLowerCase()}</small>}
+      </span>;
+    } }] : []),
     { key: 'status', label: 'Status', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
     { key: 'actions', label: 'Ações', className: 'admin-list-actions-heading', render: (usuario) => usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <div className="flex flex-wrap gap-1">{usuario.active ? <AppButton variant="ghost" size="sm" icon={<Ban size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => inativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Inativar'}</AppButton> : <AppButton variant="ghost" size="sm" icon={<RotateCcw size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => reativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Reativar'}</AppButton>}{!empresaId && usuario.active && usuario.role === 'user' && !usuario.email && (usuario.username || usuario.login_method === 'school_code') && <AppButton variant="ghost" size="sm" icon={<KeyRound size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => void emitirRedefinicao(usuario)}>Redefinir acesso</AppButton>}</div> : null },
   ];
@@ -266,6 +280,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
               <div className="admin-console-setting-actions"><AppButton variant="ghost" disabled={!recordDirty || savingRecord} onClick={() => setDraft(baseline)}>Cancelar</AppButton><AppButton type="submit" disabled={!canEditRecord || !recordDirty || savingRecord}>{savingRecord ? 'Salvando…' : 'Salvar'}</AppButton></div>
             </div>
           </form>}
+          {escopoInstituicao && usuarioId && <UsuarioAtividadePanel usuarioId={usuarioId} empresaId={empresaId} role={detail.data.role} />}
         </>}
       </AdminRecordCard> : <AdminDataGrid selectedKey={selectedId} onSelectRow={consoleMode ? (usuario) => setSelectedId(usuario.id) : undefined} onOpenRow={consoleMode ? openUser : undefined} columns={consoleMode ? [{ key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (usuario) => <button type="button" className="admin-grid-icon-action" aria-label={`Editar ${usuario.name}`} title={`Editar ${usuario.name}`} onClick={() => openUser(usuario)}><Pencil size={16} aria-hidden="true" /></button> }, ...columns.filter((column) => column.key !== 'actions')] : columns} rows={usuarios.items} rowKey={(usuario) => usuario.id} loading={loading} error={loadError ? 'Não foi possível carregar os usuários.' : undefined} onRetry={query.refetch} empty="Nenhum usuário corresponde aos filtros." toolbar={<AdminListToolbar actions={consoleMode ? <Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/pessoas/convites/novo` : '/admin/pessoas/convites/novo'}><Plus size={16} />Novo</Link> : undefined}>
           <AppSearchInput label="Buscar usuários" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar nome, usuário, e-mail ou apelido" />
@@ -279,7 +294,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           <AppSelect aria-label="Ordenar usuários por nome" value={sort} onChange={(event) => { setSort(event.target.value as 'asc' | 'desc'); setPage(1); }}>
             <option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option>
           </AppSelect>
-          {(search || status || sort !== 'asc') && <AppButton variant="ghost" size="sm" onClick={() => { setSearch(''); setStatus(''); setSort('asc'); setPage(1); }}>Limpar filtros</AppButton>}
+          {(search || status || sort !== 'asc' || turmaFiltro) && <AppButton variant="ghost" size="sm" onClick={() => { setSearch(''); setStatus(''); setSort('asc'); setTurmaFiltro(''); setPage(1); }}>Limpar filtros</AppButton>}
         </AdminListToolbar>} footer={!loading && !loadError ? consoleMode
           ? <AdminGridPagination page={page} pageSize={recordsPerPage} total={usuarios.total} totalPages={usuarios.totalPages} ariaLabel="Paginação de usuários" onPageChange={setPage} onPageSizeChange={(size) => { setRecordsPerPage(size); setPage(1); }} />
           : <><span className="admin-grid-total">{usuarios.total} registros</span><AdminPagination page={page} totalPages={usuarios.totalPages} ariaLabel="Paginação de usuários" onPageChange={setPage} /></> : null} />}

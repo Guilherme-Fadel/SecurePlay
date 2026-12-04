@@ -195,7 +195,7 @@
   font-weight: 800;
 }
 
-.hv-chip img { width: 30px; height: auto; image-rendering: pixelated; }
+.hv-chip img { width: 30px; height: auto; }
 .hv-chip span { color: var(--sp-muted); font-weight: 600; }
 
 /* D12: texto pequeno sobre azul em creme/branco, nunca amarelo. */
@@ -284,7 +284,7 @@
 .hv-daily .hv-display { margin-top: 8px; color: var(--hv-heading); font-size: 34px; }
 .hv-daily-row { display: flex; align-items: center; gap: 14px; }
 .hv-daily-art { display: grid; width: 72px; height: 72px; flex: 0 0 auto; place-items: center; border: 3px solid var(--sp-black); border-radius: 20px; background: var(--sp-pink); }
-.hv-daily-art img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.hv-daily-art img { width: 56px; height: 56px; object-fit: contain; }
 .hv-daily-row > div { min-width: 0; }
 .hv-daily-row strong { display: block; font-size: 18px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .hv-daily-row small { color: var(--hv-muted); font-size: 13px; font-weight: 700; }

@@ -163,6 +163,52 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 .lesson-step.is-next { color: var(--lv-muted); }
 .lesson-step.is-next i { border-style: dashed; border-color: var(--lv-muted); }
 
+/* ---------- Modo foco: a aula cobre a tela toda, menu incluído ---------- */
+.lesson-v.is-focused {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  max-width: none;
+  padding: 0 clamp(16px, 4vw, 48px) 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--lv-bg);
+}
+.lesson-v.is-focused > .lesson-back,
+.lesson-v.is-focused > .lesson-head { display: none; }
+.lesson-v.is-focused .lesson-layout { width: 100%; max-width: 920px; margin: 0 auto; }
+.lesson-focusbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  width: 100%;
+  max-width: 920px;
+  align-items: center;
+  gap: 16px;
+  margin: 0 auto 20px;
+  padding: 16px 0 12px;
+  background: var(--lv-bg);
+}
+.lesson-focus-exit {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: var(--app-line);
+  border-radius: 16px;
+  background: var(--lv-pane);
+  color: var(--lv-text);
+  cursor: pointer;
+}
+.lesson-focus-exit:hover { background: var(--lv-raised); }
+.lesson-focus-title { min-width: 0; max-width: 34%; flex: 0 1 auto; overflow: hidden; color: var(--lv-muted); font-size: 15px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-focusbar .lesson-progress-bar { height: 16px; flex: 1 1 auto; border: 2px solid var(--lv-line); }
+.lesson-v.is-focused .lesson-body { font-size: 22px; }
+.lesson-v.is-focused .lesson-step-title { font-size: 54px; }
+.lesson-v.is-focused :is(.lesson-scene p, .lesson-act-list span, .lesson-note) { font-size: 20px; }
+
 /* ---------- Layout ---------- */
 .lesson-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px; }
 .lesson-main { flex: 999 1 560px; min-width: 0; }
@@ -287,6 +333,31 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 .lesson-brief { padding: 16px 24px 22px; border-top: 3px dashed var(--lv-rule); font-size: 15px; line-height: 1.5; }
 .lesson-brief strong { display: block; margin-bottom: 2px; color: var(--lv-accent); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 
+/* ---------- Aula em blocos (construtor, ADR 0004) ---------- */
+.lesson-blocks > * + * { margin-top: 20px; }
+.lesson-rich { max-width: 62ch; font-size: 19px; line-height: 1.6; }
+.lesson-rich p + p, .lesson-rich p + ul, .lesson-rich ul + p { margin-top: 14px; }
+.lesson-rich ul { display: grid; gap: 8px; padding-left: 0; list-style: none; }
+.lesson-rich li { position: relative; padding-left: 22px; }
+.lesson-rich li::before { content: ''; position: absolute; top: 0.62em; left: 4px; width: 8px; height: 8px; border-radius: 2px; background: var(--lv-accent); }
+.lesson-rich strong { font-weight: 800; }
+.lesson-v.is-focused .lesson-rich { font-size: 22px; }
+.lesson-figure { margin: 0; }
+.lesson-figure img, .lesson-figure-video { display: block; width: 100%; height: auto; border: 3px solid var(--sp-black); border-radius: 18px; background: var(--sp-black); }
+.lesson-figure-video { aspect-ratio: 16 / 9; }
+.lesson-figure--video .lesson-player-empty { border-radius: 18px; background: var(--sp-black); }
+.lesson-figure figcaption { margin-top: 8px; color: var(--lv-muted); font-size: 14px; font-weight: 700; }
+.lesson-comic-stack { display: grid; gap: 14px; border-radius: 22px; }
+.lesson-quiz-review { margin-top: 24px; }
+.lesson-quiz-review h3 { margin-bottom: 12px; font-size: 18px; font-weight: 800; }
+.lesson-quiz-review ol { display: grid; gap: 12px; padding: 0; list-style: none; }
+.lesson-quiz-review li { padding: 14px 16px; border: var(--app-line); border-left-width: 8px; border-radius: 16px; background: var(--lv-raised); }
+.lesson-quiz-review li.is-correct { border-left-color: var(--sp-blue); }
+.lesson-quiz-review li.is-wrong { border-left-color: var(--sp-orange); }
+.lesson-quiz-review strong { display: block; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.lesson-quiz-review span { display: block; margin-top: 4px; color: var(--lv-muted); font-size: 14px; font-weight: 700; }
+.lesson-quiz-review p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+
 /* ---------- Quadrinho ---------- */
 .lesson-comic { padding: 18px; background: var(--sp-black); touch-action: pan-y; }
 .lesson-comic img { width: 100%; height: auto; border: 3px solid var(--sp-black); border-radius: 16px; user-select: none; }
@@ -302,9 +373,6 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 
 /* ---------- Rodapé de progresso ---------- */
 .lesson-footer { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
-.lesson-progress { display: flex; align-items: center; gap: 12px; color: var(--lv-muted); font-size: 13px; font-weight: 800; }
-.lesson-progress > span { flex: 0 1 auto; min-width: 0; }
-.lesson-progress strong { color: var(--lv-text); }
 .lesson-progress-bar { flex: 1 1 120px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--lv-rule); }
 .lesson-progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.3s ease; }
 .lesson-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--lv-muted); font-size: 14px; font-weight: 700; }
@@ -413,6 +481,13 @@ button.lesson-mini-row:hover { border-color: var(--lv-rule); }
   .lesson-box h2 { font-size: clamp(24px, 3.4vh, 32px); }
   .lesson-mini-row { padding: 9px 10px; }
   .lesson-mini i { width: 34px; height: 34px; }
+
+  .lesson-v.is-focused { height: auto; padding-bottom: 24px; }
+  .lesson-v.is-focused .lesson-focusbar { margin-bottom: 14px; }
+  .lesson-v.is-focused .lesson-step-title { font-size: clamp(34px, 5.4vh, 54px); }
+  .lesson-v.is-focused :is(.lesson-scene p, .lesson-act-list span, .lesson-note) { font-size: 20px; }
+  .lesson-v.is-focused .lesson-player { max-height: calc(100dvh - 260px); }
+  .lesson-v.is-focused .lesson-comic img { max-height: calc(100dvh - 280px); }
 }
 
 /*

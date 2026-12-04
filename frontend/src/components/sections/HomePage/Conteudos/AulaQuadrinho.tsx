@@ -148,7 +148,7 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
           </div>
 
           {xpGanho !== null && (
-            <LessonCheckpoint variant="compact" title="Checkpoint! Leitura concluída" xp={xpGanho}
+            <LessonCheckpoint variant="compact" title="Leitura concluída!" xp={xpGanho}
               actions={<AppButton variant="chunky" tone="blue" icon={<ArrowRight size={18} aria-hidden="true" />} onClick={onBack}>Seguir na trilha</AppButton>} />
           )}
 

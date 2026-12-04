@@ -30,7 +30,7 @@ export function ModulePageState({ kind, message, onBack, onRetry }: ModulePageSt
         {kind === 'failed' && onRetry && (
           <AppButton variant="chunky" tone="yellow" size="md" icon={<RotateCcw size={18} aria-hidden="true" />} onClick={onRetry}>Tentar novamente</AppButton>
         )}
-        <AppButton variant="chunky" tone="ghost" size="md" onClick={onBack}>Voltar para o mapa</AppButton>
+        <AppButton variant="chunky" tone="ghost" size="md" onClick={onBack}>Voltar para os módulos</AppButton>
       </div>
     </section>
   );

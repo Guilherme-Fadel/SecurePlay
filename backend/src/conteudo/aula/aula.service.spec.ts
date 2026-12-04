@@ -61,7 +61,12 @@ describe('AulaService (progresso parcial)', () => {
   });
 
   it('com turma, a regra da turma decide e a sequência legada não é consultada', async () => {
-    aulaRepository.findOne.mockResolvedValueOnce({ id: 8, modulo_id: 2, order: 2, active: true });
+    aulaRepository.findOne.mockResolvedValueOnce({
+      id: 8,
+      modulo_id: 2,
+      order: 2,
+      active: true,
+    });
     moduloService.assertAulaDaTurma.mockResolvedValueOnce(true);
     usuarioAulaRepository.findOne.mockResolvedValue(null);
 
@@ -77,7 +82,12 @@ describe('AulaService (progresso parcial)', () => {
   });
 
   it('com turma, propaga o bloqueio da turma', async () => {
-    aulaRepository.findOne.mockResolvedValueOnce({ id: 8, modulo_id: 2, order: 2, active: true });
+    aulaRepository.findOne.mockResolvedValueOnce({
+      id: 8,
+      modulo_id: 2,
+      order: 2,
+      active: true,
+    });
     moduloService.assertAulaDaTurma.mockRejectedValueOnce(
       new BadRequestException('Esta aula ainda não foi aberta pelo professor.'),
     );

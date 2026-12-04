@@ -86,7 +86,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
             .catch((err) => {
             if (!aliveRef.current)
                 return;
-            const msg = err?.response?.data?.message ?? 'Nao foi possivel iniciar a partida.';
+            const msg = err?.response?.data?.message ?? 'Não foi possível iniciar a partida. Tente novamente.';
             setErrorMsg(Array.isArray(msg) ? msg.join(' ') : String(msg));
             setPhase('error');
         })

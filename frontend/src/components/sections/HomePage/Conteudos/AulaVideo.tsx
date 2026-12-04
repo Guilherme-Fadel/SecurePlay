@@ -86,7 +86,7 @@ interface AulaVideoProps {
   moduloId: number;
   onBack: () => void;
   onSelectAula: (aulaId: number) => void;
-  onTypeResolved?: (type: 'video' | 'quadrinho' | 'texto') => void;
+  onTypeResolved?: (type: 'video' | 'quadrinho' | 'texto' | 'blocos') => void;
 }
 
 export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolved }: AulaVideoProps) {
@@ -102,6 +102,10 @@ export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolv
 
   useEffect(() => {
     if (!aula) return;
+    if (onTypeResolved && aula.formato_conteudo === 'blocos') {
+      onTypeResolved('blocos');
+      return;
+    }
     if (onTypeResolved && aula.type !== 'video') {
       onTypeResolved(aula.type);
       return;
@@ -144,7 +148,7 @@ export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolv
     if (!aulaError) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
     return <LessonState message={aulaError} kind={errorKind} onRetry={refetch} onBack={onBack} />;
   }
-  if (onTypeResolved && aula.type !== 'video') return <LessonLoading aulaId={aulaId} modulo={modulo} />;
+  if (onTypeResolved && (aula.type !== 'video' || aula.formato_conteudo === 'blocos')) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
 
   const resumeAt = !aula.completed && !started && aula.content_url && aula.progress.lastVideoSecond > 0
     ? formatClock(aula.progress.lastVideoSecond) : null;
@@ -208,7 +212,7 @@ export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolv
         )}
 
         {xpGanho !== null && (
-          <LessonCheckpoint variant="compact" title="Checkpoint! Aula concluída" xp={xpGanho}
+          <LessonCheckpoint variant="compact" title="Aula concluída!" xp={xpGanho}
             actions={<AppButton variant="chunky" tone="blue" icon={<ArrowRight size={18} aria-hidden="true" />} onClick={onBack}>Seguir na trilha</AppButton>} />
         )}
 

@@ -18,15 +18,13 @@ export interface LearnTerritory {
   level: string;
   title: string;
   description: string;
-  /** Cor fixa da marca (segmento, personagem e faixa do mapa). */
+  /** Cor fixa da marca (segmento e personagem). */
   color: string;
   face: string;
   modules: LearnModule[];
   completedModules: number;
   totalLessons: number;
   completedLessons: number;
-  /** Todos os módulos do território bloqueados. */
-  locked: boolean;
 }
 
 export interface LearnJourney {
@@ -39,7 +37,7 @@ export interface LearnJourney {
 }
 
 /** Fácil/Médio/Difícil = Bosque/Vale/Cidadela (mesmos nomes da jornada no backend). */
-const TERRITORIES: ReadonlyArray<Omit<LearnTerritory, 'modules' | 'completedModules' | 'totalLessons' | 'completedLessons' | 'locked'>> = [
+const TERRITORIES: ReadonlyArray<Omit<LearnTerritory, 'modules' | 'completedModules' | 'totalLessons' | 'completedLessons'>> = [
   { index: 0, level: 'Fácil', title: 'Bosque dos Fundamentos', description: 'Aprenda os primeiros poderes para explorar a internet com segurança.', color: 'var(--sp-yellow)', face: 'var(--sp-black)' },
   { index: 1, level: 'Médio', title: 'Vale dos Guardiões', description: 'Use o que você aprendeu para resolver missões mais desafiadoras.', color: 'var(--sp-pink)', face: 'var(--sp-black)' },
   { index: 2, level: 'Difícil', title: 'Cidadela Digital', description: 'Enfrente os desafios finais e torne-se um guardião digital.', color: 'var(--sp-blue)', face: 'var(--sp-cream)' },
@@ -71,7 +69,7 @@ function resolveCurrentId(ordered: Modulo[], currentModuleId: number | null | un
 
 /**
  * "Módulo N" = posição na ordem devolvida pela API (a mesma do `globalPosition`
- * da jornada no backend). Mapa, Início e página do módulo usam esta fonte.
+ * da jornada no backend). Aprender, Início e página do módulo usam esta fonte.
  */
 export function moduleNumberOf(modulos: readonly Pick<Modulo, 'id'>[] | null | undefined, moduloId: number): number | null {
   const index = modulos?.findIndex((modulo) => modulo.id === moduloId) ?? -1;
@@ -99,7 +97,6 @@ export function buildLearnJourney(modulos: Modulo[], currentModuleId: number | n
       completedModules: own.filter((item) => item.state === 'done').length,
       totalLessons: own.reduce((sum, item) => sum + item.modulo.totalAulas, 0),
       completedLessons: own.reduce((sum, item) => sum + item.modulo.completedAulas, 0),
-      locked: own.length > 0 && own.every((item) => item.state === 'locked'),
     };
   });
   return {

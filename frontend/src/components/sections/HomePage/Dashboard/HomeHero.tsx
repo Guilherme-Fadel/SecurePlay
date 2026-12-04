@@ -126,7 +126,7 @@ function HeroCurrent({ journey, current, summary, onContinue, onReview, onPlay }
           {current.xpBonus > 0 && <span className="hv-bonus">Bônus do módulo <strong>+{formatNumber(current.xpBonus)} XP</strong></span>}
         </div>
       </div>
-      <HeroArt art={getModuleArtwork({ title: current.title, artworkUrl: current.artworkUrl, thumbnail: null })} />
+      <HeroArt art={getModuleArtwork({ title: current.title, artworkUrl: current.artworkUrl, thumbnail: current.thumbnail ?? null })} />
     </article>
   );
 }
@@ -151,7 +151,7 @@ function HeroStops({ stops }: { stops: Stop[] }) {
 function HeroArt({ art }: { art: string }) {
   return (
     <div className="hv-hero-art" aria-hidden="true">
-      <Pebble src={art} state="done" pixelated className="hv-hero-pebble" />
+      <Pebble src={art} state="done" className="hv-hero-pebble" />
       <BrandCharacter className="hv-peek" body="var(--sp-yellow)" face="var(--sp-black)" blink float />
     </div>
   );

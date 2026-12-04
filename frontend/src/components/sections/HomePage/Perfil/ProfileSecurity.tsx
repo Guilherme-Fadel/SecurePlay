@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
@@ -71,10 +71,9 @@ export function ProfileSecurity() {
       </header>
       <div className="pv-card-body pv-security-body">
         <p className="pv-muted">Mantenha sua senha única e não a compartilhe com outras pessoas.</p>
-        <AppButton variant="chunky" tone="ghost" size="sm" icon={<KeyRound size={17} aria-hidden="true" />} onClick={() => setPasswordModalOpen(true)}>
+        <AppButton variant="chunky" tone="ghost" size="sm" onClick={() => setPasswordModalOpen(true)}>
           Alterar senha
         </AppButton>
-        <p className="pv-protection"><ShieldCheck size={16} aria-hidden="true" /> Seu perfil está protegido pela sessão segura do SecurePlay.</p>
       </div>
 
       <Modal open={passwordModalOpen} onClose={() => closePasswordModal()} title="Alterar senha" maxWidth="max-w-md">
@@ -93,7 +92,7 @@ export function ProfileSecurity() {
           <PasswordField
             id="new-password"
             label="Nova senha"
-            hint="Use ao menos 8 caracteres, evite senhas óbvias como 12345678 e não passe de 72 bytes."
+            hint="Use de 8 a 72 caracteres e evite senhas fáceis de adivinhar, como 12345678."
             value={passwords.newPassword}
             visible={showPasswords.next}
             invalid={invalid('next')}
@@ -114,7 +113,7 @@ export function ProfileSecurity() {
           {passwordError && <p id={ERROR_ID} className="pv-password-error" role="alert">{passwordError.message}</p>}
           <div className="pv-password-actions">
             <AppButton type="button" variant="ghost" onClick={() => closePasswordModal()} disabled={passwordSaving}>Cancelar</AppButton>
-            <AppButton type="submit" icon={<KeyRound size={15} aria-hidden="true" />} disabled={passwordSaving}>{passwordSaving ? 'Alterando...' : 'Salvar nova senha'}</AppButton>
+            <AppButton type="submit" disabled={passwordSaving}>{passwordSaving ? 'Alterando...' : 'Salvar nova senha'}</AppButton>
           </div>
         </form>
       </Modal>

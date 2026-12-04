@@ -428,6 +428,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-user-fields dd { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .admin-user-editor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--admin-console-border); }
 .admin-user-editor-footer > .admin-console-setting-actions { margin-left: auto; }
+.admin-user-access-actions, .admin-user-access-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 720px) {
   .admin-grid-pagination-layout { grid-template-columns: minmax(0, 1fr); }
   .admin-grid-pagination-layout > .admin-list-pagination { grid-column: 1; justify-self: center; }

@@ -1,0 +1,125 @@
+/* Construtor de aulas no console: reaproveita os cartões, grades e botões do console e de Colecionáveis. */
+.aula-editor, .aula-lista { overflow: hidden; }
+.aula-editor .collectible-form-scroll, .aula-lista .collectible-form-scroll { display: grid; align-content: start; gap: 16px; }
+
+.aula-vazio, .aula-pronta, .aula-status-linha { margin: 0; color: var(--admin-console-muted); font-size: 13px; line-height: 1.5; }
+.aula-pronta { color: var(--admin-console-text); font-weight: 600; }
+.aula-adicionar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.aula-adicionar small { color: var(--admin-console-muted); font-size: 12px; }
+.aula-ordem { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.aula-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Estado do salvamento automático no cabeçalho. */
+.aula-editor-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.aula-salvamento { color: var(--admin-console-muted); font-size: 12px; font-weight: 700; }
+.aula-salvamento.is-erro, .aula-salvamento.is-conflito { color: var(--danger); }
+
+/* Conteúdo: trilha de etapas à esquerda, etapa aberta à direita. */
+.aula-conteudo { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .aula-conteudo { grid-template-columns: minmax(0, 1fr); } }
+.aula-trilha { position: sticky; top: 0; display: grid; gap: 12px; }
+.aula-trilha ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.aula-trilha li { display: grid; gap: 6px; padding: 4px; border: 1px solid transparent; border-radius: 10px; }
+.aula-trilha li.is-ativa { border-color: var(--admin-console-border); background: var(--admin-console-surface); }
+.aula-trilha-etapa { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--admin-console-text); text-align: left; cursor: pointer; }
+.aula-trilha-etapa:hover { background: var(--admin-console-soft); }
+.aula-trilha-etapa > span:last-child { display: grid; min-width: 0; }
+.aula-trilha-etapa strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.aula-trilha-etapa small { color: var(--admin-console-muted); font-size: 12px; }
+.aula-trilha-num, .aula-linha-num { display: inline-grid; flex: 0 0 auto; width: 26px; height: 26px; place-items: center; border: 2px solid var(--admin-console-text); border-radius: 50%; font-size: 12px; font-weight: 800; }
+.aula-trilha li.is-ativa .aula-trilha-num { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground, #FFFFFF); }
+
+.aula-blocos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.aula-bloco { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-soft); }
+.aula-bloco > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.aula-bloco > header strong { font-size: 13px; }
+
+.aula-check { display: flex; align-items: flex-start; gap: 8px; color: var(--admin-console-text); font-size: 13px; line-height: 1.4; }
+.aula-check input { margin-top: 2px; }
+
+/* Mídia: estado e botão de envio na mesma linha. */
+.aula-midia { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.aula-midia-estado { display: grid; min-width: 120px; min-height: 64px; padding: 6px; place-items: center; border: 1px dashed var(--admin-console-border); border-radius: 8px; color: var(--admin-console-muted); font-size: 12px; font-weight: 600; }
+.aula-midia-estado img { max-width: 160px; max-height: 96px; object-fit: contain; }
+.aula-midia-estado .is-ok { color: var(--admin-console-text); }
+.aula-midia-acoes { display: grid; gap: 4px; }
+.aula-midia-acoes small { color: var(--admin-console-muted); font-size: 12px; }
+.aula-paginas { display: grid; gap: 10px; }
+.aula-paginas ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.aula-pagina { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--admin-console-border); border-radius: 8px; }
+.aula-pagina > strong { grid-column: 1 / -1; font-size: 12px; }
+.aula-pagina > .aula-ordem { grid-column: 1 / -1; }
+
+/* Quiz: alternativa com o rádio da resposta certa ao lado. */
+.aula-alternativas { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.aula-alternativas legend { margin-bottom: 6px; color: var(--admin-console-text); font-size: 13px; font-weight: 600; }
+.aula-alternativa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.aula-alternativa input[type='radio'] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+/* Publicar. */
+.aula-publicar { display: grid; gap: 16px; }
+.aula-pendencias { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.aula-pendencias button { display: grid; width: 100%; gap: 2px; padding: 8px 10px; border: 1px solid var(--admin-console-border); border-left: 3px solid var(--danger); border-radius: 8px; background: none; color: var(--admin-console-text); text-align: left; cursor: pointer; }
+.aula-pendencias button:hover { background: var(--admin-console-soft); }
+.aula-pendencias strong { font-size: 12px; }
+.aula-pendencias span { color: var(--admin-console-muted); font-size: 13px; }
+.aula-versoes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.aula-versoes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.aula-previa { padding: 0; display: grid; gap: 16px; }
+.aula-previa-rotulo { margin: 0; padding: 12px 36px 0; color: var(--lv-muted); font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.aula-previa .lesson-quiz-review .is-certa { font-weight: 800; }
+
+/* Lista de aulas por módulo. */
+.aula-modulo summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; cursor: pointer; }
+.aula-modulo summary strong { font-size: 14px; }
+.aula-modulo summary small { color: var(--admin-console-muted); font-size: 12px; }
+.aula-linhas { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.aula-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--admin-console-border); }
+.aula-linha-titulo { display: grid; min-width: 0; }
+.aula-linha-titulo a, .aula-linha-titulo strong { overflow: hidden; color: var(--admin-console-text); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.aula-linha-titulo small { color: var(--admin-console-muted); font-size: 12px; }
+.aula-chip { padding: 2px 8px; border: 1px solid var(--admin-console-border); border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.aula-chip.is-ar { border-color: var(--primary); color: var(--admin-console-text); }
+.aula-chip.is-antigo { color: var(--admin-console-muted); border-style: dashed; }
+@media (max-width: 700px) {
+  .aula-linha { grid-template-columns: auto minmax(0, 1fr); }
+  .aula-linha > .aula-chip, .aula-linha > .aula-ordem { grid-column: 2; justify-self: start; }
+}
+.aula-nova { display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid var(--admin-console-border); }
+.aula-nova > small { grid-column: 1 / -1; }
+@media (max-width: 700px) { .aula-nova { grid-template-columns: minmax(0, 1fr); } }
+
+/* theme.css define tamanho em span/small/p: fixa aqui o que herda grande. */
+.aula-midia-estado span, .aula-versoes span, .aula-versoes strong { font-size: 13px; }
+.aula-publicar .admin-console-settings-card > small, .aula-publicar .admin-console-settings-card > p { color: var(--admin-console-muted); font-size: 13px; }
+.aula-alternativas > .app-button, .aula-paginas > .app-button { justify-self: start; }
+
+/* Módulos: cartões com a arte, agrupados por trilha. */
+.modulo-trilha { display: grid; gap: 10px; }
+.modulo-trilha h2 { margin: 0; color: var(--admin-console-muted); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.modulo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.modulo-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; gap: 8px 12px; align-items: center; height: 100%; padding: 14px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); color: var(--admin-console-text); text-decoration: none; }
+.modulo-card:hover { border-color: var(--primary); }
+.modulo-card img { grid-row: 1 / 3; width: 64px; height: 64px; object-fit: contain; }
+.modulo-card-texto { display: grid; min-width: 0; }
+.modulo-card-texto strong { font-size: 14px; }
+.modulo-card-texto small { color: var(--admin-console-muted); font-size: 12px; }
+.modulo-card .aula-chip { justify-self: start; }
+.aula-chip.is-oculta { color: var(--admin-console-muted); }
+
+.modulo-arte { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.modulo-arte legend { margin-bottom: 6px; color: var(--admin-console-text); font-size: 13px; font-weight: 600; }
+.modulo-arte-galeria { display: flex; flex-wrap: wrap; gap: 8px; }
+.modulo-arte-galeria label { position: relative; display: grid; width: 76px; height: 76px; padding: 6px; place-items: center; border: 2px solid var(--admin-console-border); border-radius: 10px; cursor: pointer; }
+.modulo-arte-galeria label.is-escolhida { border-color: var(--primary); background: var(--admin-console-soft); }
+.modulo-arte-galeria label:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.modulo-arte-galeria input { position: absolute; opacity: 0; pointer-events: none; }
+.modulo-arte-galeria img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.modulo-arte-galeria span { font-size: 11px; font-weight: 700; text-align: center; }
+
+/* Caixa de seleção dentro da grade de formulário: linha única, texto do tamanho do console. */
+.admin-form-grid label.aula-check { display: flex; flex-direction: row; align-items: center; gap: 8px; max-width: none; }
+.admin-form-grid label.aula-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.admin-form-grid label.aula-check span { color: var(--admin-console-text); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.aula-linha:first-child { border-top: 0; }
+.aula-lista .admin-console-settings-card > small { color: var(--admin-console-muted); font-size: 13px; }

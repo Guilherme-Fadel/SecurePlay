@@ -1,4 +1,3 @@
-import { BookOpen, Sparkles } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { levelProgress } from '@/lib/levelProgress';
@@ -45,7 +44,7 @@ export function ProfileProgress({ stats, statsLoading, statsError, fallbackLevel
         {showAchievements && (
           <div className="pv-card-foot">
             <span className="pv-muted">Conquistas e itens cosméticos acompanham seu perfil.</span>
-            <AppButton variant="chunky" tone="ghost" size="sm" icon={<Sparkles size={16} aria-hidden="true" />} onClick={onOpenAchievements}>
+            <AppButton variant="chunky" tone="ghost" size="sm" onClick={onOpenAchievements}>
               Ver conquistas
             </AppButton>
           </div>
@@ -104,7 +103,7 @@ export function ProfileNextStep({ onOpenLearn }: { onOpenLearn: () => void }) {
         <h2 id="pv-next-title" className="pv-display pv-card-title">Escolha sua próxima missão</h2>
         <p className="pv-muted">Comece pela próxima aula em Aprender; depois, treine o que aprendeu nos Jogos.</p>
       </div>
-      <AppButton variant="chunky" tone="blue" size="md" icon={<BookOpen size={18} aria-hidden="true" />} onClick={onOpenLearn}>
+      <AppButton variant="chunky" tone="blue" size="md" onClick={onOpenLearn}>
         Ir para Aprender
       </AppButton>
     </section>

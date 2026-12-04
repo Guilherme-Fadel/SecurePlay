@@ -10,7 +10,7 @@ import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { CircleCheck } from 'lucide-react';
 
 export function DailyChallenge() {
-  const { challenge, loading } = useDailyChallenge();
+  const { challenge, loading, error, refetch } = useDailyChallenge();
   const [open, setOpen] = useState(false);
   // Ao concluir, o botão que abriu vira o aviso "Feita hoje": o foco volta ao título do bloco.
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -106,7 +106,14 @@ export function DailyChallenge() {
     return (
       <section className="hv-card hv-daily" aria-labelledby="hv-daily-title">
         <div><p className="hv-eyebrow">Vale o check-in de hoje</p><h2 id="hv-daily-title" className="hv-display">Missão do dia</h2></div>
-        <p className="hv-muted">Nenhuma missão disponível hoje. Volte amanhã!</p>
+        {error ? (
+          <>
+            <p className="hv-muted">A missão do dia não carregou agora.</p>
+            <AppButton variant="chunky" tone="ghost" size="sm" className="hv-daily-cta" onClick={() => void refetch()}>Tentar novamente</AppButton>
+          </>
+        ) : (
+          <p className="hv-muted">Nenhuma missão disponível hoje. Volte amanhã!</p>
+        )}
       </section>
     );
   }

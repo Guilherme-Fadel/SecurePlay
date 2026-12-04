@@ -66,6 +66,23 @@ export default defineConfig([
         'warn',
         { logger: 'o helper de log do projeto' },
       ],
+      // Seguranca: HTML cru nunca entra na arvore. Conteudo de aula e de
+      // usuario e sempre texto renderizado pelo React (ver ADR 0004).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Nao use dangerouslySetInnerHTML: renderize texto (ver docs/architecture/0004-aulas-em-blocos.md).',
+        },
+        {
+          selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]",
+          message: 'Nao atribua innerHTML/outerHTML: use textContent ou JSX.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: 'Nao use insertAdjacentHTML: use JSX.',
+        },
+      ],
       // Fronteira real (frontend.md 3.1): componente/pagina nunca importa
       // axios nem a instancia api direto; passa por services/ via hooks.
       'quality/no-direct-data-access': [

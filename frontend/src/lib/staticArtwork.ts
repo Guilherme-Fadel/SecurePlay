@@ -1,3 +1,4 @@
+import { urlSegura } from '@/lib/aulaDocumento/urlSegura';
 import type { Modulo } from '@/services/conteudo';
 
 type AssetMap = Record<string, string>;
@@ -20,6 +21,12 @@ const achievementFiles = import.meta.glob<string>(
   '../assets/static/achievements/*.webp',
   { eager: true, query: '?url', import: 'default' },
 );
+/* Artes dos módulos recortadas: sem a margem transparente do original, cada
+   arte ocupa o mesmo quadrado e todas aparecem do mesmo tamanho na moldura. */
+const moduleArtFiles = import.meta.glob<string>(
+  '../assets/static/module-art/*.webp',
+  { eager: true, query: '?url', import: 'default' },
+);
 const gameFiles = import.meta.glob<string>(
   '../assets/static/games/*.webp',
   { eager: true, query: '?url', import: 'default' },
@@ -28,21 +35,19 @@ const gameFiles = import.meta.glob<string>(
 export const missionRoomAssets = mapByFileName(missionRoomFiles);
 export const achievementAssets = mapByFileName(achievementFiles);
 export const gameAssets = mapByFileName(gameFiles);
+const moduleArtAssets = mapByFileName(moduleArtFiles);
 
 const moduleArtworkByTitle: Record<string, string> = {
-  'guardioes das senhas': missionRoomAssets['module-passwords'],
-  'detetives da internet': achievementAssets['investigador-lendario'],
-  'herois da privacidade': missionRoomAssets['module-privacy'],
-  'defensores do dispositivo': missionRoomAssets['module-navigation'],
-  'fundamentos de seguranca': missionRoomAssets['module-foundations'],
-  'senhas e autenticacao': missionRoomAssets['module-authentication'],
-  'phishing e engenharia social': missionRoomAssets['module-phishing'],
+  'guardioes das senhas': moduleArtAssets['module-passwords'],
+  'detetives da internet': moduleArtAssets['module-detectives'],
+  'herois da privacidade': moduleArtAssets['module-privacy'],
+  'defensores do dispositivo': moduleArtAssets['module-navigation'],
+  'fundamentos de seguranca': moduleArtAssets['module-foundations'],
+  'senhas e autenticacao': moduleArtAssets['module-authentication'],
+  'phishing e engenharia social': moduleArtAssets['module-phishing'],
 };
 
-const moduleArtworkByKey: Record<string, string> = {
-  ...missionRoomAssets,
-  'module-detectives': achievementAssets['investigador-lendario'],
-};
+const moduleArtworkByKey: Record<string, string> = moduleArtAssets;
 
 const gameAliases: Record<string, string> = {
   'caca-phishing-pixel': 'caca-phishing',
@@ -68,9 +73,32 @@ function assetKeyFromReference(source?: string | null): string | null {
   return key || null;
 }
 
+/** Artes prontas que o admin pode escolher (mesma lista de `modulo-arte.ts` no backend). */
+export const MODULE_ART_GALLERY = [
+  'module-foundations', 'module-passwords', 'module-authentication', 'module-detectives',
+  'module-phishing', 'module-privacy', 'module-navigation', 'icon-book',
+] as const;
+
+export function moduleGalleryArt(key: string): string | null {
+  return (MODULE_ART_GALLERY as readonly string[]).includes(key) ? moduleArtAssets[key] ?? null : null;
+}
+
+const GALLERY_PREFIX = 'galeria:';
+const UPLOADED_ART = /^modulos\/[1-9]\d*\/arte\/[0-9a-f]{24}\.(?:png|jpg|webp)$/;
+
+/** Arte escolhida no admin: da galeria ou enviada (URL assinada https). Null quando não há. */
+export function chosenModuleArtwork(thumbnail: string | null | undefined, artworkUrl: string | null | undefined): string | null {
+  if (thumbnail?.startsWith(GALLERY_PREFIX)) return moduleGalleryArt(thumbnail.slice(GALLERY_PREFIX.length));
+  if (thumbnail && UPLOADED_ART.test(thumbnail)) return urlSegura(artworkUrl);
+  return null;
+}
+
 export function getModuleArtwork(
   modulo: Pick<Modulo, 'title' | 'thumbnail' | 'artworkUrl'>,
 ): string {
+  // A arte escolhida no admin vence; HomeHero/HomeJourney passam só artworkUrl e caem no título.
+  const chosen = chosenModuleArtwork(modulo.thumbnail, modulo.artworkUrl);
+  if (chosen) return chosen;
   const titleArtwork = moduleArtworkByTitle[normalize(modulo.title)];
   if (titleArtwork) return titleArtwork;
 
@@ -79,7 +107,7 @@ export function getModuleArtwork(
     if (key && moduleArtworkByKey[key]) return moduleArtworkByKey[key];
   }
 
-  return missionRoomAssets['icon-book'];
+  return moduleArtAssets['icon-book'];
 }
 
 export function getAchievementArtwork(

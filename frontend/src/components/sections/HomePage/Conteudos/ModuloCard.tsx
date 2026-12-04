@@ -1,7 +1,6 @@
-import { ArrowRight } from 'lucide-react';
 import { Pebble } from '@/components/ui/visuals/Pebble';
 import { getModuleArtwork } from '@/lib/staticArtwork';
-import { formatNumber, moduleCta, typeLabel, type LearnModule } from './learnMapModel';
+import { moduleCta, percentOf, type LearnModule } from './learnMapModel';
 import { bloqueioDaTurma, textoDeBloqueio } from './lockCopy';
 
 interface ModuloCardProps {
@@ -9,31 +8,28 @@ interface ModuloCardProps {
   onOpen: (moduloId: number) => void;
 }
 
-function progressLine(item: LearnModule): string {
+function statusLine(item: LearnModule): string {
   const { completedAulas, totalAulas } = item.modulo;
-  const lessons = `${totalAulas} ${totalAulas === 1 ? 'aula' : 'aulas'}`;
-  if (item.state === 'locked') return `${lessons} · conclua o módulo anterior para liberar`;
+  if (item.state === 'locked') return 'Termine o módulo anterior';
+  if (item.state === 'done') return 'Concluído';
   const next = item.modulo.nextAula;
-  const aviso = next && bloqueioDaTurma(next.lock_reason) ? ` · próxima: ${textoDeBloqueio(next.lock_reason, next.opens_at).toLowerCase()}` : '';
-  return `${completedAulas} de ${lessons} concluídas${aviso}`;
+  if (next && bloqueioDaTurma(next.lock_reason)) return `Próxima aula: ${textoDeBloqueio(next.lock_reason, next.opens_at).toLowerCase()}`;
+  return `${completedAulas} de ${totalAulas} ${totalAulas === 1 ? 'aula' : 'aulas'}`;
 }
 
-/** Linha de módulo no painel do território: arte, tipo, XP, progresso e ação. */
+/** Módulo na trilha: arte, nome, barrinha de aulas e uma ação. */
 export function ModuloCard({ item, onOpen }: ModuloCardProps) {
   const { modulo } = item;
-  const type = typeLabel(modulo.type);
-  const xp = formatNumber(modulo.xp_total + modulo.xp_bonus);
+  const percent = percentOf(modulo.completedAulas, modulo.totalAulas);
   const head = (
     <>
-      <Pebble src={getModuleArtwork(modulo)} state={item.state} pixelated className="lv-mod-art" />
+      <Pebble src={getModuleArtwork(modulo)} state={item.state} className="lv-mod-art" />
       <span className="lv-mod-copy">
-        <span className="lv-mod-meta">
-          <span className="lv-mod-num">Módulo {item.number}</span>
-          <span className={`lv-chip is-${modulo.type}`}>{type}</span>
-          <span className="lv-xp">{xp} XP</span>
-        </span>
         <strong>{modulo.title}</strong>
-        <small>{progressLine(item)}</small>
+        {item.state !== 'locked' && item.state !== 'done' && (
+          <span className="lv-bar lv-mod-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
+        )}
+        <small>{statusLine(item)}</small>
       </span>
     </>
   );
@@ -47,7 +43,6 @@ export function ModuloCard({ item, onOpen }: ModuloCardProps) {
     );
   }
 
-  const cta = moduleCta(item);
   return (
     <button
       type="button"
@@ -57,7 +52,7 @@ export function ModuloCard({ item, onOpen }: ModuloCardProps) {
     >
       {head}
       {item.state === 'here' && <span className="lv-sr">Você está aqui.</span>}
-      <span className="lv-mod-go"><span className="lv-mod-go-text">{cta}</span><ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" /></span>
+      <span className="lv-mod-go">{moduleCta(item)}</span>
     </button>
   );
 }

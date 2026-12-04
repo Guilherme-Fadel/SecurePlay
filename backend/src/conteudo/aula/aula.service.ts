@@ -8,7 +8,10 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from '../../notification/notification-events';
 import { EntityManager, Not, Repository } from 'typeorm';
-import { Aula, AulaType } from './aula.entity';
+import { Aula, AulaType, FormatoConteudo } from './aula.entity';
+import { AulaVersao, StatusVersao } from '../aula-versao/aula-versao.entity';
+import type { AulaDocumento } from '../aula-documento/aula-documento.contrato';
+import { documentoParaAluno } from '../aula-documento/aula-documento.publico';
 import { AulaQuiz } from '../aula-quiz/aula-quiz.entity';
 import { UsuarioAula } from '../usuario-aula/usuario-aula.entity';
 import { Modulo } from '../modulo/modulo.entity';
@@ -48,6 +51,7 @@ export interface QuizResult {
     questionId: number;
     correct: boolean;
     correctIndex: number;
+    explicacao: string | null;
   }>;
 }
 
@@ -70,7 +74,28 @@ export class AulaService {
     private moduloService: ModuloService,
     private readonly completions: ActivityCompletionService,
     @Optional() private readonly events?: EventEmitter2,
+    @Optional()
+    @Inject('AULA_VERSAO_REPOSITORY')
+    private readonly versaoRepository?: Repository<AulaVersao>,
   ) {}
+
+  /** Documento no ar de uma aula em blocos; `null` para aulas legadas ou sem versão. */
+  private async documentoPublicado(aula: Aula): Promise<AulaDocumento | null> {
+    if (
+      aula.formato_conteudo !== FormatoConteudo.BLOCOS ||
+      !aula.versao_publicada_id ||
+      !this.versaoRepository
+    )
+      return null;
+    const versao = await this.versaoRepository.findOne({
+      where: {
+        id: aula.versao_publicada_id,
+        aula_id: aula.id,
+        status: StatusVersao.PUBLICADA,
+      },
+    });
+    return versao?.conteudo ?? null;
+  }
 
   async findOne(id: number, usuario_id: number) {
     const aula = await this.aulaRepository.findOne({
@@ -93,20 +118,34 @@ export class AulaService {
       order: { order: 'ASC' },
     });
 
+    const blocos = aula.formato_conteudo === FormatoConteudo.BLOCOS;
+    const doc = blocos ? await this.documentoPublicado(aula) : null;
+
     return {
       id: aula.id,
       modulo_id: aula.modulo_id,
+      formato_conteudo: blocos
+        ? FormatoConteudo.BLOCOS
+        : FormatoConteudo.LEGADO,
+      documento: doc
+        ? await documentoParaAluno(doc, (chave) =>
+            this.s3Service.generatePresignedGetUrl(chave),
+          )
+        : null,
       title: aula.title,
       description: aula.description,
       type: aula.type,
-      content_url: aula.content_url
-        ? await this.resolveUrl(aula.content_url)
-        : null,
-      pages: aula.pages
-        ? aula.type === AulaType.TEXTO
-          ? aula.pages
-          : await Promise.all(aula.pages.map((key) => this.resolveUrl(key)))
-        : null,
+      // Aula em blocos não expõe o conteúdo legado: só o documento publicado vale.
+      content_url:
+        !blocos && aula.content_url
+          ? await this.resolveUrl(aula.content_url)
+          : null,
+      pages:
+        !blocos && aula.pages
+          ? aula.type === AulaType.TEXTO
+            ? aula.pages
+            : await Promise.all(aula.pages.map((key) => this.resolveUrl(key)))
+          : null,
       duration: aula.duration,
       xp: aula.xp,
       order: aula.order,
@@ -233,6 +272,7 @@ export class AulaService {
     }
 
     await this.verificarDesbloqueio(aula, usuario_id);
+    const doc = await this.documentoPublicado(aula);
 
     return this.completions.updateProgress(usuario_id, async (manager) => {
       const repository = manager.getRepository(UsuarioAula);
@@ -262,6 +302,7 @@ export class AulaService {
           maxAllowedProgress(
             aula,
             now.getTime() - progress.started_at.getTime(),
+            doc,
           ),
         );
       }
@@ -269,7 +310,10 @@ export class AulaService {
         progress.last_video_second = dto.last_video_second;
       }
       if (dto.last_page !== undefined) {
-        progress.last_page = dto.last_page;
+        // Em blocos, last_page é a etapa: nunca além da última que existe.
+        progress.last_page = doc
+          ? Math.min(dto.last_page, Math.max(0, doc.etapas.length - 1))
+          : dto.last_page;
       }
 
       const saved = await repository.save(progress);
@@ -300,13 +344,14 @@ export class AulaService {
     });
     if (quizCount > 0)
       throw new BadRequestException('Responda ao quiz para concluir esta aula');
+    const doc = await this.documentoPublicado(aula);
     return this.completions.complete(
       usuario_id,
       'lesson',
       aulaId,
       async (manager) => {
         await this.verificarDesbloqueio(aula, usuario_id, manager);
-        await this.markCompleted(manager, aula, usuario_id);
+        await this.markCompleted(manager, aula, usuario_id, doc);
         const bonus = await this.completeModule(
           manager,
           aula.modulo_id,
@@ -358,9 +403,11 @@ export class AulaService {
         questionId: question.id,
         correct,
         correctIndex: question.correct_index,
+        explicacao: question.explicacao ?? null,
       };
     });
     const score = Math.round((correctCount / questions.length) * 100);
+    const doc = await this.documentoPublicado(aula);
     const xpEarned = Math.round((aula.xp * score) / 100);
     return this.completions.complete(
       usuario_id,
@@ -368,7 +415,7 @@ export class AulaService {
       aulaId,
       async (manager) => {
         await this.verificarDesbloqueio(aula, usuario_id, manager);
-        await this.markCompleted(manager, aula, usuario_id);
+        await this.markCompleted(manager, aula, usuario_id, doc);
         const bonus = await this.completeModule(
           manager,
           aula.modulo_id,
@@ -393,6 +440,7 @@ export class AulaService {
     manager: EntityManager,
     aula: Aula,
     usuarioId: number,
+    doc: AulaDocumento | null = null,
   ): Promise<void> {
     const aulaId = aula.id;
     const repository = manager.getRepository(UsuarioAula);
@@ -402,7 +450,7 @@ export class AulaService {
     if (existing?.completed)
       throw new BadRequestException('Aula já foi concluída');
     // Conclusão (direta ou pelo quiz) exige o consumo registrado pelo servidor (A2).
-    const notConsumed = consumptionError(aula, existing?.progress_percent);
+    const notConsumed = consumptionError(aula, existing?.progress_percent, doc);
     if (notConsumed) throw new BadRequestException(notConsumed);
     const now = new Date();
     await repository.save(

@@ -118,6 +118,18 @@ export function cardBadges(row: CollectibleRow): string[] {
   ];
 }
 
+/**
+ * O tema do card usa a faixa 8:1 (1600×200 ou o dobro). O backend só confere o formato quando a arte é
+ * trocada, então um tema salvo antes da faixa pode ter a prancheta 956×1080 e aparecer cortado.
+ * `true` só quando o tamanho já é conhecido e não é a faixa.
+ */
+export function isOffStripArt(row: Pick<CollectibleItem, 'type' | 'artUrl'>, size: { width: number; height: number } | null): boolean {
+  if (row.type !== 'card' || !row.artUrl || !size || size.height <= 0) return false;
+  return Math.abs(size.width / size.height - 8) > 0.05;
+}
+
+export const OFF_STRIP_BADGE = 'Arte fora do formato';
+
 /** Personagem vestindo as peças do kit (uma por encaixe de personagem), como no cartão de kit do aluno. */
 export function kitLook(kit: Pick<CollectibleKit, 'pieces'>): CharacterLook {
   const look: CharacterLook = {};

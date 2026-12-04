@@ -109,6 +109,17 @@ test('selos do cartão: comemorativa com período, com regra e recolorível', ()
   assert.deepEqual(plain(model.cardBadges({ ...kit, unlockRule: { mode: 'any', conditions: [] } })), ['Com regra']);
 });
 
+test('tema do card com arte fora da faixa 8:1 é apontado no console; faixa, outros encaixes e tamanho desconhecido não', () => {
+  const card = { type: 'card', artUrl: 'https://cdn.exemplo/card.png' };
+  assert.equal(model.isOffStripArt(card, { width: 956, height: 1080 }), true);
+  assert.equal(model.isOffStripArt(card, { width: 1600, height: 200 }), false);
+  assert.equal(model.isOffStripArt(card, { width: 3200, height: 400 }), false);
+  assert.equal(model.isOffStripArt(card, null), false);
+  assert.equal(model.isOffStripArt({ ...card, artUrl: null }, { width: 956, height: 1080 }), false);
+  assert.equal(model.isOffStripArt({ ...card, type: 'head' }, { width: 956, height: 1080 }), false);
+  assert.equal(model.OFF_STRIP_BADGE, 'Arte fora do formato');
+});
+
 test('personagem do kit: uma peça por encaixe do personagem, com arte, ajuste e camada', () => {
   const adjust = { x: 1, y: 2, scale: 1.5 };
   const piece = (type, extra = {}) => ({ type, visualValue: `${type}-v`, artUrl: null, adjust, layer: 'front', ...extra });

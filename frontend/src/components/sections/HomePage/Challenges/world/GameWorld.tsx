@@ -43,7 +43,7 @@ export function GameWorld({ world, title, artwork, onExit, chip, deco, celebrate
           <ArrowLeft size={22} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <div className="gw-sign">
-          <img className="gw-px" src={artwork} alt="" width={46} height={46} />
+          <img src={artwork} alt="" width={46} height={46} />
           <span className="gw-disp">{title}</span>
         </div>
         <span className="gw-sp" />

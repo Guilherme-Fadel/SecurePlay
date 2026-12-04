@@ -1,17 +1,17 @@
 import type { CSSProperties } from 'react';
-import { ArrowLeft, Check, Folder, Play, SquarePlay, Star } from 'lucide-react';
+import { ArrowLeft, Check, Play } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Pebble } from '@/components/ui/visuals/Pebble';
 import { getModuleArtwork } from '@/lib/staticArtwork';
 import type { ModuloDetalhes } from '@/services/conteudo';
 import { formatModuleNumber, type ModulePageData } from './ModulePageModel';
 
-/** Volta um nível na hierarquia: módulo → mapa do Aprender. */
+/** Volta um nível na hierarquia: módulo → lista do Aprender. */
 export function ModuleBackLink({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="mv-back" onClick={onBack}>
       <ArrowLeft size={16} strokeWidth={2.6} aria-hidden="true" />
-      Voltar para o mapa
+      Voltar para os módulos
     </button>
   );
 }
@@ -19,34 +19,26 @@ export function ModuleBackLink({ onBack }: { onBack: () => void }) {
 interface ModulePageHeroProps {
   modulo: ModuloDetalhes;
   page: ModulePageData;
-  /** Posição na trilha (mesma fonte do mapa); null enquanto a lista não chegou. */
+  /** Posição na trilha (mesma fonte da lista do Aprender); null enquanto a lista não chegou. */
   number: number | null;
   onSelectAula: (aulaId: number) => void;
 }
 
-/** Card na cor da escola: identificação, fatos do módulo, progresso e a próxima aula. */
+/** Card na cor da escola: identificação, total de aulas e XP, progresso e a próxima aula. */
 export function ModulePageHero({ modulo, page, number, onSelectAula }: ModulePageHeroProps) {
   const { completed, total } = page;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
   const eyebrow = [number ? `Módulo ${formatModuleNumber(number)}` : 'Módulo', page.levelLabel].filter(Boolean).join(' · ');
   return (
     <section className="mv-hero" aria-labelledby="mv-hero-title">
-      <Pebble className="mv-hero-pebble" src={getModuleArtwork(modulo)} state="done" pixelated />
+      <Pebble className="mv-hero-pebble" src={getModuleArtwork(modulo)} state="done" />
       <div className="mv-hero-copy">
         <p className="mv-eyebrow">{eyebrow}</p>
         <h1 id="mv-hero-title" className="mv-display">{modulo.title}</h1>
         {modulo.description && <p className="mv-hero-desc">{modulo.description}</p>}
-        <ul className="mv-facts" aria-label="Sobre o módulo">
-          <li className="mv-fact"><Folder size={18} strokeWidth={2.4} aria-hidden="true" /><b>{formatModuleNumber(page.chapters.length)}</b> {page.chapters.length === 1 ? 'capítulo' : 'capítulos'}</li>
-          <li className="mv-fact">
-            <SquarePlay size={18} strokeWidth={2.4} aria-hidden="true" />
-            <b>{formatModuleNumber(total)}</b> {total === 1 ? 'aula' : 'aulas'}{page.typesLabel && ` · ${page.typesLabel}`}
-          </li>
-          <li className="mv-fact">
-            <Star size={18} className="mv-star" strokeWidth={1.6} aria-hidden="true" />
-            <b>{formatModuleNumber(modulo.xp_total)} XP</b>{modulo.xp_bonus > 0 && ` + ${formatModuleNumber(modulo.xp_bonus)} de bônus ao concluir`}
-          </li>
-        </ul>
+        <p className="mv-hero-sum">
+          {formatModuleNumber(total)} {total === 1 ? 'aula' : 'aulas'} · {formatModuleNumber(modulo.xp_total + modulo.xp_bonus)} XP
+        </p>
       </div>
       <div className="mv-hero-side">
         <p className="mv-display mv-count">{formatModuleNumber(completed)}/{formatModuleNumber(total)} <small>{total === 1 ? 'aula' : 'aulas'}</small></p>

@@ -74,11 +74,11 @@ export class ArcadeRunStore {
     if (type === ArcadeGameType.QUIZ) return this.quiz;
     if (type === ArcadeGameType.PHISHING) return this.phishing;
     if (type === ArcadeGameType.DATA_CLASSIFY) return this.classify;
-    throw new BadRequestException('Jogo ainda nao disponivel.');
+    throw new BadRequestException('Jogo ainda não disponível.');
   }
 
   async resolve(user: number, runId: string): Promise<ArcadeRun> {
-    if (!isUUID(runId, '4')) throw new BadRequestException('Partida invalida.');
+    if (!isUUID(runId, '4')) throw new BadRequestException('Partida inválida.');
     const found = await this.source
       .getRepository(ArcadeRun)
       .findOneBy({ run_id: runId, usuario_id: user });
@@ -93,15 +93,15 @@ export class ArcadeRunStore {
       const now = Date.now();
       const cached = await this.redis.getWithTtl(`arcade-run:${user}:${runId}`);
       if (!cached || cached.ttlMs <= 0 || cached.ttlMs > 30 * 60_000)
-        throw new BadRequestException('Partida invalida ou expirada.');
+        throw new BadRequestException('Partida inválida ou expirada.');
       let decoded: unknown;
       try {
         decoded = JSON.parse(cached.value);
       } catch {
-        throw new BadRequestException('Partida invalida.');
+        throw new BadRequestException('Partida inválida.');
       }
       if (!decoded || typeof decoded !== 'object')
-        throw new BadRequestException('Partida invalida.');
+        throw new BadRequestException('Partida inválida.');
       const stored = decoded as {
         usuario_id?: number;
         slug?: string;
@@ -118,7 +118,7 @@ export class ArcadeRunStore {
         (stored.xp_base ?? -1) < 0 ||
         stored.answerKey == null
       ) {
-        throw new BadRequestException('Partida invalida.');
+        throw new BadRequestException('Partida inválida.');
       }
       return repository.save(
         repository.create({

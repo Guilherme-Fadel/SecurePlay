@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, LogOut, Moon, Sun, Users, Settings, Plus, ArrowLeft, Menu, X, GraduationCap } from 'lucide-react';
+import { ChevronRight, LogOut, Moon, Sun, Plus, ArrowLeft, Menu, X, GraduationCap } from 'lucide-react';
 import { NotificationsMenu } from '@/components/shared/layout/header/NotificationsMenu';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -23,6 +23,7 @@ import { hasAdminConsoleAccess, resolveAdminConsoleScope, adminConsolePath, reso
 import { TurmasPage } from '@/components/admin/turmas/TurmasPage';
 import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
 import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
+import { AulasPage } from '@/components/admin/aulas/AulasPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
 import { CompanyRegistryTab } from '@/components/admin/console/CompanyRegistryTab';
@@ -137,9 +138,11 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   if (scope.kind === 'teacher') return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: false }} /> : <Navigate to="/admin/turmas" replace />;
   // Colecionáveis são da plataforma; o backend também exige platform_admin. A própria página abre os formulários de item e de kit.
   if (resolveConsolePage(location.pathname).id === 'collectibles') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <CollectiblesPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Colecionáveis são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
+  // Construtor de aulas: conteúdo da plataforma; o backend também exige platform_admin.
+  if (['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(resolveConsolePage(location.pathname).id)) return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <AulasPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Módulos e aulas são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   if (turmaPage && scope.kind === 'company' && !location.pathname.startsWith('/admin/empresas')) return <TurmasPage escopo={{ base: '/admin', gestao: true }} />;
   if (turmaPage && isPlatform && companyId === null) return <PlatformTurmas />;
-  if (isOverview) return scope.kind === 'company' ? <AdminOverviewTab empresaId={undefined} onNavigate={(tab) => navigate(`/admin/pessoas/${tab === 'usuarios' ? 'usuarios' : tab}`)} /> : <AdminOverviewTab platform onNavigate={(tab) => navigate(`/admin/pessoas/${tab}`)} headerActions={<Link className="admin-console-back-link" to="/admin/empresas"><Building2 size={16} />Instituições</Link>} />;
+  if (isOverview) return scope.kind === 'company' ? <AdminOverviewTab empresaId={undefined} /> : <AdminOverviewTab platform headerActions={<Link className="admin-console-back-link" to="/admin/empresas">Empresas</Link>} />;
   if (resolveConsolePage(location.pathname).id === 'companies' && isPlatform) return <CompanyRegistryTab />;
   if (resolveConsolePage(location.pathname).id === 'new-company' && isPlatform) return <CompanyManagementTab headerActions={<ConsoleBackLink to="/admin/empresas" label="Cadastro" />} mode="new" consoleMode storageKey="admin-console:platform:companies-new" onEmpresaCriada={() => undefined} onAdministrar={(empresa) => navigate(`/admin/empresas/${empresa.id}/editar`)} />;
   if (scope.kind === 'company' && location.pathname.startsWith('/admin/empresas')) return <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Esta rota pertence ao contexto da plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
@@ -217,7 +220,6 @@ function PlatformWorkspace({ companyId }: { companyId: number | null }) {
 }
 
 function ConsoleCompanyPage({ empresa }: { empresa: EmpresaAdministravel }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const empresaId = empresa.id;
   const path = location.pathname.replace(/\/+$/, '');
@@ -230,7 +232,7 @@ function ConsoleCompanyPage({ empresa }: { empresa: EmpresaAdministravel }) {
   if (path.endsWith('/pessoas/apelidos')) return <PendingNicknamesTab empresaId={empresaId} consoleMode />;
   if (path.endsWith('/pessoas/convites/novo')) return <InvitationManagementTab empresaId={empresaId} podeCriarAdministrador headerActions={<ConsoleBackLink to={`/admin/empresas/${empresaId}/pessoas/convites`} label="Convites" />} mode="new" consoleMode />;
   if (path.endsWith('/pessoas/convites')) return <InvitationManagementTab empresaId={empresaId} podeCriarAdministrador headerActions={<Link className="admin-console-primary-link" to={`/admin/empresas/${empresaId}/pessoas/convites/novo`}><Plus size={16} /> Novo</Link>} mode="list" consoleMode />;
-  if (page.id === 'summary') return <AdminOverviewTab onNavigate={(tab) => navigate(`/admin/empresas/${empresa.id}/pessoas/${tab}`)} empresaId={empresa.id} empresaNome={empresa.nome} title={empresa.nome} headerActions={<><Link className="admin-console-back-link" aria-label="Pessoas da empresa" to={`/admin/empresas/${empresa.id}/pessoas/usuarios`}><Users size={16} /><span>Pessoas</span></Link><Link className="admin-console-back-link" aria-label="Configurações da empresa" to={`/admin/empresas/${empresa.id}/configuracoes/dados`}><Settings size={16} /><span>Configurações</span></Link><ConsoleBackLink to="/admin/empresas" label="Trocar empresa" /></>} />;
+  if (page.id === 'summary') return <AdminOverviewTab empresaId={empresa.id} empresaNome={empresa.nome} title={empresa.nome} headerActions={<><Link className="admin-console-back-link" to={`/admin/empresas/${empresa.id}/pessoas/usuarios`}>Pessoas</Link><Link className="admin-console-back-link" to={`/admin/empresas/${empresa.id}/configuracoes/dados`}>Configurações</Link><ConsoleBackLink to="/admin/empresas" label="Trocar empresa" /></>} />;
   return <section className="admin-console-unavailable" role="status"><h1>Área indisponível</h1><Link to={`/admin/empresas/${empresa.id}/resumo`}>Voltar</Link></section>;
 }
 

@@ -8,6 +8,12 @@ import {
 } from 'typeorm';
 import { Modulo } from '../modulo/modulo.entity';
 
+/** `legado`: conteúdo em `pages`/`content_url`. `blocos`: documento publicado (ADR 0004). */
+export enum FormatoConteudo {
+  LEGADO = 'legado',
+  BLOCOS = 'blocos',
+}
+
 export enum AulaType {
   VIDEO = 'video',
   QUADRINHO = 'quadrinho',
@@ -56,4 +62,15 @@ export class Aula {
 
   @Column({ default: true })
   active: boolean;
+
+  @Column({
+    type: 'enum',
+    enum: FormatoConteudo,
+    default: FormatoConteudo.LEGADO,
+  })
+  formato_conteudo: FormatoConteudo;
+
+  /** Versão publicada em `aula_versao` (sem FK: ver migration 1794528000000). */
+  @Column({ type: 'int', nullable: true })
+  versao_publicada_id: number | null;
 }

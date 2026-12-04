@@ -3,7 +3,7 @@ import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Pebble } from '@/components/ui/visuals/Pebble';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { getModuleArtwork } from '@/lib/staticArtwork';
-import { formatNumber, percentOf, typeLabel, type LearnJourney, type LearnModule } from './learnMapModel';
+import { percentOf, type LearnJourney, type LearnModule } from './learnMapModel';
 import { bloqueioDaTurma, textoDeBloqueio } from './lockCopy';
 
 interface LearnContinueProps {
@@ -13,8 +13,8 @@ interface LearnContinueProps {
 }
 
 const QUIET_TEXT = {
-  complete: { eyebrow: 'Jornada completa', title: 'Você concluiu todos os módulos!', line: 'Reveja qualquer aula quando quiser. Novos módulos aparecem neste mapa.' },
-  waiting: { eyebrow: 'Aguarde a liberação', title: 'Nenhum módulo liberado agora', line: 'Assim que um módulo for liberado para você, ele aparece aqui.' },
+  complete: { eyebrow: 'Jornada completa', title: 'Você terminou tudo!', line: 'Pode rever qualquer aula. Quando chegar módulo novo, ele aparece aqui.' },
+  waiting: { eyebrow: 'Quase lá', title: 'Nenhuma aula aberta agora', line: 'Quando sua turma liberar uma aula, ela aparece aqui.' },
 } as const;
 
 /** Sem aula a seguir: jornada completa ou nenhum módulo liberado. */
@@ -40,15 +40,15 @@ function actionOf(current: LearnModule, firstStep: boolean) {
   return { text, label: `${text}: ${aula.title}` };
 }
 
-/** Card azul (cor da escola) com a próxima aula do módulo atual. */
+/** Card azul (cor da escola): a próxima aula, o módulo dela e um botão grande. */
 export function LearnContinue({ journey, onOpenAula, onOpenModulo }: LearnContinueProps) {
   const { current } = journey;
   if (!current) return <LearnContinueQuiet complete={journey.complete} />;
 
-  const { modulo, number } = current;
+  const { modulo } = current;
   const aula = modulo.nextAula ?? null;
   const firstStep = !journey.anyStarted;
-  const eyebrow = firstStep ? `Comece pelo módulo ${number}` : 'Continue de onde parou';
+  const eyebrow = firstStep ? 'Comece por aqui' : 'Sua próxima aula';
   // Próxima aula fechada pela turma: em casa, o caminho é revisar o que já foi feito.
   const fechada = !!aula && bloqueioDaTurma(aula.lock_reason);
   const revisar = modulo.lastCompletedAulaId ?? null;
@@ -63,18 +63,13 @@ export function LearnContinue({ journey, onOpenAula, onOpenModulo }: LearnContin
 
   return (
     <section className="lv-next" aria-labelledby="lv-next-title">
-      <Pebble src={getModuleArtwork(modulo)} state="next" pixelated className="lv-next-art" />
+      <Pebble src={getModuleArtwork(modulo)} state="next" className="lv-next-art" />
       <div className="lv-next-copy">
         <p className="lv-eyebrow">{eyebrow}</p>
         <h2 id="lv-next-title" className="lv-display">{aula?.title ?? modulo.title}</h2>
-        <ol className="lv-path" aria-label="Onde fica esta aula">
-          <li><b>Módulo {number}</b>{modulo.title}</li>
-          {aula?.section_name && <li>{aula.section_name}</li>}
-          {aula && <li>Aula {aula.position} de {modulo.totalAulas} · {typeLabel(aula.type)} · {formatNumber(aula.xp)} XP</li>}
-        </ol>
+        <p className="lv-next-module">{modulo.title}</p>
         {fechada && aula && <p className="lv-next-line">{aula.lock_reason === 'scheduled' ? `Próxima aula: ${textoDeBloqueio(aula.lock_reason, aula.opens_at).toLowerCase()}.` : `${textoDeBloqueio(aula.lock_reason, aula.opens_at)}.`}</p>}
         <div className="lv-next-progress">
-          <span>Aulas do módulo</span>
           <span
             className="lv-bar"
             role="progressbar"
@@ -86,13 +81,13 @@ export function LearnContinue({ journey, onOpenAula, onOpenModulo }: LearnContin
           >
             <span style={{ width: `${percent}%` }} />
           </span>
-          <span>{modulo.completedAulas} de {modulo.totalAulas}</span>
+          <span>{modulo.completedAulas} de {modulo.totalAulas} aulas</span>
         </div>
       </div>
       <AppButton
         variant="chunky"
         tone="yellow"
-        size="md"
+        size="big"
         className="lv-next-cta"
         icon={<Play size={18} fill="currentColor" aria-hidden="true" />}
         onClick={open}

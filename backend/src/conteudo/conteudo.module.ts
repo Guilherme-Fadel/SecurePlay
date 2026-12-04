@@ -18,6 +18,13 @@ import { UploadController } from './s3/upload.controller';
 import { UiAssetsController } from './s3/ui-assets.controller';
 import { GamificationModule } from '../common/gamification/gamification.module';
 import { TurmaModule } from '../turma/turma.module';
+import { aulaVersaoProviders } from './aula-versao/aula-versao.providers';
+import { AdminAulasController } from './admin-aulas/admin-aulas.controller';
+import { AdminAulasService } from './admin-aulas/admin-aulas.service';
+import { AdminAulasPublicacaoService } from './admin-aulas/admin-aulas-publicacao.service';
+import { AuditoriaAulas } from './admin-aulas/admin-aulas.suporte';
+import { AdminModulosService } from './admin-aulas/admin-modulos.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
 
 @Module({
   imports: [
@@ -34,6 +41,7 @@ import { TurmaModule } from '../turma/turma.module';
     AulaQuizController,
     UploadController,
     UiAssetsController,
+    AdminAulasController,
   ],
   providers: [
     ...moduloProviders,
@@ -41,9 +49,15 @@ import { TurmaModule } from '../turma/turma.module';
     ...usuarioAulaProviders,
     ...aulaQuizProviders,
     ...usuarioStatsProviders,
+    ...aulaVersaoProviders,
     ModuloService,
     AulaService,
     S3Service,
+    AdminAuditService,
+    AuditoriaAulas,
+    AdminAulasService,
+    AdminAulasPublicacaoService,
+    AdminModulosService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })

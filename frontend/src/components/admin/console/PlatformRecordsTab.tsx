@@ -14,7 +14,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { listPlatformRecords, type PlatformRecord, type PlatformResource } from '@/services/platformRecords';
 import { aprovarApelido, rejeitarApelido, revogarConvite } from '@/services/convites';
 
-const titles: Record<PlatformResource, string> = { users: 'Usuários', nicknames: 'Apelidos pendentes', invitations: 'Convites', 'audit-settings': 'Auditoria · Configurações', 'audit-events': 'Eventos administrativos', pilots: 'Pilotos escolares' };
+const titles: Record<PlatformResource, string> = { users: 'Usuários', nicknames: 'Apelidos pendentes', invitations: 'Convites', 'audit-settings': 'Configurações alteradas', 'audit-events': 'Eventos administrativos', pilots: 'Pilotos escolares' };
 const statusLabels: Record<string, string> = { active: 'Ativo', inactive: 'Inativo', revoked: 'Revogado', expired: 'Expirado', used: 'Utilizado', planned: 'Planejado', paused: 'Pausado', completed: 'Concluído', converted: 'Convertido', cancelled: 'Cancelado' };
 
 export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { resource: PlatformResource; empresaId?: number; companyFilter: ReactNode }) {

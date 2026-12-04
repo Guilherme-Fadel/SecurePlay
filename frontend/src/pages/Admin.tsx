@@ -299,7 +299,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
   };
   const handleReset = () => {
     setPaleta(DEFAULT_PALETTES[0].paleta);
-    setMessage("Paleta resetada para o padrão");
+    setMessage("Paleta restaurada para o padrão.");
     setTimeout(() => setMessage(null), 3000);
   };
   const handleRemoveLogo = () => {
@@ -321,7 +321,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setMessage("Arquivo muito grande. Máximo: 2MB.");
+      setMessage("Arquivo muito grande. O máximo é 2 MB.");
       setTimeout(() => setMessage(null), 3000);
       return;
     }
@@ -346,16 +346,16 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
         method: "POST",
         body: formData,
       });
-      if (!response.ok) throw new Error("Falha no upload do logo");
+      if (!response.ok) throw new Error("Não foi possível enviar o logo.");
       if (logoPreviewObjectUrlRef.current)
         URL.revokeObjectURL(logoPreviewObjectUrlRef.current);
       logoPreviewObjectUrlRef.current = nextPreviewUrl;
       setLogoUrl(key);
       setLogoPreview(nextPreviewUrl);
       nextPreviewUrl = null;
-      setMessage("Logo enviado com sucesso");
+      setMessage("Logo enviado.");
     } catch {
-      setMessage("Erro ao enviar logo");
+      setMessage("Não foi possível enviar o logo.");
     } finally {
       if (nextPreviewUrl) URL.revokeObjectURL(nextPreviewUrl);
       setUploading(false);
@@ -657,7 +657,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
                   saving={saving}
                 />
               ) : activeTab === "visao-geral" ? (
-                <AdminOverviewTab empresaId={empresaAlvoId} empresaNome={platformMode ? empresaSelecionada?.nome : undefined} onNavigate={(tab) => setActiveTab(tab)} />
+                <AdminOverviewTab empresaId={empresaAlvoId} empresaNome={platformMode ? empresaSelecionada?.nome : undefined} />
               ) : activeTab === "usuarios" ? (
                 <UserManagementTab empresaId={empresaAlvoId} />
               ) : activeTab === "apelidos" ? (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { ArrowRight, KeyRound, Mail, MailCheck, X } from 'lucide-react';
+import { ArrowRight, Mail, X } from 'lucide-react';
 import { requestPasswordReset } from '@/services/registration';
 import { useTurnstile } from '@/components/shared/TurnstileField';
 
@@ -71,12 +71,11 @@ export function ForgotPasswordDialog({ initialEmail, onClose }: ForgotPasswordDi
 
         {sentMessage ? (
           <div role="status">
-            <div className="forgot-dialog-icon" aria-hidden="true"><MailCheck size={24} /></div>
             <h2 id="forgot-title">Confira seu e-mail</h2>
             <p id="forgot-description" className="forgot-dialog-lead">
               {sentMessage} O link vale por 30 minutos.
             </p>
-            <p className="forgot-dialog-address"><Mail size={16} aria-hidden="true" /> {email.trim()}</p>
+            <p className="forgot-dialog-address">{email.trim()}</p>
             <p className="forgot-dialog-note">Não chegou em alguns minutos? Confira a caixa de spam ou peça um novo link.</p>
             <button type="button" className="lgc-submit forgot-dialog-done" onClick={close}>
               Voltar para o login
@@ -84,7 +83,6 @@ export function ForgotPasswordDialog({ initialEmail, onClose }: ForgotPasswordDi
           </div>
         ) : (
           <form onSubmit={(event) => void submit(event)}>
-            <div className="forgot-dialog-icon" aria-hidden="true"><KeyRound size={24} /></div>
             <h2 id="forgot-title">Esqueceu a senha?</h2>
             <p id="forgot-description" className="forgot-dialog-lead">
               Confirme o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.
