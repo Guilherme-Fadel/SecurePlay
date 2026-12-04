@@ -63,7 +63,7 @@ export function LearnContinue({ journey, onOpenAula, onOpenModulo }: LearnContin
 
   return (
     <section className="lv-next" aria-labelledby="lv-next-title">
-      <Pebble src={getModuleArtwork(modulo)} state="next" pixelated className="lv-next-art" />
+      <Pebble src={getModuleArtwork(modulo)} state="next" className="lv-next-art" />
       <div className="lv-next-copy">
         <p className="lv-eyebrow">{eyebrow}</p>
         <h2 id="lv-next-title" className="lv-display">{aula?.title ?? modulo.title}</h2>

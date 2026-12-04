@@ -151,7 +151,7 @@ function HeroStops({ stops }: { stops: Stop[] }) {
 function HeroArt({ art }: { art: string }) {
   return (
     <div className="hv-hero-art" aria-hidden="true">
-      <Pebble src={art} state="done" pixelated className="hv-hero-pebble" />
+      <Pebble src={art} state="done" className="hv-hero-pebble" />
       <BrandCharacter className="hv-peek" body="var(--sp-yellow)" face="var(--sp-black)" blink float />
     </div>
   );

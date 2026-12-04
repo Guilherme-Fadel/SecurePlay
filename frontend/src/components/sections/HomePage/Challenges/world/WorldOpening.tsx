@@ -56,7 +56,7 @@ export function WorldOpening({
         <div className="gw-big">
           <h1 id={titleId} className="gw-disp">{title}</h1>
         </div>
-        <img className="gw-px gw-art" src={artwork} alt="" width={170} height={170} />
+        <img className="gw-art" src={artwork} alt="" width={170} height={170} />
       </div>
 
       <WorldPaper>

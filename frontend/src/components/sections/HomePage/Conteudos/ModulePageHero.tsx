@@ -31,7 +31,7 @@ export function ModulePageHero({ modulo, page, number, onSelectAula }: ModulePag
   const eyebrow = [number ? `Módulo ${formatModuleNumber(number)}` : 'Módulo', page.levelLabel].filter(Boolean).join(' · ');
   return (
     <section className="mv-hero" aria-labelledby="mv-hero-title">
-      <Pebble className="mv-hero-pebble" src={getModuleArtwork(modulo)} state="done" pixelated />
+      <Pebble className="mv-hero-pebble" src={getModuleArtwork(modulo)} state="done" />
       <div className="mv-hero-copy">
         <p className="mv-eyebrow">{eyebrow}</p>
         <h1 id="mv-hero-title" className="mv-display">{modulo.title}</h1>
