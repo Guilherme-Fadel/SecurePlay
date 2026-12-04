@@ -128,8 +128,10 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-scope-card strong { margin-bottom: 6px; font-size: 13px; }
 .admin-console-scope-card span { color: var(--admin-console-muted); font-size: 12px; line-height: 1.55; }
 .admin-console-unavailable a, .admin-console-grid-preview a { display: inline-block; margin-top: 18px; color: var(--primary, #a5b4fc); font-size: 13px; }
-.admin-console-primary-link, .admin-console-back-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 8px; background: var(--admin-console-surface); font-size: 12px; text-decoration: none; }
-.admin-console-primary-link { color: #fff; border-color: transparent; background: var(--primary, #5b5ce2); }
+/* Links com cara de botão: mesma fonte, peso e raio do AppButton, para "Novo" e "Voltar" baterem com os botões da tela. */
+.admin-console-primary-link, .admin-console-back-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--app-control-height, 40px); padding: 0 14px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); font-family: var(--font-family-ui); font-size: 13px; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.admin-console-primary-link { color: #fff; border-color: var(--primary, #5b5ce2); background: var(--primary, #5b5ce2); }
+.admin-console-primary-link:hover { border-color: var(--primary-hover, var(--primary)); background: var(--primary-hover, var(--primary)); transform: translateY(-1px); }
 .admin-console-back-link { margin: 0; }
 .admin-console .admin-invites-workspace.is-new-only { display: block; }
 .admin-console .admin-invites-workspace.is-list-only { display: flex; flex: 1; flex-direction: column; align-items: stretch; min-height: 0; margin: 0; }
@@ -287,7 +289,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console .admin-list-header .admin-heading-title { flex: 0 1 auto; }
 .admin-console .admin-page-header-actions > .app-button,
 .admin-console .admin-page-header-actions > a,
-.admin-console .admin-console-setting-actions > .app-button { flex-shrink: 0; min-height: 36px; height: 36px; padding: 0 12px; font-size: 12px; }
+.admin-console .admin-console-setting-actions > .app-button { flex-shrink: 0; min-height: var(--app-control-height, 40px); height: var(--app-control-height, 40px); padding: 0 14px; font-size: 13px; }
 .admin-console .admin-invite-form-card { padding-top: 4px; }
 .admin-console .school-pilot-page-editor { width: 100%; max-width: none; margin: 0; }
 .admin-console .school-pilot-page-card { border: 1px solid var(--admin-console-border); border-radius: 11px; overflow: hidden; box-shadow: none; }
@@ -453,7 +455,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-company-editor-heading h2 { margin: 0; color: var(--admin-console-text); font-size: 20px; }
 .admin-company-editor-heading small { color: var(--admin-console-muted); font-size: 12px; }
 .admin-company-editor-tabs { display: flex; flex-shrink: 0; gap: 4px; overflow-x: auto; padding: 4px 2px; border-bottom: 1px solid var(--admin-console-border); }
-.admin-company-editor-tabs a { flex-shrink: 0; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--admin-console-muted); font-size: 13px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; }
+.admin-company-editor-tabs a { flex-shrink: 0; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--admin-console-muted); font-size: 13px; font-weight: 700; text-decoration: none; border-bottom: 2px solid transparent; }
 .admin-company-editor-tabs a:hover { background: var(--admin-console-soft); color: var(--admin-console-text); }
 .admin-company-editor-tabs a[aria-current='page'] { color: var(--primary); border-bottom-color: var(--primary); background: rgba(var(--primary-rgb), .1); }
 .admin-company-editor-tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
@@ -466,7 +468,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-company-editor-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .admin-company-editor-heading > h2 { flex: 1; min-width: 0; }
 .admin-list-toolbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-left: auto; }
-.admin-console .admin-list-toolbar-actions > .admin-console-primary-link { min-height: var(--app-control-height, 40px); white-space: nowrap; }
+/* Ação principal da barra da lista ("Novo", "Nova turma"): altura igual à busca e aos filtros ao lado. */
+.admin-console .admin-list-toolbar-actions > .admin-console-primary-link,
+.admin-console .admin-list-toolbar-actions > .app-button { min-height: var(--app-control-height, 40px); height: var(--app-control-height, 40px); padding: 0 14px; white-space: nowrap; }
 @media (max-width: 720px) {
   .admin-list-toolbar-actions { width: 100%; justify-content: flex-end; }
 }

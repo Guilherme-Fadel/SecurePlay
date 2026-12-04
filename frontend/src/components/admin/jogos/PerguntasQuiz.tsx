@@ -56,10 +56,8 @@ export function PerguntasQuiz() {
   return <ConteudoLista rotulo="perguntas" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage}
     onNovo={() => setForm(vazio(desafios[0]))}
     extra={<AppSelect aria-label="Filtrar por desafio" value={filtro} onChange={(e) => { setFiltro(e.target.value); lista.setPage(1); }}><option value="">Todos os desafios</option>{desafios.map((d) => <option key={d.id} value={String(d.id)}>{d.title}</option>)}</AppSelect>}
-    linha={(p: Pergunta) => <>
-      <div><strong>{p.text}</strong><small>{titulo(p.challenge_id)} · certa: {p.options[p.correct_index]}{p.explanation ? '' : ' · sem explicação'}</small></div>
-      <div className="jogos-acoes">
-        <AppButton variant="ghost" size="sm" onClick={() => setForm({ id: p.id, challenge_id: String(p.challenge_id), text: p.text, options: p.options, correct_index: p.correct_index, explanation: p.explanation ?? '' })}>Editar</AppButton>
-        <AppButton variant="ghost" size="sm" onClick={() => void remover(p.id)}>Remover</AppButton>
-      </div></>} />;
+    titulo={(p: Pergunta) => p.text}
+    detalhe={(p: Pergunta) => `${titulo(p.challenge_id)} · certa: ${p.options[p.correct_index]}${p.explanation ? '' : ' · sem explicação'}`}
+    onEditar={(p: Pergunta) => setForm({ id: p.id, challenge_id: String(p.challenge_id), text: p.text, options: p.options, correct_index: p.correct_index, explanation: p.explanation ?? '' })}
+    onRemover={(p: Pergunta) => void remover(p.id)} />;
 }

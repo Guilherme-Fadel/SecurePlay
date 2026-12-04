@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AdminPageHeader } from '@/components/admin/AdminListLayout';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
@@ -84,7 +85,7 @@ export function ModulosPage({ rota }: { rota: RotaModulos }) {
   </div>;
   return <div className="admin-users-content aula-lista">
     <AdminPageHeader title="Módulos" description="Os módulos da plataforma e as aulas de cada um. Módulo e aula novos nascem ocultos até você publicar."
-      action={<Link className="admin-console-primary-link" to={`${MODULOS_PATH}/novo`}>Novo módulo</Link>} />
+      action={<Link className="admin-console-primary-link" to={`${MODULOS_PATH}/novo`}><Plus size={16} aria-hidden="true" />Novo módulo</Link>} />
     {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
     <div className="collectible-form-scroll">
       {modulos && <Lista modulos={modulos} />}

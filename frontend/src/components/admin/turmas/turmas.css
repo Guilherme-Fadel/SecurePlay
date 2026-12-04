@@ -30,18 +30,6 @@
 .turma-detalhe-titulo h1 { margin: 0; font-size: var(--admin-title-size); overflow-wrap: anywhere; }
 .turma-detalhe-titulo > span:not(.turma-status) { color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
 
-.turma-abas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--admin-console-border); }
-.turma-abas a {
-  flex: 0 0 auto;
-  padding: 10px 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--admin-console-muted);
-  font-size: var(--font-label);
-  font-weight: 700;
-  text-decoration: none;
-}
-.turma-abas a.is-active { border-bottom-color: var(--primary); color: var(--admin-console-text); }
-.turma-abas a:focus-visible { outline: var(--app-focus-ring); outline-offset: -2px; }
 
 .turma-form { display: grid; gap: 16px; max-width: 900px; }
 .turma-archive {

@@ -52,8 +52,8 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
           <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span>
         </div>
       </header>
-      <nav className="turma-abas" aria-label="Seções da turma">
-        {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined} className={item.id === aba ? 'is-active' : undefined}>{item.label}</Link>)}
+      <nav className="admin-company-editor-tabs" aria-label="Seções da turma">
+        {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined}>{item.label}</Link>)}
       </nav>
       {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} onAtualizada={setLocal} />}
       {aba === 'painel' && <TurmaPainelTab escopo={escopo} turmaId={turmaId} />}

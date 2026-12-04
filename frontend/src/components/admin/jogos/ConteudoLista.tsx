@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { AdminListToolbar } from '@/components/admin/AdminListLayout';
-import { AdminDataGrid } from '@/components/admin/console/AdminDataGrid';
+import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import type { Pagina } from '@/services/jogosAdmin';
 
@@ -14,21 +15,38 @@ interface Props<T> {
   onBusca: (valor: string) => void;
   onPagina: (page: number) => void;
   onNovo: () => void;
-  linha: (item: T) => ReactNode;
+  /** Linha principal (negrito) e linha de apoio da coluna Conteúdo. */
+  titulo: (item: T) => ReactNode;
+  detalhe: (item: T) => ReactNode;
+  onEditar: (item: T) => void;
+  /** Coluna Situação, para conteúdos que podem ser desativados. */
+  ativo?: (item: T) => boolean;
+  /** Ação de remover, só onde o conteúdo pode ser apagado. */
+  onRemover?: (item: T) => void;
   extra?: ReactNode;
 }
 
-/** Busca, lista e paginação comuns às três abas, no mesmo grid das demais telas do console. */
-export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, linha, extra }: Props<T>) {
+/** Busca, lista e paginação comuns às três abas, com as mesmas colunas das demais telas do console (Editar, conteúdo, situação). */
+export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, titulo, detalhe, onEditar, ativo, onRemover, extra }: Props<T>) {
+  const [selecionado, setSelecionado] = useState<number | null>(null);
+  const columns: AdminDataGridColumn<T>[] = [
+    { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label="Editar" title="Editar" onClick={() => onEditar(item)}><Pencil size={16} aria-hidden="true" /></button> },
+    { key: 'item', label: 'Conteúdo', render: (item) => <><strong>{titulo(item)}</strong><small>{detalhe(item)}</small></> },
+  ];
+  if (ativo) columns.push({ key: 'status', label: 'Situação', render: (item) => <span className={`admin-user-status ${ativo(item) ? 'is-active' : 'is-inactive'}`}>{ativo(item) ? 'Ativo' : 'Desativado'}</span> });
+  if (onRemover) columns.push({ key: 'remove', label: 'Remover', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label="Remover" title="Remover" onClick={() => onRemover(item)}><Trash2 size={16} aria-hidden="true" /></button> });
   return <AdminDataGrid
     className="jogos-grid"
-    columns={[{ key: 'item', label: 'Conteúdo', render: (item: T) => <div className="jogos-linha">{linha(item)}</div> }]}
+    columns={columns}
     rows={dados?.items ?? []}
     rowKey={(item) => item.id}
+    selectedKey={selecionado}
+    onSelectRow={(item) => setSelecionado(item.id)}
+    onOpenRow={onEditar}
     loading={!erro && !dados}
     error={erro ? 'Não foi possível carregar. Tente novamente.' : undefined}
     empty={busca ? 'Nada encontrado para a busca.' : 'Nada cadastrado ainda.'}
-    toolbar={<AdminListToolbar actions={<AppButton size="sm" onClick={onNovo}>Novo</AppButton>}>
+    toolbar={<AdminListToolbar actions={<AppButton onClick={onNovo} icon={<Plus size={16} aria-hidden="true" />}>Novo</AppButton>}>
       <AppSearchInput label={`Buscar em ${rotulo}`} value={busca} onChange={(event) => onBusca(event.target.value)} placeholder="Buscar" />
       {extra}
     </AdminListToolbar>}

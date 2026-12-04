@@ -1,9 +1,4 @@
 /* Conteúdo dos jogos no console: lista simples e formulário; só texto, sem ícones decorativos. */
-.jogos-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; }
-.jogos-linha > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 280px; }
-.jogos-linha strong { font-weight: 600; overflow-wrap: anywhere; }
-.jogos-linha small { color: var(--admin-console-muted, var(--dashboard-muted)); overflow-wrap: anywhere; }
-.jogos-acoes { display: flex; flex-wrap: wrap; gap: 4px; }
 .jogos-form { display: grid; gap: 14px; max-width: 900px; }
 .jogos-form h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .jogos-form .is-wide { grid-column: 1 / -1; }
@@ -11,3 +6,5 @@
 .jogos-erro { margin: 0; color: var(--danger); font-size: 13px; font-weight: 600; }
 .jogos-opcao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .jogos-opcao > :first-child { flex: 1 1 260px; }
+.jogos-sinais { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.jogos-sinais label { display: inline-flex; align-items: center; gap: 6px; }

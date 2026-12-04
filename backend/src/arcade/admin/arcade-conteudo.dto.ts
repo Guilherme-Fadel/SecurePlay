@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -19,6 +20,15 @@ import {
   PhishingDifficulty,
   PhishingKind,
 } from '../entities/phishing-sample.entity';
+
+/** Sinais que o jogo conhece (os mesmos códigos das amostras já cadastradas). */
+export const SINAIS_PHISHING = [
+  'url',
+  'sender',
+  'urgency',
+  'reward',
+  'spelling',
+];
 
 export class PerguntaDto {
   @IsInt()
@@ -87,8 +97,7 @@ export class AmostraPhishingDto {
 
   @IsArray()
   @ArrayMaxSize(10)
-  @IsString({ each: true })
-  @Length(1, 40, { each: true })
+  @IsIn(SINAIS_PHISHING, { each: true })
   signals: string[];
 
   @IsString()

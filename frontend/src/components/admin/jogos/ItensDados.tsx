@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { listarItens, salvarItem, type ItemDados, type NivelDado } from '@/services/jogosAdmin';
@@ -35,10 +34,8 @@ export function ItensDados() {
   </FormularioBase>;
 
   return <ConteudoLista rotulo="itens" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage} onNovo={() => setForm(vazio)}
-    linha={(i: ItemDados) => <>
-      <div><strong>{i.label}</strong><small>{NIVEIS[i.correct_level]}{i.active ? '' : ' · desativado'}</small></div>
-      <div className="jogos-acoes">
-        <AppButton variant="ghost" size="sm" onClick={() => setForm({ id: i.id, label: i.label, correct_level: i.correct_level, explanation: i.explanation, active: i.active })}>Editar</AppButton>
-        <AppButton variant="ghost" size="sm" onClick={() => void salvarItem({ label: i.label, correct_level: i.correct_level, explanation: i.explanation, active: !i.active }, i.id).then(lista.recarregar).catch(() => undefined)}>{i.active ? 'Desativar' : 'Ativar'}</AppButton>
-      </div></>} />;
+    titulo={(i: ItemDados) => i.label}
+    detalhe={(i: ItemDados) => NIVEIS[i.correct_level]}
+    ativo={(i: ItemDados) => i.active}
+    onEditar={(i: ItemDados) => setForm({ id: i.id, label: i.label, correct_level: i.correct_level, explanation: i.explanation, active: i.active })} />;
 }
