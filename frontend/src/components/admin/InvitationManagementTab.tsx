@@ -11,7 +11,7 @@ import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AdminCardHeading, AdminPagination, AdminPageHeader, AdminListToolbar } from '@/components/admin/AdminListLayout';
-import { criarConvite, listarConvites, revogarConvite, type ConvitesPaginados } from '@/services/convites';
+import { criarConvite, listarConvites, revogarConvite, type Convite, type ConvitesPaginados } from '@/services/convites';
 import { listarTurmas } from '@/services/turmas';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useNotebookLayout } from '@/hooks/useNotebookLayout';
@@ -32,6 +32,8 @@ interface InvitationManagementTabProps {
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(value));
 }
+
+const STATUS_CONVITE: Record<Convite['status'], string> = { ativo: 'Ativo', utilizado: 'Utilizado', expirado: 'Expirado', revogado: 'Revogado' };
 
 export function InvitationManagementTab({ empresaId: initialCompanyId, selectCompany = false, podeCriarAdministrador = false, mode = 'combined', consoleMode = false, headerActions }: InvitationManagementTabProps) {
   const { user } = useCurrentUser();
@@ -165,8 +167,8 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
   const ativos = useMemo(() => result.items.filter((convite) => convite.status === 'ativo').length, [result.items]);
   const columns: AdminDataGridColumn<ConvitesPaginados['items'][number]>[] = [
     { key: 'recipient', label: 'Destinatário', render: (convite) => <><strong>{convite.email ?? (convite.registration_mode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa')}{convite.role === 'admin' ? ' · Administrador' : convite.role === 'teacher' ? ' · Professor' : ''}</strong><small>Expira em {formatDate(convite.expires_at)} · {convite.uses}/{convite.max_uses} usos</small></> },
-    { key: 'status', label: 'Status', render: (convite) => <span className={`admin-invite-status is-${convite.status}`}>{convite.status}</span> },
-    { key: 'actions', label: 'Revogar', className: 'admin-grid-icon-column', render: (convite) => convite.status !== 'revogado' ? <button type="button" className="admin-grid-icon-action" aria-label={`Revogar convite ${convite.id}`} title="Revogar convite" disabled={revoking === convite.id} onClick={() => void revogar(convite.id)}><Trash2 size={16} aria-hidden="true" /></button> : null },
+    { key: 'status', label: 'Status', render: (convite) => <span className={`admin-invite-status is-${convite.status}`}>{STATUS_CONVITE[convite.status]}</span> },
+    { key: 'actions', label: 'Revogar', className: 'admin-grid-icon-column', render: (convite) => convite.status === 'ativo' ? <button type="button" className="admin-grid-icon-action" aria-label={`Revogar convite ${convite.id}`} title="Revogar convite" disabled={revoking === convite.id} onClick={() => void revogar(convite.id)}><Trash2 size={16} aria-hidden="true" /></button> : null },
   ];
 
   return <>{unsavedPrompt}<div className="admin-users-content">
