@@ -117,9 +117,63 @@ describe('Administrative user editing', () => {
     );
     return { service, target, manager, events };
   }
+  it('altera usuário de acesso e telefone, encerra as sessões e audita só os nomes dos campos', async () => {
+    const { service, target, manager } = setup(Role.ADMIN, {
+      username: 'aluno.a',
+      phone: null,
+    });
+    await service.atualizarUsuario(1, 2, {
+      username: ' Aluno.B ',
+      phone: '(11) 91234-5678',
+    });
+    expect(target).toMatchObject({
+      username: 'aluno.b',
+      phone: '11912345678',
+      session_version: 2,
+    });
+    expect(manager.save).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        acao: 'usuario.atualizado',
+        detalhes: { campos: ['username', 'phone'] },
+      }),
+    );
+  });
+  it('recusa usuário já em uso por outra conta', async () => {
+    const { service, manager, target } = setup(Role.PLATFORM_ADMIN, {
+      username: 'aluno.a',
+    });
+    const original = manager.findOne.getMockImplementation()!;
+    manager.findOne.mockImplementation((entity: unknown, options: never) =>
+      (options as { where: { username?: string } }).where.username
+        ? Promise.resolve({ id: 99 })
+        : original(entity, options),
+    );
+    await expect(
+      service.atualizarUsuario(1, 2, { username: 'outro.usuario' }),
+    ).rejects.toMatchObject({ response: { code: 'USERNAME_TAKEN' } });
+    expect(target.username).toBe('aluno.a');
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+  it('não deixa a conta sem nenhuma forma de entrar nem aceita telefone inválido', async () => {
+    const { service, manager } = setup(Role.ADMIN, {
+      username: 'aluno.a',
+      email: null,
+      login_code: null,
+    });
+    await expect(
+      service.atualizarUsuario(1, 2, { username: null }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.atualizarUsuario(1, 2, { phone: 'abc' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(manager.save).not.toHaveBeenCalled();
+  });
   it('aceita o papel de professor no DTO', () => {
     expect(
-      validateSync(Object.assign(new UpdateAdminUserDto(), { role: 'teacher' })),
+      validateSync(
+        Object.assign(new UpdateAdminUserDto(), { role: 'teacher' }),
+      ),
     ).toHaveLength(0);
   });
   it('promove aluno a professor e remove o vínculo de turma na mesma transação', async () => {
@@ -169,7 +223,9 @@ describe('Administrative user editing', () => {
     const { service } = setup(Role.PLATFORM_ADMIN, { role: Role.ADMIN });
     await expect(
       service.atualizarUsuario(1, 2, { role: 'teacher' } as never, 10),
-    ).rejects.toThrow('A empresa precisa manter ao menos um administrador ativo');
+    ).rejects.toThrow(
+      'A empresa precisa manter ao menos um administrador ativo',
+    );
   });
   it('updates editable fields and audits field names without returning secrets', async () => {
     const { service, manager, events } = setup();

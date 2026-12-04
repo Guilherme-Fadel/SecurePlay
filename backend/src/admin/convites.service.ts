@@ -11,6 +11,11 @@ import { DataSource, Repository } from 'typeorm';
 import { Empresa } from '../empresa/empresa.entity';
 import { Role } from '../auth/roles.enum';
 import { Usuario } from '../usuario/usuario.entity';
+import {
+  normalizePhone,
+  normalizeUsername,
+  usernameTaken,
+} from '../usuario/login-identity';
 import { UsuarioAula } from '../conteudo/usuario-aula/usuario-aula.entity';
 import { CompleteCadastroConviteDto } from './dto/complete-cadastro-convite.dto';
 import { CreateConviteDto } from './dto/create-convite.dto';
@@ -216,6 +221,32 @@ export class ConvitesService {
           target.password_setup_expires_at = null;
           fields.push('email');
         }
+        if (dto.username !== undefined) {
+          const username = normalizeUsername(dto.username);
+          if (username !== target.username) {
+            if (
+              username &&
+              (await manager.findOne(Usuario, {
+                where: { username },
+                select: { id: true },
+              }))
+            )
+              throw usernameTaken();
+            if (!username && !target.email && !target.login_code)
+              throw new BadRequestException(
+                'Este acesso exige um usuário, e-mail ou código escolar',
+              );
+            target.username = username;
+            fields.push('username');
+          }
+        }
+        if (dto.phone !== undefined) {
+          const phone = normalizePhone(dto.phone);
+          if (phone !== target.phone) {
+            target.phone = phone;
+            fields.push('phone');
+          }
+        }
         if (dto.nickname !== undefined) {
           target.nickname = dto.nickname?.trim() || null;
           target.nickname_pending = null;
@@ -238,7 +269,11 @@ export class ConvitesService {
           fields.push('role');
         }
         if (!fields.length) return this.toUsuarioResumo(target);
-        if (fields.includes('email') || fields.includes('role'))
+        if (
+          fields.includes('email') ||
+          fields.includes('role') ||
+          fields.includes('username')
+        )
           target.session_version = (target.session_version ?? 0) + 1;
         await manager.save(Usuario, target);
         if (target.empresa_id)
@@ -261,8 +296,11 @@ export class ConvitesService {
         });
       return result;
     } catch (error) {
-      if ((error as { code?: string }).code === 'ER_DUP_ENTRY')
+      if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+        const message = (error as { sqlMessage?: string }).sqlMessage ?? '';
+        if (message.includes('ux_usuario_username')) throw usernameTaken();
         throw new ConflictException('O e-mail já está em uso');
+      }
       throw error;
     }
   }
@@ -362,7 +400,10 @@ export class ConvitesService {
     });
     const apelidosPendentes = await this.usuarioRepository
       .createQueryBuilder('usuario')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.nickname_request_status = :status', {
         status: 'pending',
@@ -371,7 +412,10 @@ export class ConvitesService {
       .getCount();
     const convitesAtivos = await this.conviteRepository
       .createQueryBuilder('convite')
-      .where(empresaId === undefined ? '1 = 1' : 'convite.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'convite.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('convite.revoked = :revoked', { revoked: false })
       .andWhere('convite.expires_at > :now', { now: new Date() })
       .andWhere('convite.uses < convite.max_uses')
@@ -380,30 +424,47 @@ export class ConvitesService {
       .createQueryBuilder()
       .select('COUNT(DISTINCT usuarioAula.usuario_id)', 'total')
       .addSelect('COUNT(*)', 'aulasConcluidas')
-      .addSelect('COUNT(DISTINCT CASE WHEN usuarioAula.completed_at >= :since THEN usuarioAula.usuario_id END)', 'alunosRecentes')
+      .addSelect(
+        'COUNT(DISTINCT CASE WHEN usuarioAula.completed_at >= :since THEN usuarioAula.usuario_id END)',
+        'alunosRecentes',
+      )
       .from(UsuarioAula, 'usuarioAula')
       .innerJoin(Usuario, 'usuario', 'usuario.id = usuarioAula.usuario_id')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.active = :active', { active: true })
       .andWhere('usuarioAula.completed = :completed', { completed: true })
       .setParameter('since', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
-      .getRawOne<{ total: string | number; aulasConcluidas: string | number; alunosRecentes: string | number }>();
+      .getRawOne<{
+        total: string | number;
+        aulasConcluidas: string | number;
+        alunosRecentes: string | number;
+      }>();
 
     // Apenas conclusões datadas permitem uma leitura histórica confiável.
     const now = new Date();
     const since = new Date(`${getLocalDateKey(now)}T00:00:00-03:00`);
     since.setUTCDate(since.getUTCDate() - 6);
-    const dias = await this.dataSource.createQueryBuilder()
+    const dias = await this.dataSource
+      .createQueryBuilder()
       .select("DATE_FORMAT(usuarioAula.completed_at, '%Y-%m-%d')", 'dia')
       .addSelect('COUNT(*)', 'total')
       .from(UsuarioAula, 'usuarioAula')
       .innerJoin(Usuario, 'usuario', 'usuario.id = usuarioAula.usuario_id')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.active = :active', { active: true })
       .andWhere('usuarioAula.completed = :completed', { completed: true })
-      .andWhere('usuarioAula.completed_at >= :since AND usuarioAula.completed_at <= :now', { since, now })
+      .andWhere(
+        'usuarioAula.completed_at >= :since AND usuarioAula.completed_at <= :now',
+        { since, now },
+      )
       .groupBy('dia')
       .getRawMany<{ dia: string; total: string | number }>();
     const conclusoesPorDia = Array.from({ length: 7 }, (_, index) => {

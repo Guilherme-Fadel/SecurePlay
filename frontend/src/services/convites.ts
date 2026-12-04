@@ -54,7 +54,7 @@ export interface ApelidosPendentesPaginados {
 
 export type UsuariosPaginados = ApelidosPendentesPaginados;
 
-export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level'>> & { role?: 'user' | 'admin' | 'teacher' };
+export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level' | 'username' | 'phone'>> & { role?: 'user' | 'admin' | 'teacher' };
 export async function obterPropriosDadosPlataforma(id: number): Promise<UsuarioEmpresa> {
   return (await api.get(`/platform/admin/usuarios/${id}`)).data;
 }
