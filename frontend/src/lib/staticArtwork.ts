@@ -1,3 +1,4 @@
+import { urlSegura } from '@/lib/aulaDocumento/urlSegura';
 import type { Modulo } from '@/services/conteudo';
 
 type AssetMap = Record<string, string>;
@@ -72,9 +73,32 @@ function assetKeyFromReference(source?: string | null): string | null {
   return key || null;
 }
 
+/** Artes prontas que o admin pode escolher (mesma lista de `modulo-arte.ts` no backend). */
+export const MODULE_ART_GALLERY = [
+  'module-foundations', 'module-passwords', 'module-authentication', 'module-detectives',
+  'module-phishing', 'module-privacy', 'module-navigation', 'icon-book',
+] as const;
+
+export function moduleGalleryArt(key: string): string | null {
+  return (MODULE_ART_GALLERY as readonly string[]).includes(key) ? moduleArtAssets[key] ?? null : null;
+}
+
+const GALLERY_PREFIX = 'galeria:';
+const UPLOADED_ART = /^modulos\/[1-9]\d*\/arte\/[0-9a-f]{24}\.(?:png|jpg|webp)$/;
+
+/** Arte escolhida no admin: da galeria ou enviada (URL assinada https). Null quando não há. */
+export function chosenModuleArtwork(thumbnail: string | null | undefined, artworkUrl: string | null | undefined): string | null {
+  if (thumbnail?.startsWith(GALLERY_PREFIX)) return moduleGalleryArt(thumbnail.slice(GALLERY_PREFIX.length));
+  if (thumbnail && UPLOADED_ART.test(thumbnail)) return urlSegura(artworkUrl);
+  return null;
+}
+
 export function getModuleArtwork(
   modulo: Pick<Modulo, 'title' | 'thumbnail' | 'artworkUrl'>,
 ): string {
+  // A arte escolhida no admin vence; HomeHero/HomeJourney passam só artworkUrl e caem no título.
+  const chosen = chosenModuleArtwork(modulo.thumbnail, modulo.artworkUrl);
+  if (chosen) return chosen;
   const titleArtwork = moduleArtworkByTitle[normalize(modulo.title)];
   if (titleArtwork) return titleArtwork;
 

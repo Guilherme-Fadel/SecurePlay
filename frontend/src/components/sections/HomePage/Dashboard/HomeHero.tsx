@@ -126,7 +126,7 @@ function HeroCurrent({ journey, current, summary, onContinue, onReview, onPlay }
           {current.xpBonus > 0 && <span className="hv-bonus">Bônus do módulo <strong>+{formatNumber(current.xpBonus)} XP</strong></span>}
         </div>
       </div>
-      <HeroArt art={getModuleArtwork({ title: current.title, artworkUrl: current.artworkUrl, thumbnail: null })} />
+      <HeroArt art={getModuleArtwork({ title: current.title, artworkUrl: current.artworkUrl, thumbnail: current.thumbnail ?? null })} />
     </article>
   );
 }

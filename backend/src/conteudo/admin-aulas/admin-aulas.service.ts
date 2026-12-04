@@ -10,6 +10,7 @@ import { DataSource } from 'typeorm';
 import { Aula, AulaType, FormatoConteudo } from '../aula/aula.entity';
 import { sortAulasByModuleSequence } from '../aula/aula-order';
 import { Modulo } from '../modulo/modulo.entity';
+import { chaveDeArteEnviada } from '../modulo/modulo-arte';
 import { UsuarioAula } from '../usuario-aula/usuario-aula.entity';
 import { AulaVersao, StatusVersao } from '../aula-versao/aula-versao.entity';
 import { pendenciasPublicacao } from '../aula-documento/aula-documento.publicacao';
@@ -27,6 +28,7 @@ import {
   aulaTravada,
   limparMetadados,
   rascunhoDa,
+  recalcularXpModulo,
   renumerarAulas,
 } from './admin-aulas.suporte';
 
@@ -60,29 +62,37 @@ export class AdminAulasService {
     const comRascunho = new Map(
       rascunhos.map((r) => [r.aula_id, r.updated_at]),
     );
-    return modulos.map((modulo) => ({
-      id: modulo.id,
-      title: modulo.title,
-      learning_path: modulo.learning_path,
-      difficulty: modulo.difficulty,
-      order: modulo.order,
-      active: modulo.active,
-      aulas: sortAulasByModuleSequence(
-        aulas.filter((aula) => aula.modulo_id === modulo.id),
-      ).map((aula) => ({
-        id: aula.id,
-        title: aula.title,
-        type: aula.type,
-        order: aula.order,
-        section_name: aula.section_name,
-        xp: aula.xp,
-        duration: aula.duration,
-        active: aula.active,
-        formato_conteudo: aula.formato_conteudo,
-        publicada: aula.versao_publicada_id !== null,
-        rascunho_atualizado_em: comRascunho.get(aula.id) ?? null,
+    return Promise.all(
+      modulos.map(async (modulo) => ({
+        id: modulo.id,
+        title: modulo.title,
+        arte: modulo.thumbnail ?? null,
+        arte_url: chaveDeArteEnviada(modulo.thumbnail)
+          ? await this.s3
+              .generatePresignedGetUrl(modulo.thumbnail)
+              .catch(() => null)
+          : null,
+        learning_path: modulo.learning_path,
+        difficulty: modulo.difficulty,
+        order: modulo.order,
+        active: modulo.active,
+        aulas: sortAulasByModuleSequence(
+          aulas.filter((aula) => aula.modulo_id === modulo.id),
+        ).map((aula) => ({
+          id: aula.id,
+          title: aula.title,
+          type: aula.type,
+          order: aula.order,
+          section_name: aula.section_name,
+          xp: aula.xp,
+          duration: aula.duration,
+          active: aula.active,
+          formato_conteudo: aula.formato_conteudo,
+          publicada: aula.versao_publicada_id !== null,
+          rascunho_atualizado_em: comRascunho.get(aula.id) ?? null,
+        })),
       })),
-    }));
+    );
   }
 
   async criarAula(atorId: number, dto: CriarAulaDto) {
@@ -124,6 +134,7 @@ export class AdminAulasService {
         revisao: 1,
         criado_por_id: atorId,
       });
+      await recalcularXpModulo(manager, modulo.id);
       await this.auditoria.registrar(manager, atorId, 'aula.criada', aula.id, {
         modulo_id: modulo.id,
         titulo: aula.title,
@@ -190,8 +201,11 @@ export class AdminAulasService {
   ) {
     const dados = limparMetadados(dto);
     await this.dataSource.transaction(async (manager) => {
-      await aulaTravada(manager, aulaId);
+      const aula = await aulaTravada(manager, aulaId);
       await manager.getRepository(Aula).update({ id: aulaId }, dados);
+      if (dados.xp !== undefined) {
+        await recalcularXpModulo(manager, aula.modulo_id);
+      }
       await this.auditoria.registrar(
         manager,
         atorId,
@@ -219,6 +233,7 @@ export class AdminAulasService {
       }
       await manager.getRepository(AulaVersao).delete({ aula_id: aulaId });
       await manager.getRepository(Aula).delete({ id: aulaId });
+      await recalcularXpModulo(manager, aula.modulo_id);
       await this.auditoria.registrar(manager, atorId, 'aula.excluida', aulaId, {
         titulo: aula.title,
       });

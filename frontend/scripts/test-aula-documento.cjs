@@ -127,3 +127,14 @@ test("editor: rotas do construtor", () => {
   assert.equal(rotaDoEditor("/admin/aulas/3/../x"), null);
   assert.equal(aulaPath(4, "publicar"), "/admin/aulas/4/publicar");
 });
+
+test("rotas dos módulos", () => {
+  const { rotaDosModulos, moduloPath } = load("src/components/admin/aulas/aulasRotas.ts", {});
+  assert.deepEqual(plain(rotaDosModulos("/admin/modulos")), { tipo: "lista" });
+  assert.deepEqual(plain(rotaDosModulos("/admin/modulos/novo")), { tipo: "novo" });
+  assert.deepEqual(plain(rotaDosModulos("/admin/modulos/7")), { tipo: "modulo", moduloId: 7, aba: "aulas" });
+  assert.deepEqual(plain(rotaDosModulos("/admin/modulos/7/dados")), { tipo: "modulo", moduloId: 7, aba: "dados" });
+  assert.equal(rotaDosModulos("/admin/modulos/0"), null);
+  assert.equal(rotaDosModulos("/admin/modulos/7/x"), null);
+  assert.equal(moduloPath(3, "dados"), "/admin/modulos/3/dados");
+});

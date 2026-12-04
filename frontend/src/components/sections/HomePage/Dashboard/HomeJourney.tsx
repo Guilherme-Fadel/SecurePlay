@@ -15,7 +15,7 @@ interface HomeJourneyProps {
   onOpenNode: (node: HomeJourneyNode) => void;
 }
 
-const artOf = (node: HomeJourneyNode) => getModuleArtwork({ title: node.title, artworkUrl: node.artworkUrl, thumbnail: null });
+const artOf = (node: HomeJourneyNode) => getModuleArtwork({ title: node.title, artworkUrl: node.artworkUrl, thumbnail: node.thumbnail ?? null });
 
 function ariaOf(node: HomeJourneyNode): string {
   const lessons = `${node.completedAulas} de ${node.totalAulas} aulas`;

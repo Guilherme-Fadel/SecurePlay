@@ -12,6 +12,8 @@ import { AulaVersao } from '../aula-versao/aula-versao.entity';
 import type { AulaDocumento } from '../aula-documento/aula-documento.contrato';
 import { AdminAulasService } from './admin-aulas.service';
 import { AdminAulasPublicacaoService } from './admin-aulas-publicacao.service';
+import { AdminModulosService } from './admin-modulos.service';
+import { TurmaModulo } from '../../turma/entities/turma-modulo.entity';
 import { AuditoriaAulas } from './admin-aulas.suporte';
 
 /**
@@ -26,6 +28,8 @@ export interface Construtor {
   source: DataSource;
   catalogo: AdminAulasService;
   publicacao: AdminAulasPublicacaoService;
+  modulos: AdminModulosService;
+  noS3: (chave: string) => void;
   admin: Usuario;
   modulo: Modulo;
   criar: (posicao?: number) => ReturnType<AdminAulasService['criarAula']>;
@@ -73,6 +77,7 @@ export function construtorFixture(): Construtor {
         AulaQuiz,
         UsuarioAula,
         AulaVersao,
+        TurmaModulo,
       ],
       timezone: '-03:00',
       synchronize: false,
@@ -81,6 +86,7 @@ export function construtorFixture(): Construtor {
     const auditoria = new AuditoriaAulas(new AdminAuditService(source));
     ctx.source = source;
     ctx.catalogo = new AdminAulasService(source, s3 as never, auditoria);
+    ctx.modulos = new AdminModulosService(source, s3 as never, auditoria);
     ctx.publicacao = new AdminAulasPublicacaoService(
       source,
       s3 as never,
@@ -114,6 +120,8 @@ export function construtorFixture(): Construtor {
       pages: ['Entenda o tema\n\nTexto.'],
     });
   });
+
+  ctx.noS3 = (chave: string) => arquivosNoS3.add(chave);
 
   ctx.criar = (posicao?: number) =>
     ctx.catalogo.criarAula(ctx.admin.id, {

@@ -31,7 +31,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
     { label: 'ENSINO', items: [
       { label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas },
       ...(platform ? [
-        { label: 'Aulas', to: '/admin/aulas', icon: Library, active: page === 'lessons' || page === 'lesson-editor' },
+        { label: 'Módulos', to: '/admin/modulos', icon: Library, active: ['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(page) },
         { label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' },
       ] : []),
     ] },

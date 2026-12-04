@@ -191,6 +191,8 @@ export interface JourneyNodeData {
   hasStarted: boolean;
   lastAccessedAt: string | null;
   artworkUrl: string | null;
+  /** Arte escolhida no admin (`galeria:` ou chave enviada); ausente em API antiga. */
+  thumbnail?: string | null;
   nextAulaId: number | null;
   xpTotal: number;
   xpBonus: number;

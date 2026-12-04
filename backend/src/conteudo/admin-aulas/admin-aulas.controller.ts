@@ -15,8 +15,11 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../auth/roles.decorator';
 import { Role } from '../../auth/roles.enum';
 import {
+  ArteModuloDto,
   AulaMetadadosDto,
   CriarAulaDto,
+  CriarModuloDto,
+  ModuloMetadadosDto,
   MidiaDto,
   OrdemAulasDto,
   PublicarDto,
@@ -24,6 +27,7 @@ import {
 } from './admin-aulas.dto';
 import { AdminAulasService } from './admin-aulas.service';
 import { AdminAulasPublicacaoService } from './admin-aulas-publicacao.service';
+import { AdminModulosService } from './admin-modulos.service';
 
 type AdminRequest = { user: { userId: number } };
 
@@ -34,11 +38,49 @@ export class AdminAulasController {
   constructor(
     private readonly catalogo: AdminAulasService,
     private readonly publicacao: AdminAulasPublicacaoService,
+    private readonly modulos: AdminModulosService,
   ) {}
 
   @Get('modulos')
   listarModulos() {
     return this.catalogo.listarModulos();
+  }
+
+  @Post('modulos')
+  criarModulo(@Request() req: AdminRequest, @Body() dto: CriarModuloDto) {
+    return this.modulos.criar(req.user.userId, dto);
+  }
+
+  @Get('modulos/:id')
+  detalheModulo(@Param('id', ParseIntPipe) id: number) {
+    return this.modulos.detalhe(id);
+  }
+
+  @Patch('modulos/:id')
+  atualizarModulo(
+    @Request() req: AdminRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ModuloMetadadosDto,
+  ) {
+    return this.modulos.atualizar(req.user.userId, id, dto);
+  }
+
+  @Delete('modulos/:id')
+  @HttpCode(204)
+  excluirModulo(
+    @Request() req: AdminRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.modulos.excluir(req.user.userId, id);
+  }
+
+  @Post('modulos/:id/arte')
+  @Throttle({ short: { limit: 20, ttl: 60000 } })
+  arteModulo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ArteModuloDto,
+  ) {
+    return this.modulos.presignArte(id, dto);
   }
 
   @Patch('modulos/:id/ordem')

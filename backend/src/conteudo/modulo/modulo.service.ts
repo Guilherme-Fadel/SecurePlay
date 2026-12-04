@@ -25,6 +25,8 @@ import {
   resolverThumbnail,
   resumoDaJornada,
 } from './modulo-jornada';
+import { chaveDeArteEnviada } from './modulo-arte';
+import { S3Service } from '../s3/s3.service';
 
 const MODULO_BLOQUEADO =
   'Módulo bloqueado. Conclua o módulo anterior para liberá-lo.';
@@ -44,6 +46,7 @@ export class ModuloService {
     private jornadaTurma: JornadaTurmaService,
 
     @Optional() private readonly events?: EventEmitter2,
+    @Optional() private readonly s3?: S3Service,
   ) {}
 
   private async carregar(
@@ -95,7 +98,19 @@ export class ModuloService {
   }
 
   async findAll(usuario_id: number, manager?: EntityManager) {
-    return listarModulos(await this.carregar(usuario_id, manager)).modulos;
+    const { modulos } = listarModulos(await this.carregar(usuario_id, manager));
+    return Promise.all(modulos.map((modulo) => this.comArte(modulo)));
+  }
+
+  /** Arte enviada pelo admin (chave S3) vira URL assinada; galeria e legado seguem como estão. */
+  private async comArte<
+    T extends { thumbnail: string | null; artworkUrl: string | null },
+  >(modulo: T): Promise<T> {
+    if (!this.s3 || !chaveDeArteEnviada(modulo.thumbnail)) return modulo;
+    const url = await this.s3
+      .generatePresignedGetUrl(modulo.thumbnail)
+      .catch(() => null);
+    return { ...modulo, artworkUrl: url };
   }
 
   /**
@@ -199,7 +214,7 @@ export class ModuloService {
       };
     });
 
-    return this.detalhe(modulo, aulasWithStatus);
+    return this.comArte(this.detalhe(modulo, aulasWithStatus));
   }
 
   private async findOneDaTurma(
@@ -221,7 +236,7 @@ export class ModuloService {
         opens_at: estado?.opensAt?.toISOString() ?? null,
       };
     });
-    return this.detalhe(modulo, aulas);
+    return this.comArte(this.detalhe(modulo, aulas));
   }
 
   private aulaResumo(aula: Aula, progress: UsuarioAula | undefined) {

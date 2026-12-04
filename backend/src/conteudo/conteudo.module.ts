@@ -23,6 +23,7 @@ import { AdminAulasController } from './admin-aulas/admin-aulas.controller';
 import { AdminAulasService } from './admin-aulas/admin-aulas.service';
 import { AdminAulasPublicacaoService } from './admin-aulas/admin-aulas-publicacao.service';
 import { AuditoriaAulas } from './admin-aulas/admin-aulas.suporte';
+import { AdminModulosService } from './admin-aulas/admin-modulos.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
 
 @Module({
@@ -56,6 +57,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     AuditoriaAulas,
     AdminAulasService,
     AdminAulasPublicacaoService,
+    AdminModulosService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })
