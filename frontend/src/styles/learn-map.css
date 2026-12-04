@@ -240,7 +240,6 @@ button.lv-mod:hover { transform: translateX(4px); }
 :root:not([data-theme='light']) .lv-chip.is-video { background: var(--sp-cream); color: var(--sp-black); }
 .lv-xp { font-size: 13px; font-weight: 800; }
 
-:root:not([data-theme='light']) 
 /* ---------- Estados ---------- */
 .lv-state {
   display: flex;
