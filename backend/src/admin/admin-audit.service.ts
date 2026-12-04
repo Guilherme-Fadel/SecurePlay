@@ -76,7 +76,10 @@ export class AdminAuditService {
   }
 
   /** Todos os eventos do filtro (até o limite), para exportar em planilha. */
-  async listarParaExportar(empresaId: number, filtros: FiltrosAuditoria = {}) {
+  async listarParaExportar(
+    empresaId: number | null,
+    filtros: FiltrosAuditoria = {},
+  ) {
     const eventos = await this.consultaDeEventos(empresaId, filtros)
       .orderBy('evento.created_at', 'DESC')
       .addOrderBy('evento.id', 'DESC')
@@ -85,12 +88,17 @@ export class AdminAuditService {
     return eventos.map((evento) => this.paraResposta(evento));
   }
 
-  private consultaDeEventos(empresaId: number, filtros: FiltrosAuditoria) {
+  private consultaDeEventos(
+    empresaId: number | null,
+    filtros: FiltrosAuditoria,
+  ) {
     const consulta = this.dataSource
       .getRepository(AdminAuditEvent)
       .createQueryBuilder('evento')
       .leftJoinAndSelect('evento.ator', 'ator')
-      .where('evento.empresa_id = :empresaId', { empresaId });
+      .where(empresaId === null ? '1 = 1' : 'evento.empresa_id = :empresaId', {
+        empresaId,
+      });
     const acao = filtros.acao?.trim().slice(0, 80);
     if (acao) consulta.andWhere('evento.acao = :acao', { acao });
     const pessoa = filtros.pessoa?.trim().slice(0, 100);
@@ -125,6 +133,7 @@ export class AdminAuditService {
   private paraResposta(evento: AdminAuditEvent) {
     return {
       id: evento.id,
+      empresa_id: evento.empresa_id,
       acao: evento.acao,
       alvo_tipo: evento.alvo_tipo,
       alvo_id: evento.alvo_id,

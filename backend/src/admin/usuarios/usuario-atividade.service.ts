@@ -43,14 +43,14 @@ export class UsuarioAtividadeService {
   }
 
   /** Mapa id → acessos e última atividade, só para ids da própria instituição. */
-  async acessosDosUsuarios(empresaId: number, ids: number[]) {
+  async acessosDosUsuarios(empresaId: number | null, ids: number[]) {
     const validos = [
       ...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0)),
     ].slice(0, 100);
     if (!validos.length) return {};
     const usuarios = await this.dataSource.query<Linha[]>(
-      'SELECT id, last_login_at, last_seen_at FROM usuario WHERE empresa_id = ? AND id IN (?)',
-      [empresaId, validos],
+      'SELECT id, last_login_at, last_seen_at FROM usuario WHERE (? IS NULL OR empresa_id = ?) AND id IN (?)',
+      [empresaId, empresaId, validos],
     );
     const daEmpresa = usuarios.map((row) => num(row.id));
     if (!daEmpresa.length) return {};

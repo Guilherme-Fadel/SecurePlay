@@ -18,9 +18,10 @@ export interface AtividadeUsuario extends AcessoUsuario {
 const base = (empresaId?: number) => (empresaId ? `/platform/admin/empresas/${empresaId}` : '/admin/empresa');
 
 /** Último login, último uso e última atividade dos usuários listados (só da instituição). */
-export async function obterAcessosUsuarios(ids: number[], empresaId?: number): Promise<Record<string, AcessoUsuario>> {
+export async function obterAcessosUsuarios(ids: number[], empresaId?: number, plataforma = false): Promise<Record<string, AcessoUsuario>> {
   if (!ids.length) return {};
-  const response = await api.get<Record<string, AcessoUsuario>>(`${base(empresaId)}/acessos-usuarios?ids=${ids.join(',')}`);
+  const caminho = plataforma && !empresaId ? '/platform/admin' : base(empresaId);
+  const response = await api.get<Record<string, AcessoUsuario>>(`${caminho}/acessos-usuarios?ids=${ids.join(',')}`);
   return response.data;
 }
 

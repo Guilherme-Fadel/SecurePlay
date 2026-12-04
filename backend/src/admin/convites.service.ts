@@ -996,6 +996,33 @@ export class ConvitesService {
     );
   }
 
+  /** Plataforma: inativa ou reativa usuários de qualquer escola, cada um com as regras da ação individual. */
+  async alterarAtivoGlobalEmLote(
+    atorId: number,
+    ids: number[],
+    ativar: boolean,
+    motivo: string,
+  ) {
+    const resultado = {
+      alterados: [] as number[],
+      falhas: [] as { id: number; motivo: string }[],
+    };
+    for (const id of [...new Set(ids)]) {
+      try {
+        await (ativar
+          ? this.reativarUsuarioGlobal(atorId, id, motivo)
+          : this.inativarUsuarioGlobal(atorId, id, motivo));
+        resultado.alterados.push(id);
+      } catch (erro) {
+        resultado.falhas.push({
+          id,
+          motivo: erro instanceof Error ? erro.message : 'Falha inesperada',
+        });
+      }
+    }
+    return resultado;
+  }
+
   private async getEmpresaDoAdministrador(userId: number) {
     const usuario = await this.usuarioRepository.findOne({
       where: { id: userId },

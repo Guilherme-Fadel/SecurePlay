@@ -62,3 +62,15 @@ export class PlatformUsuarioAtividadeController {
     return this.service.resumoDoUsuario(empresaId, id);
   }
 }
+
+/** Último acesso dos usuários listados na visão de todas as instituições (só plataforma). */
+@Controller('platform/admin')
+@Roles(Role.PLATFORM_ADMIN)
+export class PlatformAcessosGlobaisController {
+  constructor(private readonly service: UsuarioAtividadeService) {}
+
+  @Get('acessos-usuarios')
+  acessos(@Query('ids') ids?: string) {
+    return this.service.acessosDosUsuarios(null, idsDaQuery(ids));
+  }
+}

@@ -54,6 +54,27 @@ describe('RelatoriosService', () => {
     expect(chamada[0].detalhes.dados_pessoais).toBe(true);
   });
 
+  it('em todas as empresas inclui a coluna Empresa e audita cada empresa separadamente', async () => {
+    const { service, registrar } = servico([
+      { ...usuario, empresa_id: 5, empresa: 'Escola A' },
+      { ...usuario, id: 2, empresa_id: 5, empresa: 'Escola A' },
+      { ...usuario, id: 3, empresa_id: 7, empresa: 'Escola B' },
+    ]);
+    const arquivo = await service.usuarios(null, 9, false);
+    expect(arquivo.conteudo).toContain('Empresa');
+    expect(arquivo.conteudo).toContain('Escola B');
+    expect(registrar).toHaveBeenCalledTimes(2);
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        empresaId: 5,
+        detalhes: { tipo: 'usuarios', linhas: 2, dados_pessoais: false },
+      }),
+    );
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({ empresaId: 7 }),
+    );
+  });
+
   it('neutraliza fórmula em apelido digitado pelo aluno', async () => {
     const { service } = servico([
       { ...usuario, nickname: '=HYPERLINK("http://x")' },

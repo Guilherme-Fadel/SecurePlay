@@ -9,6 +9,7 @@ import { listarAuditoriaEmpresa, listarEventosAuditoriaEmpresa, type AuditoriaPa
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { ExportarCsv } from './ExportarCsv';
+import { ExportarPlataforma } from './ExportarPlataforma';
 import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 
 interface AuditTabProps { empresaId?: number; empresaNome?: string; view?: 'both' | 'settings' | 'events'; }
@@ -74,6 +75,7 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
 }
 
 function AuditGridView({ view, empresaNome, audit, events, loading, error, page, onPageChange, onRetry, actionLabel, empresaId, filtros, onFiltros }: { empresaId?: number; filtros: FiltrosEventos; onFiltros: (filtros: FiltrosEventos) => void; view: 'settings' | 'events'; empresaNome?: string; audit: AuditoriaPaginada; events: EventosAuditoriaPaginados; loading: boolean; error: boolean; page: number; onPageChange: (page: number) => void; onRetry: () => void; actionLabel: Record<string, string> }) {
+  const { user } = useCurrentUser();
   const settingsColumns: AdminDataGridColumn<AuditoriaPaginada['items'][number]>[] = [
     { key: 'date', label: 'Data', render: (item) => formatDate(item.created_at) },
     { key: 'actor', label: 'Responsável', render: (item) => <><strong>{item.alterado_por?.name ?? `Usuário #${item.alterado_por?.id ?? 'indisponível'}`}</strong><small>{item.alterado_por?.email ?? 'Registro histórico sem autor disponível'}</small></> },
@@ -94,6 +96,7 @@ function AuditGridView({ view, empresaNome, audit, events, loading, error, page,
     <AppInput aria-label="Filtrar por responsável" placeholder="Nome ou e-mail de quem fez" maxLength={100} value={filtros.pessoa ?? ''} onChange={(event) => onFiltros({ ...filtros, pessoa: event.target.value })} />
     <label>De <input className="app-text-input" type="date" value={filtros.de ?? ''} onChange={(event) => onFiltros({ ...filtros, de: event.target.value })} /></label>
     <label>Até <input className="app-text-input" type="date" value={filtros.ate ?? ''} onChange={(event) => onFiltros({ ...filtros, ate: event.target.value })} /></label>
+    {!empresaId && user?.role === 'platform_admin' && <ExportarPlataforma tipo="auditoria" params={filtros as Record<string, string | undefined>} rotulo="Exportar eventos" />}
     {empresaId && <ExportarCsv caminho={`/platform/admin/empresas/${empresaId}/auditoria/eventos/exportar`} params={filtros as Record<string, string | undefined>} comDadosPessoais={false} rotulo="Exportar eventos" />}
   </div>;
   return <div className="admin-users-content">{heading}{filtroBarra}<AdminDataGrid columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;

@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Param,
   ParseIntPipe,
+  type PipeTransform,
   Query,
   Request,
   Res,
@@ -18,6 +20,18 @@ import type { FiltrosAuditoria } from '../admin-audit.service';
 import { LgpdService } from '../lgpd/lgpd.service';
 
 type Req = { user: { userId: number } };
+/** `todas` vira null (todas as empresas); qualquer outro valor precisa ser um id inteiro positivo. */
+const ParseEmpresaOuTodas = new (class implements PipeTransform<
+  string,
+  number | null
+> {
+  transform(valor: string) {
+    if (valor === 'todas') return null;
+    if (!/^[1-9]\d*$/.test(valor))
+      throw new BadRequestException('Empresa inválida');
+    return Number(valor);
+  }
+})();
 const sim = (valor?: string) => valor === '1' || valor === 'true';
 
 function enviar(resposta: FastifyReply, arquivo: Arquivo) {
@@ -53,12 +67,13 @@ export class RelatoriosController {
     );
   }
 
+  /** Plataforma: uma empresa (`:empresaId`) ou todas (`todas`). */
   @Get('platform/admin/empresas/:empresaId/usuarios/exportar')
   @Roles(Role.PLATFORM_ADMIN)
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   async usuariosDaEmpresa(
     @Request() req: Req,
-    @Param('empresaId', ParseIntPipe) empresaId: number,
+    @Param('empresaId', ParseEmpresaOuTodas) empresaId: number | null,
     @Query('dadosPessoais') dados: string | undefined,
     @Res() resposta: FastifyReply,
   ) {
@@ -73,7 +88,7 @@ export class RelatoriosController {
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   async auditoria(
     @Request() req: Req,
-    @Param('empresaId', ParseIntPipe) empresaId: number,
+    @Param('empresaId', ParseEmpresaOuTodas) empresaId: number | null,
     @Query() filtros: FiltrosAuditoria,
     @Res() resposta: FastifyReply,
   ) {

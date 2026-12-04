@@ -22,7 +22,10 @@ import { UpdateTemaDto } from './dto/update-tema.dto';
 import { UpdateCompanyParametersDto } from './dto/update-company-parameters.dto';
 import { UpdateCompanySettingsDto } from './dto/update-company-settings.dto';
 import { AdminAuditService } from './admin-audit.service';
-import { ChangeUserStatusDto } from './dto/change-user-status.dto';
+import {
+  ChangeUserStatusDto,
+  ChangeUsersStatusBatchDto,
+} from './dto/change-user-status.dto';
 import { SaveSchoolPilotDto } from './dto/school-pilot.dto';
 import { SchoolPilotService } from './school-pilot.service';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
@@ -191,6 +194,20 @@ export class PlatformAdminController {
     return this.convitesService.inativarUsuarioGlobal(
       req.user.userId,
       usuarioId,
+      dto.motivo,
+    );
+  }
+
+  @Post('usuarios-lote/status')
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  async alterarStatusEmLote(
+    @Request() req: AdminRequest,
+    @Body() dto: ChangeUsersStatusBatchDto,
+  ) {
+    return this.convitesService.alterarAtivoGlobalEmLote(
+      req.user.userId,
+      dto.ids,
+      dto.ativar,
       dto.motivo,
     );
   }

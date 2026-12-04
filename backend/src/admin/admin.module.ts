@@ -11,6 +11,7 @@ import { UsuarioAtividadeService } from './usuarios/usuario-atividade.service';
 import {
   AdminUsuarioAtividadeController,
   PlatformUsuarioAtividadeController,
+  PlatformAcessosGlobaisController,
 } from './usuarios/usuario-atividade.controller';
 import { ConvitesController } from './convites.controller';
 import { ConvitesService } from './convites.service';
@@ -50,6 +51,7 @@ import {
     PlatformAdminPainelController,
     AdminUsuarioAtividadeController,
     PlatformUsuarioAtividadeController,
+    PlatformAcessosGlobaisController,
     AdminLgpdController,
     TurmaPainelController,
     RelatoriosController,

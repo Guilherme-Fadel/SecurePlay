@@ -203,8 +203,8 @@ export interface ResultadoLote {
 }
 
 /** Inativa ou reativa vários usuários da própria instituição de uma vez (até 100). */
-export async function alterarStatusEmLote(ids: number[], ativar: boolean, motivo: string): Promise<ResultadoLote> {
-  const response = await api.post('/admin/empresa/usuarios-lote/status', { ids, ativar, motivo });
+export async function alterarStatusEmLote(ids: number[], ativar: boolean, motivo: string, plataforma = false): Promise<ResultadoLote> {
+  const response = await api.post(plataforma ? '/platform/admin/usuarios-lote/status' : '/admin/empresa/usuarios-lote/status', { ids, ativar, motivo });
   invalidateAdminResources(undefined, 'users', 'nicknames', 'summary', 'audit-events');
   return response.data;
 }

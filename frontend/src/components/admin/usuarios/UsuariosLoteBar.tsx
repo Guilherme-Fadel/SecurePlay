@@ -5,12 +5,13 @@ import { alterarStatusEmLote } from '@/services/convites';
 
 interface Props {
   ids: number[];
+  plataforma?: boolean;
   onLimpar: () => void;
   onConcluido: (mensagem: string) => void;
 }
 
 /** Barra de ações em lote: inativar ou reativar os usuários marcados, com um motivo único auditado por pessoa. */
-export function UsuariosLoteBar({ ids, onLimpar, onConcluido }: Props) {
+export function UsuariosLoteBar({ ids, plataforma = false, onLimpar, onConcluido }: Props) {
   const [motivo, setMotivo] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function UsuariosLoteBar({ ids, onLimpar, onConcluido }: Props) {
     setSalvando(true);
     setErro(null);
     try {
-      const resultado = await alterarStatusEmLote(ids, ativar, motivo.trim());
+      const resultado = await alterarStatusEmLote(ids, ativar, motivo.trim(), plataforma);
       const falhas = resultado.falhas.length;
       onConcluido(
         `${resultado.alterados.length} usuário(s) ${ativar ? 'reativado(s)' : 'inativado(s)'}.${falhas ? ` ${falhas} não puderam ser alterados (ex.: a própria conta ou gestão da plataforma).` : ''}`,

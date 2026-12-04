@@ -443,3 +443,10 @@
 /* Filtros da auditoria: uma linha que quebra no celular. */
 .audit-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .audit-filtros label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--admin-console-muted, var(--dashboard-muted)); }
+
+/* Janela de exportação da plataforma. */
+.exportar-plataforma { display: grid; gap: 14px; font-size: 13px; }
+.exportar-plataforma p { margin: 0; }
+.exportar-plataforma label { display: flex; align-items: center; gap: 8px; }
+.exportar-plataforma small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; }
+.exportar-plataforma-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

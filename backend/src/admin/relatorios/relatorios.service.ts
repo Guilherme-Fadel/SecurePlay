@@ -36,27 +36,54 @@ export class RelatoriosService {
     });
   }
 
+  /** Registra a exportação na auditoria de cada empresa que teve linhas no arquivo. */
+  private async registrarPorEmpresa(
+    empresaId: number | null,
+    atorId: number,
+    tipo: string,
+    empresas: number[],
+    dadosPessoais: boolean,
+  ) {
+    if (empresaId !== null) {
+      await this.registrar(
+        empresaId,
+        atorId,
+        tipo,
+        empresas.length,
+        dadosPessoais,
+      );
+      return;
+    }
+    const contagem = new Map<number, number>();
+    for (const id of empresas) contagem.set(id, (contagem.get(id) ?? 0) + 1);
+    for (const [id, linhas] of contagem)
+      await this.registrar(id, atorId, tipo, linhas, dadosPessoais);
+  }
+
   private hoje() {
     return new Date().toISOString().slice(0, 10);
   }
 
   /** Usuários da empresa. Sem `dadosPessoais`: apelido, perfil, turma e uso, sem nome, e-mail ou usuário. */
   async usuarios(
-    empresaId: number,
+    empresaId: number | null,
     atorId: number,
     dadosPessoais: boolean,
   ): Promise<Arquivo> {
     const linhas = await this.dataSource.query<Linha[]>(
-      `SELECT u.id, u.name, u.nickname, u.username, u.email, u.role, u.active, u.last_login_at,
+      `SELECT u.id, u.empresa_id, em.nome AS empresa, u.name, u.nickname, u.username, u.email, u.role, u.active, u.last_login_at,
               u.last_seen_at, u.consentimento_status, t.nome AS turma
          FROM usuario u
+         LEFT JOIN empresa em ON em.id = u.empresa_id
          LEFT JOIN turma_aluno ta ON ta.usuario_id = u.id
          LEFT JOIN turma t ON t.id = ta.turma_id
-        WHERE u.empresa_id = ? AND u.anonimizado_em IS NULL
-        ORDER BY u.id LIMIT ?`,
-      [empresaId, LIMITE],
+        WHERE (? IS NULL OR u.empresa_id = ?) AND u.empresa_id IS NOT NULL
+          AND u.anonimizado_em IS NULL
+        ORDER BY u.empresa_id, u.id LIMIT ?`,
+      [empresaId, empresaId, LIMITE],
     );
     const cabecalho = [
+      ...(empresaId === null ? ['Empresa'] : []),
       'ID',
       'Apelido',
       ...(dadosPessoais ? ['Nome', 'Usuário', 'E-mail'] : []),
@@ -68,6 +95,7 @@ export class RelatoriosService {
       'Consentimento do responsável',
     ];
     const dados = linhas.map((u) => [
+      ...(empresaId === null ? [u.empresa] : []),
       u.id,
       u.nickname,
       ...(dadosPessoais ? [u.name, u.username, u.email] : []),
@@ -78,11 +106,11 @@ export class RelatoriosService {
       u.last_seen_at,
       u.consentimento_status,
     ]);
-    await this.registrar(
+    await this.registrarPorEmpresa(
       empresaId,
       atorId,
       'usuarios',
-      dados.length,
+      linhas.map((u) => Number(u.empresa_id)),
       dadosPessoais,
     );
     return {
@@ -92,7 +120,7 @@ export class RelatoriosService {
   }
 
   async auditoriaDaEmpresa(
-    empresaId: number,
+    empresaId: number | null,
     atorId: number,
     filtros: FiltrosAuditoria,
   ): Promise<Arquivo> {
@@ -106,7 +134,13 @@ export class RelatoriosService {
       e.alvo_id,
       e.detalhes,
     ]);
-    await this.registrar(empresaId, atorId, 'auditoria', dados.length, true);
+    await this.registrarPorEmpresa(
+      empresaId,
+      atorId,
+      'auditoria',
+      eventos.map((e) => e.empresa_id),
+      true,
+    );
     return {
       nome: `auditoria-${this.hoje()}.csv`,
       conteudo: toCsv(
