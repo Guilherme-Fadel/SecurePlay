@@ -13,6 +13,7 @@ export interface PainelAdministrativo {
   modulos: Array<{ id: number; titulo: string; trilha: string; aulas: number; iniciaram: number; concluiram: number }>;
   turmas: Array<{ id: number; nome: string; anoLetivo: number; alunos: number; ativos: number; aulas: number }> | null;
   alunosSemTurma: number | null;
+  turmasSemProfessor: number | null;
   atencao: Array<{ id: number; nome: string; turma: string | null; ultimaAtividade: string | null }> | null;
   destaques: Array<{ id: number; nome: string; xp: number }>;
   jogos: Array<{ slug: string; titulo: string; partidas: number; alunos: number }>;

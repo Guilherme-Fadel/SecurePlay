@@ -75,11 +75,12 @@ export function PainelPendencias({ resumo, painel, base, pessoas }: { resumo: Re
     ] : []),
     { chave: 'vencendo', valor: painel.convitesVencendo, titulo: 'Convites vencendo', texto: 'Expiram nos próximos 7 dias.', to: `${pessoas}/convites` },
     ...(painel.alunosSemTurma !== null ? [{ chave: 'sem-turma', valor: painel.alunosSemTurma, titulo: 'Alunos sem turma', texto: 'Ainda não aparecem no acompanhamento por turma.', to: `${base}/turmas` }] : []),
+    ...(painel.turmasSemProfessor != null ? [{ chave: 'sem-professor', valor: painel.turmasSemProfessor, titulo: 'Turmas sem professor', texto: 'Ninguém acompanha essas turmas ainda.', to: `${base}/turmas` }] : []),
     ...(resumo ? [{ chave: 'inativos', valor: resumo.usuariosInativos, titulo: 'Acessos desativados', texto: 'Contas com entrada bloqueada.', to: `${pessoas}/usuarios` }] : []),
   ];
-  const pedemAcao = itens.filter((i) => i.valor > 0 && ['apelidos', 'vencendo', 'sem-turma'].includes(i.chave)).length;
+  const pedemAcao = itens.filter((i) => i.valor > 0 && ['apelidos', 'vencendo', 'sem-turma', 'sem-professor'].includes(i.chave)).length;
   return <PainelSecao titulo="Pendências" info="pendencias" texto={pedemAcao ? `${pedemAcao} ${pedemAcao === 1 ? 'item pede' : 'itens pedem'} sua atenção.` : 'Nada urgente no momento.'}>
-    <ul className="painel-pendencias">{itens.map((i) => <li key={i.chave} className={i.valor > 0 && ['apelidos', 'vencendo', 'sem-turma'].includes(i.chave) ? 'is-acao' : undefined}>
+    <ul className="painel-pendencias">{itens.map((i) => <li key={i.chave} className={i.valor > 0 && ['apelidos', 'vencendo', 'sem-turma', 'sem-professor'].includes(i.chave) ? 'is-acao' : undefined}>
       <Link to={i.to}><strong>{numero(i.valor)}</strong><span>{i.titulo}<small>{i.texto}</small></span></Link>
     </li>)}</ul>
   </PainelSecao>;

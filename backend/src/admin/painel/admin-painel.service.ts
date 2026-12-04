@@ -20,6 +20,7 @@ import {
   alunosSemTurma,
   instituicoesMaisAtivas,
   turmasDaInstituicao,
+  turmasSemProfessor,
 } from './painel-gestao';
 
 export type PainelPeriodo = 7 | 30;
@@ -151,11 +152,12 @@ export class AdminPainelService {
         partidasPorJogo(e, inicio),
         convitesVencendo(e),
       ]);
-    const [turmas, semTurma, atencao, instituicoes] = await Promise.all([
+    const [turmas, semTurma, atencao, instituicoes, semProfessor] = await Promise.all([
       instituicao ? turmasDaInstituicao(e, inicio) : null,
       instituicao ? alunosSemTurma(e) : null,
       instituicao ? alunosParaAcompanhar(e) : null,
       instituicao ? null : instituicoesMaisAtivas(e),
+      instituicao ? turmasSemProfessor(e) : null,
     ]);
 
     return {
@@ -166,6 +168,7 @@ export class AdminPainelService {
       modulos,
       turmas,
       alunosSemTurma: semTurma,
+      turmasSemProfessor: semProfessor,
       atencao,
       destaques,
       jogos,
