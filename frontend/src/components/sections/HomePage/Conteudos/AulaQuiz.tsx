@@ -18,6 +18,30 @@ interface AulaQuizProps {
   onResult?: (result: QuizResult) => void;
 }
 
+/** Explicação de cada pergunta, quando a aula tem (aulas do construtor). */
+function QuizReview({ questions, result }: { questions: AulaDetalhes['quiz']; result: QuizResult }) {
+  const itens = result.corrections
+    .flatMap((correction) => {
+      const question = questions.find((q) => q.id === correction.questionId);
+      return question && correction.explicacao ? [{ correction, question }] : [];
+    });
+  if (!itens.length) return null;
+  return (
+    <section className="lesson-quiz-review" aria-label="Revisão das respostas">
+      <h3>Revise as respostas</h3>
+      <ol>
+        {itens.map(({ correction, question }) => (
+          <li key={correction.questionId} className={correction.correct ? 'is-correct' : 'is-wrong'}>
+            <strong>{question.text}</strong>
+            <span>{correction.correct ? 'Você acertou.' : `Resposta certa: ${question.options[correction.correctIndex] ?? ''}`}</span>
+            <p>{correction.explicacao}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const resultTitle = (score: number) => (score >= 80 ? 'Excelente domínio!' : score >= 50 ? 'Bom progresso!' : 'Continue praticando');
 
 /** Quiz embutido como etapa final. Acerto e XP vêm de `submitQuiz`; o cliente só exibe. */
@@ -71,6 +95,7 @@ export function AulaQuiz({ aula, onBack, onComplete, onReread, onResult }: AulaQ
             <AppButton variant="chunky" tone="ghost" onClick={onReread}>Rever a leitura</AppButton>
           </>}
         />
+        <QuizReview questions={questions} result={result} />
       </div>
     );
   }

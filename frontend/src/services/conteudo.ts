@@ -1,4 +1,5 @@
 import { api } from '@/services/api';
+import type { AulaDocumentoPublico } from '@/lib/aulaDocumento/contrato';
 import type { LockReason } from '@/components/sections/HomePage/Conteudos/lockCopy';
 
 export interface Modulo {
@@ -75,6 +76,9 @@ export interface AulaDetalhes {
   title: string;
   description: string | null;
   type: 'video' | 'quadrinho' | 'texto';
+  /** `blocos`: aula montada no construtor; o conteúdo vem só em `documento`. */
+  formato_conteudo?: 'legado' | 'blocos';
+  documento?: AulaDocumentoPublico | null;
   content_url: string | null;
   pages: string[] | null;
   duration: number;
@@ -110,6 +114,8 @@ export interface QuizCorrection {
   questionId: number;
   correct: boolean;
   correctIndex: number;
+  /** Explicação da resposta (aulas do construtor); só chega depois da correção. */
+  explicacao?: string | null;
 }
 
 export interface QuizResult {
