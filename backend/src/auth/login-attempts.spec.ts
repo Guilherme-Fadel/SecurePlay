@@ -38,7 +38,7 @@ async function setup(redis: unknown = new MemoryRedis()) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
+    { emit: jest.fn() } as never,
     new LoginAttemptsService(redis as never),
   );
   const login = (identifier: string, password: string) =>

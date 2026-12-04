@@ -29,7 +29,7 @@ describe('AuthService.signIn — confirmação e senha obrigatória', () => {
       {} as never,
       {} as never,
       registrationService as never,
-      {} as never,
+      { emit: jest.fn() } as never,
       {
         reserveAttempt: jest.fn().mockResolvedValue(undefined),
         reset: jest.fn().mockResolvedValue(undefined),

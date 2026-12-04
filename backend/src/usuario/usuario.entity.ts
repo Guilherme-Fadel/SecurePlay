@@ -139,6 +139,14 @@ export class Usuario {
   @Column({ type: 'datetime', nullable: true, select: false })
   mfa_reset_expires_at: Date | null;
 
+  /** Última sessão emitida (login ou confirmação do MFA). */
+  @Column({ type: 'datetime', precision: 6, nullable: true, default: null })
+  last_login_at: Date | null;
+
+  /** Última requisição autenticada; gravada no máximo a cada 5 minutos. */
+  @Column({ type: 'datetime', precision: 6, nullable: true, default: null })
+  last_seen_at: Date | null;
+
   @Column({ nullable: true })
   empresa_id: number;
 

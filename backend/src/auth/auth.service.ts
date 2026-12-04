@@ -1,3 +1,4 @@
+import { SESSAO_EMITIDA_EVENT } from '../usuario/acesso-usuario.service';
 import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -179,7 +180,9 @@ export class AuthService {
   createSessionToken(
     user: Pick<Usuario, 'id' | 'email' | 'role' | 'session_version'>,
   ): string {
-    return this.jwtService.sign(sessionPayload(user));
+    const token = this.jwtService.sign(sessionPayload(user));
+    this.events.emit(SESSAO_EMITIDA_EVENT, { userId: user.id });
+    return token;
   }
 
   async signOut(token: string | undefined) {

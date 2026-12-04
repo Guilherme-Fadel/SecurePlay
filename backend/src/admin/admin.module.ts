@@ -7,6 +7,11 @@ import {
   AdminPainelController,
   PlatformAdminPainelController,
 } from './painel/admin-painel.controller';
+import { UsuarioAtividadeService } from './usuarios/usuario-atividade.service';
+import {
+  AdminUsuarioAtividadeController,
+  PlatformUsuarioAtividadeController,
+} from './usuarios/usuario-atividade.controller';
 import { ConvitesController } from './convites.controller';
 import { ConvitesService } from './convites.service';
 import { conviteProviders } from './convite.providers';
@@ -31,6 +36,8 @@ import {
     AdminController,
     AdminPainelController,
     PlatformAdminPainelController,
+    AdminUsuarioAtividadeController,
+    PlatformUsuarioAtividadeController,
     ConvitesController,
     PlatformAdminController,
     PlatformRecordsController,
@@ -43,6 +50,7 @@ import {
     ...conviteProviders,
     AdminService,
     AdminPainelService,
+    UsuarioAtividadeService,
     ConvitesService,
     AdminAuditService,
     SchoolPilotService,
