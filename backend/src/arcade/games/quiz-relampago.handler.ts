@@ -10,6 +10,8 @@ export const QUIZ_POOL_LOCKED_MESSAGE =
 const COMBO_BONUS_PER_STREAK = 2;
 interface QuizAnswerKey {
   correct: Record<number, number>;
+  /** Explicação pedagógica de cada pergunta, mostrada na revisão depois da rodada. */
+  explanation?: Record<number, string>;
   order: number[];
 }
 
@@ -115,9 +117,11 @@ export class QuizRelampagoHandler implements GameHandler {
     if (questions.length < this.roundSize)
       throw new ConflictException(QUIZ_POOL_LOCKED_MESSAGE);
     const correct: Record<number, number> = {};
+    const explanation: Record<number, string> = {};
     const order: number[] = [];
     for (const q of questions) {
       correct[q.id] = q.correct_index;
+      if (q.explanation) explanation[q.id] = q.explanation;
       order.push(q.id);
     }
     const payload = {
@@ -126,7 +130,7 @@ export class QuizRelampagoHandler implements GameHandler {
         ...presentQuestion(q),
       })),
     };
-    const answerKey: QuizAnswerKey = { correct, order };
+    const answerKey: QuizAnswerKey = { correct, explanation, order };
     return { payload, answerKey };
   }
   correct(answerKey: unknown, dto: SubmitRunDto): GameCorrection {
@@ -148,7 +152,12 @@ export class QuizRelampagoHandler implements GameHandler {
       } else {
         combo = 0;
       }
-      return { questionId: qid, correct: isCorrect, correctIndex };
+      return {
+        questionId: qid,
+        correct: isCorrect,
+        correctIndex,
+        explanation: key.explanation?.[qid] ?? null,
+      };
     });
     const base = total > 0 ? Math.round((correctCount / total) * 100) : 0;
     const score = Math.min(100, base + comboBonus);

@@ -87,6 +87,18 @@ describe('QuizRelampagoHandler', () => {
       correctIndex: 1,
     });
   });
+  it('devolve a explicação de cada pergunta só na correção, não no payload', async () => {
+    const q = makeQuestion(1, 1);
+    q.explanation = 'Senhas longas são mais fortes.';
+    handler.fixture = [q, makeQuestion(2, 0)];
+    const run = await handler.buildRun(7);
+    expect(JSON.stringify(run.payload)).not.toContain('Senhas longas');
+    const { feedback } = handler.correct(run.answerKey, { quizAnswers: [] });
+    const items = (feedback as { items: Array<{ explanation: string | null }> })
+      .items;
+    expect(items[0].explanation).toBe('Senhas longas são mais fortes.');
+    expect(items[1].explanation).toBeNull();
+  });
   it('todas corretas resultam em score 100 (com combo limitado a 100)', async () => {
     handler.fixture = [makeQuestion(1, 1), makeQuestion(2, 2)];
     const run = await handler.buildRun(7);

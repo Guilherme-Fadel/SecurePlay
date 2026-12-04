@@ -20,6 +20,7 @@ interface QuizFeedbackItem {
     questionId: number;
     correct: boolean;
     correctIndex: number;
+    explanation?: string | null;
 }
 interface Bulb {
     x: string;
@@ -308,6 +309,8 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
                 ];
                 if (!item.correct)
                     lines.push(`Resposta certa: ${question.options[item.correctIndex]}.`);
+                if (item.explanation)
+                    lines.push(item.explanation);
                 return (<WorldReviewItem key={item.questionId} ok={item.correct} title={`Pergunta ${itemIndex + 1}: ${item.correct ? 'acertou!' : 'vamos aprender com essa.'}`} lines={lines}/>);
             })}
           </WorldReviewList>
