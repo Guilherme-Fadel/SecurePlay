@@ -80,6 +80,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
             setItems((res.payload.items as DataItemView[]) ?? []);
             setChoices({});
             setAt(0);
+            setEditing(false);
             setFlyingTo(-1);
             setPhase('playing');
         })
@@ -102,12 +103,14 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         setItems([]);
         setChoices({});
         setAt(0);
+        setEditing(false);
         setFlyingTo(-1);
         setResult(null);
         setErrorMsg('');
         setSubmissionFailed(false);
         setPhase('opening');
     };
+    const [editing, setEditing] = useState(false);
     const current = items[at];
     const classify = (levelIndex: number) => {
         if (phase !== 'playing' || isSubmittingRef.current || flyingTo >= 0 || !current)
@@ -125,6 +128,8 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
             }
             setChoices(nextChoices);
             setAt(next);
+            if (items.every((it) => nextChoices[it.id]))
+                setEditing(false);
             setFlyingTo(-1);
         };
         if (reduceMotion) {
@@ -138,6 +143,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         if (phase !== 'playing' || isSubmittingRef.current || flyingTo >= 0)
             return;
         setAt(index);
+        setEditing(true);
     };
     const finish = useCallback(async () => {
         if (!runId || isSubmittingRef.current)
@@ -214,7 +220,8 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         <WorldState tone="empty" title="Nenhuma informação por aqui" description="Volte mais tarde para outra missão." onExit={onExit}/>
       </GameWorld>);
     }
-    const currentLevel = choices[current.id];
+    const showScroll = !allClassified || editing;
+    const currentLevel = showScroll ? choices[current.id] : undefined;
     return (<GameWorld {...world} deco={<Deco />} chip={<>
           <span>{classifiedCount} de {items.length} protegidas</span>
           <WorldFlags total={items.length} done={classifiedCount}/>
@@ -242,12 +249,17 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
       </div>
 
       <div className="be-table">
-        <WorldGuide text="Quem pode ver isso? Toque no escudo certo."/>
-        <div className={`be-scroll gw-swap s${at % 2}${flyingTo >= 0 ? ` fly f${flyingTo}` : ''}`}>
+        <WorldGuide text={showScroll ? 'Quem pode ver isso? Toque no escudo certo.' : 'Tudo guardado! Quer trocar algum? Toque no bilhete.'}/>
+        {!showScroll && (<div className="be-scroll be-done gw-swap s0">
+          <p className="gw-k">Tudo guardado</p>
+          <h2>Todos os segredos estão nos escudos!</h2>
+          <p>Para trocar, toque no bilhete embaixo do escudo.</p>
+        </div>)}
+        {showScroll && <div className={`be-scroll gw-swap s${at % 2}${flyingTo >= 0 ? ` fly f${flyingTo}` : ''}`}>
           <p className="gw-k">Pergaminho {at + 1} de {items.length}</p>
           <h2>{current.label}</h2>
           <p>Toque num escudo para guardar.</p>
-        </div>
+        </div>}
         <div className="be-side">
           <WorldChip role="status" aria-live="polite">{allClassified ? 'Tudo pronto para conferir!' : (left === 1 ? 'Falta 1 escolha' : `Faltam ${left} escolhas`)}</WorldChip>
           <WorldButton variant="play" onClick={() => void finish()} disabled={!allClassified}>Entregar ao guardião</WorldButton>
