@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { Lock } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { ModuloCard } from './ModuloCard';
@@ -45,9 +46,10 @@ function LevelBody({ territory, waiting, onOpenModulo }: LearnTerritoryPanelProp
   if (count === 0) return <p className="lv-level-wait">Ainda não há módulos neste nível.</p>;
   if (waiting) {
     return (
-      <p className="lv-level-wait">
-        {count} {count === 1 ? 'módulo espera' : 'módulos esperam'} por você. Termine o nível anterior para abrir.
-      </p>
+      <div className="lv-level-wait is-locked">
+        <span className="lv-level-lock" aria-hidden="true"><Lock size={34} strokeWidth={2.4} /></span>
+        <p>{count} {count === 1 ? 'módulo espera' : 'módulos esperam'} por você. Termine o nível anterior para abrir.</p>
+      </div>
     );
   }
   return (
