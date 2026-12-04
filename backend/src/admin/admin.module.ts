@@ -25,6 +25,8 @@ import { RedisModule } from '../redis/redis.module';
 import { TurmaPainelService } from './professor/turma-painel.service';
 import { TurmaPainelController } from './professor/turma-painel.controller';
 import { TurmaModule } from '../turma/turma.module';
+import { RelatoriosService } from './relatorios/relatorios.service';
+import { RelatoriosController } from './relatorios/relatorios.controller';
 import { LgpdService } from './lgpd/lgpd.service';
 import {
   AdminLgpdController,
@@ -50,6 +52,7 @@ import {
     PlatformUsuarioAtividadeController,
     AdminLgpdController,
     TurmaPainelController,
+    RelatoriosController,
     PlatformLgpdController,
     ConvitesController,
     PlatformAdminController,
@@ -66,6 +69,7 @@ import {
     UsuarioAtividadeService,
     LgpdService,
     TurmaPainelService,
+    RelatoriosService,
     RetencaoService,
     ConvitesService,
     AdminAuditService,

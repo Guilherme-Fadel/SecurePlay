@@ -1,0 +1,64 @@
+import type { DataSource } from 'typeorm';
+import { RelatoriosService } from './relatorios.service';
+
+function servico(linhas: unknown[]) {
+  const registrar = jest.fn().mockResolvedValue(undefined);
+  const dataSource = {
+    query: jest.fn().mockResolvedValue(linhas),
+  } as unknown as DataSource;
+  return {
+    registrar,
+    service: new RelatoriosService(dataSource, { registrar } as never),
+  };
+}
+
+describe('RelatoriosService', () => {
+  const usuario = {
+    id: 1,
+    name: 'Ana Souza',
+    nickname: 'Aninha',
+    username: 'ana',
+    email: 'ana@escola.br',
+    role: 'user',
+    active: 1,
+    turma: '3º A',
+    consentimento_status: 'pendente',
+    last_login_at: null,
+    last_seen_at: null,
+  };
+
+  it('por padrão não leva nome, usuário nem e-mail', async () => {
+    const { service, registrar } = servico([usuario]);
+    const arquivo = await service.usuarios(5, 9, false);
+    expect(arquivo.conteudo).toContain('Aninha');
+    expect(arquivo.conteudo).not.toContain('Ana Souza');
+    expect(arquivo.conteudo).not.toContain('ana@escola.br');
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        empresaId: 5,
+        atorId: 9,
+        acao: 'relatorio.exportado',
+        detalhes: { tipo: 'usuarios', linhas: 1, dados_pessoais: false },
+      }),
+    );
+  });
+
+  it('com dados pessoais inclui nome e e-mail e registra isso na auditoria', async () => {
+    const { service, registrar } = servico([usuario]);
+    const arquivo = await service.usuarios(5, 9, true);
+    expect(arquivo.conteudo).toContain('Ana Souza');
+    expect(arquivo.conteudo).toContain('ana@escola.br');
+    const chamada = registrar.mock.calls[0] as [
+      { detalhes: { dados_pessoais: boolean } },
+    ];
+    expect(chamada[0].detalhes.dados_pessoais).toBe(true);
+  });
+
+  it('neutraliza fórmula em apelido digitado pelo aluno', async () => {
+    const { service } = servico([
+      { ...usuario, nickname: '=HYPERLINK("http://x")' },
+    ]);
+    const arquivo = await service.usuarios(5, 9, false);
+    expect(arquivo.conteudo).toContain(`"'=HYPERLINK(""http://x"")"`);
+  });
+});

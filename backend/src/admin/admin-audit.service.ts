@@ -1,6 +1,17 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { Brackets, DataSource, EntityManager } from 'typeorm';
+import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
+
+export interface FiltrosAuditoria {
+  acao?: string;
+  pessoa?: string;
+  /** AAAA-MM-DD, horário de Brasília. */
+  de?: string;
+  ate?: string;
+}
+
+const LIMITE_EXPORTACAO = 10000;
 
 @Injectable()
 export class AdminAuditService {
@@ -8,14 +19,17 @@ export class AdminAuditService {
 
   constructor(@Inject('DATA_SOURCE') private readonly dataSource: DataSource) {}
 
-  async registrar(evento: { 
-    empresaId: number;
-    atorId: number;
-    acao: string;
-    alvoTipo: string;
-    alvoId?: number | null;
-    detalhes?: Record<string, unknown> | null;
-  }, manager?: EntityManager) {
+  async registrar(
+    evento: {
+      empresaId: number;
+      atorId: number;
+      acao: string;
+      alvoTipo: string;
+      alvoId?: number | null;
+      detalhes?: Record<string, unknown> | null;
+    },
+    manager?: EntityManager,
+  ) {
     const registro = {
       empresa_id: evento.empresaId,
       ator_id: evento.atorId,
@@ -36,20 +50,93 @@ export class AdminAuditService {
     }
   }
 
-  async listarDaEmpresa(empresaId: number, page = 1, pageSize = 25) {
+  /** Eventos da empresa, do mais novo ao mais antigo, com filtros por ação, pessoa e período. */
+  async listarDaEmpresa(
+    empresaId: number,
+    page = 1,
+    pageSize = 25,
+    filtros: FiltrosAuditoria = {},
+  ) {
     const safePage = Math.max(1, Math.floor(page));
     const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
-    const [eventos, total] = await this.dataSource.getRepository(AdminAuditEvent).findAndCount({
-      where: { empresa_id: empresaId }, relations: ['ator'], order: { created_at: 'DESC', id: 'DESC' },
-      skip: (safePage - 1) * safePageSize, take: safePageSize,
-    });
+    const consulta = this.consultaDeEventos(empresaId, filtros);
+    const [eventos, total] = await consulta
+      .orderBy('evento.created_at', 'DESC')
+      .addOrderBy('evento.id', 'DESC')
+      .skip((safePage - 1) * safePageSize)
+      .take(safePageSize)
+      .getManyAndCount();
     return {
-      items: eventos.map((evento) => ({
-        id: evento.id, acao: evento.acao, alvo_tipo: evento.alvo_tipo, alvo_id: evento.alvo_id,
-        detalhes: evento.detalhes, created_at: evento.created_at,
-        ator: evento.ator ? { id: evento.ator.id, name: evento.ator.name, email: evento.ator.email } : null,
-      })),
-      page: safePage, pageSize: safePageSize, total, totalPages: Math.ceil(total / safePageSize),
+      items: eventos.map((evento) => this.paraResposta(evento)),
+      page: safePage,
+      pageSize: safePageSize,
+      total,
+      totalPages: Math.ceil(total / safePageSize),
+    };
+  }
+
+  /** Todos os eventos do filtro (até o limite), para exportar em planilha. */
+  async listarParaExportar(empresaId: number, filtros: FiltrosAuditoria = {}) {
+    const eventos = await this.consultaDeEventos(empresaId, filtros)
+      .orderBy('evento.created_at', 'DESC')
+      .addOrderBy('evento.id', 'DESC')
+      .take(LIMITE_EXPORTACAO)
+      .getMany();
+    return eventos.map((evento) => this.paraResposta(evento));
+  }
+
+  private consultaDeEventos(empresaId: number, filtros: FiltrosAuditoria) {
+    const consulta = this.dataSource
+      .getRepository(AdminAuditEvent)
+      .createQueryBuilder('evento')
+      .leftJoinAndSelect('evento.ator', 'ator')
+      .where('evento.empresa_id = :empresaId', { empresaId });
+    const acao = filtros.acao?.trim().slice(0, 80);
+    if (acao) consulta.andWhere('evento.acao = :acao', { acao });
+    const pessoa = filtros.pessoa?.trim().slice(0, 100);
+    if (pessoa)
+      consulta.andWhere(
+        new Brackets((onde) =>
+          onde
+            .where(`ator.name LIKE :pessoa ${CLAUSULA_ESCAPE_LIKE}`, {
+              pessoa: padraoLike(pessoa),
+            })
+            .orWhere(`ator.email LIKE :pessoa ${CLAUSULA_ESCAPE_LIKE}`, {
+              pessoa: padraoLike(pessoa),
+            }),
+        ),
+      );
+    const de = this.data(filtros.de);
+    if (de) consulta.andWhere('evento.created_at >= :de', { de });
+    const ate = this.data(filtros.ate);
+    if (ate)
+      consulta.andWhere('evento.created_at < :ate', {
+        ate: new Date(ate.getTime() + 86400000),
+      });
+    return consulta;
+  }
+
+  private data(valor?: string) {
+    if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
+    const data = new Date(`${valor}T00:00:00-03:00`);
+    return Number.isNaN(data.getTime()) ? null : data;
+  }
+
+  private paraResposta(evento: AdminAuditEvent) {
+    return {
+      id: evento.id,
+      acao: evento.acao,
+      alvo_tipo: evento.alvo_tipo,
+      alvo_id: evento.alvo_id,
+      detalhes: evento.detalhes,
+      created_at: evento.created_at,
+      ator: evento.ator
+        ? {
+            id: evento.ator.id,
+            name: evento.ator.name,
+            email: evento.ator.email,
+          }
+        : null,
     };
   }
 }

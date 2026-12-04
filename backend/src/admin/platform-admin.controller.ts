@@ -235,11 +235,16 @@ export class PlatformAdminController {
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('acao') acao?: string,
+    @Query('pessoa') pessoa?: string,
+    @Query('de') de?: string,
+    @Query('ate') ate?: string,
   ) {
     return this.adminAuditService.listarDaEmpresa(
       empresaId,
       Number(page) || 1,
       Number(pageSize) || 25,
+      { acao, pessoa, de, ate },
     );
   }
 

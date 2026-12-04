@@ -56,7 +56,10 @@ describe('HTTP — parâmetros institucionais', () => {
       const result = await app.inject({
         method: 'PUT',
         url: '/platform/admin/empresas/10/configuracoes',
-        headers: { origin: 'http://localhost:5173', 'x-fixture-user': identity },
+        headers: {
+          origin: 'http://localhost:5173',
+          'x-fixture-user': identity,
+        },
         payload: { nome: 'Não permitido' },
       });
       expect(result.statusCode).toBe(403);
@@ -199,7 +202,9 @@ describe('HTTP — parâmetros institucionais', () => {
       payload: { motivo: 'Solicitação da escola' },
     });
     expect(csrfDenied.statusCode).toBe(403);
-    expect(convitesServiceMock.inativarUsuarioDaEmpresa).toHaveBeenCalledTimes(1);
+    expect(convitesServiceMock.inativarUsuarioDaEmpresa).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it('protege a lista escolar e encaminha a empresa selecionada na lista global', async () => {
@@ -220,7 +225,9 @@ describe('HTTP — parâmetros institucionais', () => {
       headers: { origin: 'http://localhost:5173', 'x-fixture-user': '3' },
     });
     expect(studentDenied.statusCode).toBe(403);
-    expect(convitesServiceMock.listarUsuariosPaginados).toHaveBeenCalledTimes(1);
+    expect(convitesServiceMock.listarUsuariosPaginados).toHaveBeenCalledTimes(
+      1,
+    );
 
     const platformDenied = await app.inject({
       method: 'GET',
@@ -303,7 +310,12 @@ describe('HTTP — parâmetros institucionais', () => {
     });
     expect(platformAdmin.statusCode).toBe(200);
     expect(platformAdmin.json()).toEqual({ items: [], total: 0 });
-    expect(adminAuditListMock).toHaveBeenCalledWith(20, 2, 5);
+    expect(adminAuditListMock).toHaveBeenCalledWith(
+      20,
+      2,
+      5,
+      expect.any(Object),
+    );
   });
 
   it('mantém a ficha do piloto exclusiva da plataforma e encaminha ator e empresa', async () => {
@@ -428,9 +440,15 @@ describe('HTTP — parâmetros institucionais', () => {
         .fn()
         .mockResolvedValue({ id: 22, active: false }),
       reativarUsuario: jest.fn().mockResolvedValue({ id: 22, active: true }),
-      reativarUsuarioDaEmpresa: jest.fn().mockResolvedValue({ id: 22, active: true }),
-      reativarUsuarioGlobal: jest.fn().mockResolvedValue({ id: 22, active: true }),
-      listarUsuariosPaginados: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+      reativarUsuarioDaEmpresa: jest
+        .fn()
+        .mockResolvedValue({ id: 22, active: true }),
+      reativarUsuarioGlobal: jest
+        .fn()
+        .mockResolvedValue({ id: 22, active: true }),
+      listarUsuariosPaginados: jest
+        .fn()
+        .mockResolvedValue({ items: [], total: 0 }),
       listarUsuariosPaginadosDaEmpresa: jest
         .fn()
         .mockResolvedValue({ items: [], total: 0 }),

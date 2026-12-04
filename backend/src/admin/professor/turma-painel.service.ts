@@ -41,33 +41,7 @@ export class TurmaPainelService {
   /** Visão da turma: quem está parado, andamento por aula e onde a turma mais erra. */
   async painel(atorId: number, turmaId: number) {
     const turma = await this.turmaDoAtor(atorId, turmaId);
-    const alunos = await this.dataSource.query<Linha[]>(
-      `SELECT u.id, u.name, u.nickname, u.last_seen_at, s.total_points,
-              (SELECT MAX(ac.created_at) FROM activity_completion ac
-                WHERE ac.usuario_id = u.id AND ac.activity_type <> 'checkin') AS ultima
-         FROM turma_aluno ta
-         JOIN usuario u ON u.id = ta.usuario_id
-         LEFT JOIN usuario_stats s ON s.usuario_id = u.id
-        WHERE ta.turma_id = ? AND u.active = 1 AND u.anonimizado_em IS NULL`,
-      [turma.id],
-    );
-    const agora = Date.now();
-    const lista = alunos.map((aluno) => {
-      const vistos = [aluno.ultima, aluno.last_seen_at]
-        .map((valor) =>
-          valor ? new Date(valor as string | Date).getTime() : 0,
-        )
-        .filter(Boolean);
-      const ultimo = vistos.length ? Math.max(...vistos) : null;
-      return {
-        id: num(aluno.id),
-        nome: String(aluno.name),
-        apelido: texto(aluno.nickname),
-        xp: num(aluno.total_points),
-        ultimaAtividade: ultimo ? new Date(ultimo).toISOString() : null,
-        diasParado: ultimo ? Math.floor((agora - ultimo) / 86400000) : null,
-      };
-    });
+    const lista = await this.carregarAlunos(turma.id);
     const parados = lista
       .filter(
         (aluno) => aluno.diasParado === null || aluno.diasParado >= DIAS_PARADO,
@@ -95,6 +69,37 @@ export class TurmaPainelService {
       aulas,
       aulasComMaisErros: comQuiz,
     };
+  }
+
+  /** Alunos ativos e não anonimizados da turma, com XP e dias sem atividade. */
+  private async carregarAlunos(turmaId: number) {
+    const alunos = await this.dataSource.query<Linha[]>(
+      `SELECT u.id, u.name, u.nickname, u.last_seen_at, s.total_points,
+              (SELECT MAX(ac.created_at) FROM activity_completion ac
+                WHERE ac.usuario_id = u.id AND ac.activity_type <> 'checkin') AS ultima
+         FROM turma_aluno ta
+         JOIN usuario u ON u.id = ta.usuario_id
+         LEFT JOIN usuario_stats s ON s.usuario_id = u.id
+        WHERE ta.turma_id = ? AND u.active = 1 AND u.anonimizado_em IS NULL`,
+      [turmaId],
+    );
+    const agora = Date.now();
+    return alunos.map((aluno) => {
+      const vistos = [aluno.ultima, aluno.last_seen_at]
+        .map((valor) =>
+          valor ? new Date(valor as string | Date).getTime() : 0,
+        )
+        .filter(Boolean);
+      const ultimo = vistos.length ? Math.max(...vistos) : null;
+      return {
+        id: num(aluno.id),
+        nome: String(aluno.name),
+        apelido: texto(aluno.nickname),
+        xp: num(aluno.total_points),
+        ultimaAtividade: ultimo ? new Date(ultimo).toISOString() : null,
+        diasParado: ultimo ? Math.floor((agora - ultimo) / 86400000) : null,
+      };
+    });
   }
 
   private async andamentoPorAula(turmaId: number, totalAlunos: number) {
@@ -140,6 +145,44 @@ export class TurmaPainelService {
         tentativasQuiz: nota ? num(nota.n) : 0,
       };
     });
+  }
+
+  /** Linhas do relatório da turma; sem `dadosPessoais`, o aluno aparece só pelo apelido. */
+  async relatorioDaTurma(
+    atorId: number,
+    turmaId: number,
+    dadosPessoais: boolean,
+  ) {
+    const turma = await this.turmaDoAtor(atorId, turmaId);
+    const alunos = await this.carregarAlunos(turma.id);
+    const concluidas = await this.dataSource.query<Linha[]>(
+      `SELECT ua.usuario_id, COUNT(*) AS n FROM usuario_aula ua
+         JOIN turma_aluno ta ON ta.usuario_id = ua.usuario_id AND ta.turma_id = ?
+        WHERE ua.completed = 1 GROUP BY ua.usuario_id`,
+      [turma.id],
+    );
+    const porAluno = new Map(
+      concluidas.map((row) => [num(row.usuario_id), num(row.n)]),
+    );
+    return {
+      turma,
+      cabecalho: [
+        'Aluno',
+        ...(dadosPessoais ? ['Nome'] : []),
+        'XP',
+        'Aulas concluídas',
+        'Última atividade',
+        'Dias sem atividade',
+      ],
+      linhas: alunos.map((a) => [
+        a.apelido ?? `Aluno ${a.id}`,
+        ...(dadosPessoais ? [a.nome] : []),
+        a.xp,
+        porAluno.get(a.id) ?? 0,
+        a.ultimaAtividade,
+        a.diasParado,
+      ]),
+    };
   }
 
   /** Ficha de atividade de um aluno da turma, para o professor. */
