@@ -12,6 +12,8 @@ interface AulaListItemProps {
   isNext: boolean;
   /** Ainda sem progresso no módulo: o marcador vira "Comece aqui". */
   fresh: boolean;
+  /** A aula de cima já mostra o mesmo aviso de bloqueio. */
+  repeatsLock?: boolean;
   onSelect: (aulaId: number) => void;
 }
 
@@ -28,7 +30,7 @@ const STATUS_LABEL: Record<AulaResumo['status'], string> = {
 };
 
 /** Linha de aula do módulo. Status e bloqueio vêm do backend; aula bloqueada não é interativa. */
-export function AulaListItem({ aula, number, isNext, fresh, onSelect }: AulaListItemProps) {
+export function AulaListItem({ aula, number, isNext, fresh, repeatsLock = false, onSelect }: AulaListItemProps) {
   const locked = aula.status === 'locked';
   const kind = aula.status === 'completed' ? 'is-done' : isNext ? 'is-current' : locked ? 'is-locked' : 'is-open';
   const content = (
@@ -44,7 +46,7 @@ export function AulaListItem({ aula, number, isNext, fresh, onSelect }: AulaList
         </span>
         <strong className="mv-row-title">{aula.title}</strong>
         {aula.description && <small className="mv-row-desc">{aula.description}</small>}
-        {locked && <small className="mv-row-lock">{textoDeBloqueio(aula.lock_reason, aula.opens_at)}</small>}
+        {locked && !repeatsLock && <small className="mv-row-lock">{textoDeBloqueio(aula.lock_reason, aula.opens_at)}</small>}
       </span>
       <span className="mv-row-side">
         {isNext && <span className="mv-here">{fresh ? 'Comece aqui' : 'Você está aqui'}</span>}

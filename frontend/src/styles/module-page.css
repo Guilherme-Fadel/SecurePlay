@@ -102,10 +102,7 @@
 .mv-hero h1 { color: var(--sp-cream); font-size: 66px; text-wrap: balance; }
 .mv-hero-desc { font-size: 16px; font-weight: 600; }
 
-.mv-facts { display: flex; flex-wrap: wrap; gap: 8px; }
-.mv-fact { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); font-size: 13px; font-weight: 700; }
-.mv-fact svg { flex: 0 0 auto; }
-.mv-fact b { color: #FFFFFF; font-weight: 800; }
+.mv-hero-sum { font-size: 16px; font-weight: 800; }
 .mv-star { fill: var(--sp-yellow); color: var(--sp-black); }
 
 .mv-hero-side { display: flex; min-width: min(220px, 100%); flex: 0 1 300px; flex-direction: column; gap: 12px; }
@@ -150,7 +147,7 @@
 .mv-chapter.is-locked { border-style: dashed; background: transparent; }
 .mv-chapter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 20px; border-bottom: var(--app-line); background: var(--mv-bg); }
 .mv-chapter.is-locked .mv-chapter-head { border-bottom-style: dashed; }
-.mv-chapter-icon { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: var(--app-line); border-radius: 14px; background: var(--mv-sf); }
+.mv-chapter-icon { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: var(--app-line); border-radius: 14px; background: var(--mv-sf); font-size: 22px; font-weight: 800; }
 .mv-chapter.is-done .mv-chapter-icon { border-color: var(--sp-black); background: var(--sp-black); color: #FFFFFF; }
 .mv-chapter.is-current .mv-chapter-icon { border-color: var(--sp-black); background: var(--primary); color: #FFFFFF; }
 .mv-chapter-title { display: flex; min-width: 0; flex: 1 1 220px; flex-direction: column; gap: 4px; }
@@ -251,7 +248,6 @@ button.mv-row:hover .mv-row-title { text-decoration: underline; text-underline-o
   .mv-hero-copy { gap: 6px; }
   .mv-hero h1 { font-size: clamp(32px, 5.2vh, 54px); }
   .mv-hero-desc { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .mv-fact { padding: 4px 10px 4px 8px; font-size: 12px; }
   .mv-hero-side { gap: 8px; }
   .mv-count { font-size: clamp(34px, 5vh, 50px); }
   .mv-track { height: 14px; }
