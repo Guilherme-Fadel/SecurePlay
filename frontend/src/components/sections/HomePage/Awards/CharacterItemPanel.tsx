@@ -16,7 +16,6 @@ export interface ItemPanelActions {
   onEquip: (item: CosmeticItem, color?: string) => void;
   onUnequip: (item: CosmeticItem) => void;
   onClear: () => void;
-  onShowEarn: () => void;
 }
 
 interface ItemPanelProps extends ItemPanelActions {
@@ -112,7 +111,7 @@ function OwnActions({ item, locked, busy, onEquip, onClear }: ActionsProps) {
 }
 
 /** Comprar (ou, sem saldo, o mesmo botão desabilitado com quanto falta). */
-function BuyActions({ item, balance, locked, busy, save, onBuy, onClear, onShowEarn }: ActionsProps & { save: boolean }) {
+function BuyActions({ item, balance, locked, busy, save, onBuy, onClear }: ActionsProps & { save: boolean }) {
   const missing = missingLabel(item.price, balance);
   return (
     <>
@@ -139,11 +138,7 @@ function BuyActions({ item, balance, locked, busy, save, onBuy, onClear, onShowE
         </AppButton>
         <BackButton onClear={onClear} />
       </div>
-      {save ? (
-        <button type="button" className="cole-link" onClick={onShowEarn}>Como ganhar chaves</button>
-      ) : (
-        <p className="cole-note">Ao adquirir, o item já fica equipado no seu personagem.</p>
-      )}
+      {!save && <p className="cole-note">Ao adquirir, o item já fica equipado no seu personagem.</p>}
     </>
   );
 }

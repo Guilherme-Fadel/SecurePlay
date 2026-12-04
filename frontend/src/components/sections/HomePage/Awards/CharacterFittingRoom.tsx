@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useState } from 'react';
 import { DEFAULT_CHARACTER_COLOR, characterColorLabel, type CharacterColor } from '@/components/shared/Character/characterColor';
 import type { useAchievementShop } from '@/hooks/useAchievements';
 import type { AchievementShop, AchievementTrail, CosmeticItem, CosmeticKit } from '@/services/achievements';
@@ -9,7 +9,6 @@ import { CharacterItems, characterItemId } from './CharacterItems';
 import { CharacterKits, characterKitId } from './CharacterKits';
 import { CharacterPreview } from './CharacterPreview';
 import { buildCharacterLook, CHARACTER_SLOTS, isCharacterSlot, type CharacterSlot } from './characterModel';
-import { CollectiblesEarn } from './CollectiblesEarn';
 import { FeedbackRegions, type Feedback } from './CollectiblesFeedback';
 import { extractErrorMessage } from './collectiblesModel';
 import '@/styles/character-fitting.css';
@@ -22,9 +21,6 @@ interface FittingRoomProps {
   trail: AchievementTrail | null;
   user: CurrentUser | null;
   level: number | null;
-  /** "Como ganhar mais chaves": o mesmo bloco e atalho da prateleira, para o aluno sem saldo. */
-  earnRef: Ref<HTMLHeadingElement>;
-  onShowEarn: () => void;
 }
 
 /** Executa a ação do backend e mostra o resultado na região de feedback; a recusa pode vir de estado antigo, então recarrega. */
@@ -51,7 +47,7 @@ function useShopAction(refetch: ShopState['refetch']) {
  * encaixe, o painel do item em prova e os kits. Posse, saldo e exigências vêm
  * do backend; a prévia nunca grava nada.
  */
-export function CharacterFittingRoom({ shop, shopState, trail, user, level, earnRef, onShowEarn }: FittingRoomProps) {
+export function CharacterFittingRoom({ shop, shopState, trail, user, level }: FittingRoomProps) {
   const { changingItem, changingKit, changingColor, chooseColor, purchase, purchaseKit, equip, unequip, refetch } = shopState;
   const [slot, setSlot] = useState<CharacterSlot>(CHARACTER_SLOTS[0].slot);
   // Um item em prova por encaixe: trocar de aba não desfaz a prova das outras (o aluno vê o conjunto).
@@ -139,14 +135,12 @@ export function CharacterFittingRoom({ shop, shopState, trail, user, level, earn
               onEquip={onEquip}
               onUnequip={onUnequip}
               onClear={() => { if (trying) endTrial(trying); }}
-              onShowEarn={onShowEarn}
             />
           </div>
         </div>
         <div className="chr-side">
           <CharacterItems shop={shop} slot={slot} onSlotChange={changeSlot} tryingId={trials[slot] ?? null} onTry={tryItem} balance={shop.prestigeBalance} />
-          <CharacterKits kits={shop.kits} balance={shop.prestigeBalance} trail={trail} changingKit={changingKit} locked={locked} onBuy={onBuyKit} onShowEarn={onShowEarn} />
-          <CollectiblesEarn ref={earnRef} trail={trail} balance={shop.prestigeBalance} />
+          <CharacterKits kits={shop.kits} balance={shop.prestigeBalance} trail={trail} changingKit={changingKit} locked={locked} onBuy={onBuyKit} />
         </div>
       </div>
     </section>
