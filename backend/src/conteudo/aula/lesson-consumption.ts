@@ -1,4 +1,6 @@
-import { Aula, AulaType } from './aula.entity';
+import { Aula, AulaType, FormatoConteudo } from './aula.entity';
+import type { AulaDocumento } from '../aula-documento/aula-documento.contrato';
+import { etapaMaximaPermitida } from '../aula-documento/aula-documento.consumo';
 
 /** Vídeo conclui com 90% assistido; quadrinho/texto com a última página (a UI grava 99%). */
 export const VIDEO_COMPLETE_PERCENT = 90;
@@ -11,14 +13,24 @@ const MIN_VIDEO_SECONDS = 60;
 /** Leitura: até 1 página a cada 2 s; a primeira página conta ao abrir a aula. */
 const SECONDS_PER_PAGE = 2;
 
-type LessonShape = Pick<Aula, 'type' | 'duration' | 'pages' | 'content_url'>;
+type LessonShape = Pick<Aula, 'type' | 'duration' | 'pages' | 'content_url'> &
+  Partial<Pick<Aula, 'formato_conteudo'>>;
+
+/** Aula em blocos: o documento publicado manda; `pages`/`content_url` não contam. */
+function isBlockLesson(aula: LessonShape): boolean {
+  return aula.formato_conteudo === FormatoConteudo.BLOCOS;
+}
 
 export function isPagedLesson(aula: Pick<Aula, 'type'>): boolean {
   return aula.type === AulaType.QUADRINHO || aula.type === AulaType.TEXTO;
 }
 
 /** Sem vídeo publicado ou sem páginas não há o que consumir; a regra de consumo não se aplica. */
-export function hasConsumableContent(aula: LessonShape): boolean {
+export function hasConsumableContent(
+  aula: LessonShape,
+  doc?: AulaDocumento | null,
+): boolean {
+  if (isBlockLesson(aula)) return (doc?.etapas.length ?? 0) > 0;
   return isPagedLesson(aula)
     ? (aula.pages?.length ?? 0) > 0
     : !!aula.content_url;
@@ -32,8 +44,14 @@ export function hasConsumableContent(aula: LessonShape): boolean {
 export function maxAllowedProgress(
   aula: LessonShape,
   elapsedTotalMs: number,
+  doc?: AulaDocumento | null,
 ): number {
-  if (!hasConsumableContent(aula)) return 100;
+  if (!hasConsumableContent(aula, doc)) return 100;
+  if (isBlockLesson(aula) && doc) {
+    // Cada etapa conta como uma página; o tempo mínimo vem dos blocos (ADR 0004).
+    const etapa = etapaMaximaPermitida(doc, elapsedTotalMs);
+    return ((etapa + 1) * 100) / doc.etapas.length;
+  }
   const elapsedSeconds = Math.max(0, elapsedTotalMs) / 1000;
   if (isPagedLesson(aula)) {
     const pages = elapsedSeconds / SECONDS_PER_PAGE + 1;
@@ -58,8 +76,14 @@ export function cappedProgress(
 export function consumptionError(
   aula: LessonShape,
   percent: number | null | undefined,
+  doc?: AulaDocumento | null,
 ): string | null {
-  if (!hasConsumableContent(aula)) return null;
+  if (!hasConsumableContent(aula, doc)) return null;
+  if (isBlockLesson(aula)) {
+    return (percent ?? 0) >= READ_COMPLETE_PERCENT
+      ? null
+      : 'Chegue à última etapa para concluir esta aula.';
+  }
   if (isPagedLesson(aula)) {
     return (percent ?? 0) >= READ_COMPLETE_PERCENT
       ? null

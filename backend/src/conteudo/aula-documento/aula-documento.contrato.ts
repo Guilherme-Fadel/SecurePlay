@@ -16,8 +16,8 @@ export const AULA_DOCUMENTO_SCHEMA = 1 as const;
 
 export const AULA_DOCUMENTO_LIMITES = {
   /**
-   * Tamanho máximo do JSON, em bytes (UTF-8). Fica abaixo do limite padrão de
-   * 100 KB do corpo JSON da API, então nenhuma rota precisa afrouxar esse limite.
+   * Tamanho máximo do JSON, em bytes (UTF-8). Bem abaixo do limite de corpo da
+   * API (1 MB do Fastify), então nenhuma rota precisa afrouxar esse limite.
    */
   documentoBytes: 96 * 1024,
   etapas: 12,
