@@ -189,7 +189,9 @@ test('fundo e tema do card: classes conhecidas, arte segura e cor só em hexadec
   // Arte do tema do card: alinhada à direita (a decoração da faixa fica desse lado).
   const cardArt = model.cardTheme(piece('x', { artUrl: 'https://cdn.exemplo/card.png' }));
   assert.equal(cardArt.className, 'chr-art chr-art--card');
-  assert.equal(cardArt.style.backgroundImage, 'url("https://cdn.exemplo/card.png")');
+  // Véu escuro à esquerda por cima da faixa, para o texto ficar legível em qualquer proporção.
+  assert.equal(cardArt.style.backgroundImage, `${model.CARD_ART_VEIL}, url("https://cdn.exemplo/card.png")`);
+  assert.match(model.CARD_ART_VEIL, /^linear-gradient\(90deg, /);
 });
 
 test('cor: só recolorível ou fundo "do seu jeito"; a paleta espelha os tokens da marca', () => {

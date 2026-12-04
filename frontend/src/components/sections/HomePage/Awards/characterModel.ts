@@ -263,10 +263,17 @@ export function stageTheme(piece: LookPiece | undefined): ThemeView {
   return { className: `chr-bg--${value}`, style: color ? { backgroundColor: color } : undefined };
 }
 
-/** Tema do card: arte enviada (faixa 8:1 com a decoração à direita), tema conhecido ou o clássico. */
+/**
+ * Véu escuro à esquerda, por cima da faixa. A faixa 8:1 já traz o degradê, mas em caixas mais altas
+ * (placa do Hall, card do provador) o `cover` alinhado à direita corta esse degradê e o texto ficaria
+ * sobre a cena; o véu garante a leitura em qualquer proporção.
+ */
+export const CARD_ART_VEIL = 'linear-gradient(90deg, rgb(28 28 33 / 0.78) 0%, rgb(28 28 33 / 0.45) 40%, rgb(28 28 33 / 0) 70%)';
+
+/** Tema do card: arte enviada (faixa 8:1 com a decoração à direita, sob o véu), tema conhecido ou o clássico. */
 export function cardTheme(piece: LookPiece | undefined): ThemeView {
   const art = artTheme(piece, 'chr-art chr-art--card');
-  if (art) return art;
+  if (art) return { ...art, style: { backgroundImage: `${CARD_ART_VEIL}, ${art.style?.backgroundImage}` } };
   const value = piece?.visualValue ?? '';
   return { className: `chr-card--${CARD_THEMES.includes(value) ? value : 'classico'}`, style: undefined };
 }
