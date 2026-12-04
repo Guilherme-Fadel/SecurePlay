@@ -35,6 +35,7 @@
     "test:hall-board": "node --test scripts/test-hall-board.cjs",
     "test:login-mfa": "node --test scripts/test-login-mfa.cjs",
     "test:quiz-resume": "node --test scripts/test-quiz-resume.cjs",
+    "test:aula-documento": "node --test scripts/test-aula-documento.cjs",
     "dev": "vite"
   },
   "dependencies": {
