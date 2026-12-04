@@ -21,11 +21,11 @@ export interface JourneyGeometry {
   nodeSize: number;
 }
 
-const H_HEIGHT = 390;
+const H_HEIGHT = 396;
 const H_MARGIN = 95;
 const H_STEP = 170;
 const H_MIN_WIDTH = 1200;
-const H_ROWS: readonly [number, number] = [282, 188];
+const H_ROWS: readonly [number, number] = [268, 180];
 
 const V_WIDTH = 300;
 const V_START = 100;
