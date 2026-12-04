@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Building2, ChevronLeft, ChevronRight, FileText, Gem, History, LayoutDashboard, Library, MailPlus, Palette, School, ScrollText, UserRoundPen, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, Building2, ChevronLeft, ChevronRight, FileText, Gamepad2, Gem, History, LayoutDashboard, Library, MailPlus, Palette, School, ScrollText, UserRoundPen, Users, type LucideIcon } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { resolveConsolePage, type AdminConsoleScope } from './consoleNavigation';
 
@@ -32,6 +32,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
       { label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas },
       ...(platform ? [
         { label: 'Módulos', to: '/admin/modulos', icon: Library, active: ['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(page) },
+        { label: 'Jogos', to: '/admin/jogos/perguntas', icon: Gamepad2, active: page === 'game-content' },
         { label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' },
       ] : []),
     ] },
