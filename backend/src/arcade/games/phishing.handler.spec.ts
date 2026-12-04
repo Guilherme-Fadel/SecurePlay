@@ -71,6 +71,7 @@ describe('PhishingHandler', () => {
     persisted.explanation = 'Explicação persistida pela escola.';
     const query = {
       where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([persisted]),
@@ -205,5 +206,16 @@ describe('PhishingHandler', () => {
     const run = await handler.buildRun();
     const result = handler.correct(run.answerKey, { phishingAnswers: [] });
     expect(result.score).toBe(0);
+  });
+});
+
+describe('PhishingHandler.difficultiesFor', () => {
+  it('abre os níveis difíceis conforme o aluno avança', () => {
+    expect(PhishingHandler.difficultiesFor(0)).toEqual(['iniciante']);
+    expect(PhishingHandler.difficultiesFor(4)).toEqual([
+      'iniciante',
+      'intermediario',
+    ]);
+    expect(PhishingHandler.difficultiesFor(9)).toContain('avancado');
   });
 });

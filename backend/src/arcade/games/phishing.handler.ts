@@ -1,6 +1,9 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { PhishingSample } from '../entities/phishing-sample.entity';
+import {
+  PhishingDifficulty,
+  PhishingSample,
+} from '../entities/phishing-sample.entity';
 import { GameHandler, GameRun, GameCorrection } from './game-handler';
 import { SubmitRunDto } from '../dto/arcade.dto';
 const SAMPLE_COUNT = 5;
@@ -22,16 +25,46 @@ export class PhishingHandler implements GameHandler {
     @Inject('PHISHING_SAMPLE_REPOSITORY')
     private readonly sampleRepository: Repository<PhishingSample>,
   ) {}
-  protected async pickSamples(count: number): Promise<PhishingSample[]> {
-    return this.sampleRepository
-      .createQueryBuilder('s')
-      .where('s.active = :active', { active: true })
-      .orderBy('RAND()')
-      .limit(count)
-      .getMany();
+  /** Níveis liberados conforme o nível do aluno: começa no fácil e abre os difíceis aos poucos. */
+  static difficultiesFor(level: number): PhishingDifficulty[] {
+    if (level < 3) return [PhishingDifficulty.INICIANTE];
+    if (level < 6)
+      return [PhishingDifficulty.INICIANTE, PhishingDifficulty.INTERMEDIARIO];
+    return Object.values(PhishingDifficulty);
   }
-  async buildRun(): Promise<GameRun> {
-    const samples = await this.pickSamples(this.roundSize);
+
+  private async studentLevel(usuarioId?: number): Promise<number> {
+    if (!usuarioId) return Number.MAX_SAFE_INTEGER;
+    const rows: { level: number }[] = await this.sampleRepository.manager.query(
+      'SELECT level FROM usuario WHERE id = ?',
+      [usuarioId],
+    );
+    return rows[0]?.level ?? Number.MAX_SAFE_INTEGER;
+  }
+
+  protected async pickSamples(
+    count: number,
+    usuarioId?: number,
+  ): Promise<PhishingSample[]> {
+    const allowed = PhishingHandler.difficultiesFor(
+      await this.studentLevel(usuarioId),
+    );
+    const query = (difficulties?: PhishingDifficulty[]) => {
+      const builder = this.sampleRepository
+        .createQueryBuilder('s')
+        .where('s.active = :active', { active: true });
+      if (difficulties)
+        builder.andWhere('s.difficulty IN (:...difficulties)', {
+          difficulties,
+        });
+      return builder.orderBy('RAND()').limit(count).getMany();
+    };
+    const filtered = await query(allowed);
+    // Pouco conteúdo no nível liberado: completa a rodada com o banco inteiro.
+    return filtered.length >= count ? filtered : query();
+  }
+  async buildRun(usuarioId?: number): Promise<GameRun> {
+    const samples = await this.pickSamples(this.roundSize, usuarioId);
     const key: PhishingAnswerKey = { samples: {}, order: [] };
     for (const s of samples) {
       key.samples[s.id] = {
