@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { AdminService } from './admin.service';
+import { AdminPainelService } from './painel/admin-painel.service';
+import {
+  AdminPainelController,
+  PlatformAdminPainelController,
+} from './painel/admin-painel.controller';
 import { ConvitesController } from './convites.controller';
 import { ConvitesService } from './convites.service';
 import { conviteProviders } from './convite.providers';
@@ -24,6 +29,8 @@ import {
   imports: [DatabaseModule, RegistrationModule],
   controllers: [
     AdminController,
+    AdminPainelController,
+    PlatformAdminPainelController,
     ConvitesController,
     PlatformAdminController,
     PlatformRecordsController,
@@ -35,6 +42,7 @@ import {
     ...usuarioProviders,
     ...conviteProviders,
     AdminService,
+    AdminPainelService,
     ConvitesService,
     AdminAuditService,
     SchoolPilotService,
