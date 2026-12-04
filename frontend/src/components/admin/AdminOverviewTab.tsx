@@ -9,6 +9,7 @@ import { obterPainelAdministrativo, type PainelAdministrativo, type PainelPeriod
 import { PainelAtividade, PainelEngajamento, PainelModulos } from './overview/PainelGraficos';
 import { PainelAcompanhar, PainelDestaques, PainelInstituicoes, PainelJogos, PainelPendencias, PainelTurmas } from './overview/PainelListas';
 import { numero, percentual, variacao } from './overview/painelFormat';
+import { PainelInfo } from './overview/PainelInfo';
 import './admin-overview.css';
 
 interface AdminOverviewTabProps { title?: string; headerActions?: ReactNode; empresaId?: number; platform?: boolean; empresaNome?: string }
@@ -25,7 +26,7 @@ function Indicadores({ painel }: { painel: PainelAdministrativo }) {
   return <dl className="painel-kpis">{KPIS.map(({ chave, rotulo }) => {
     const v = variacao(painel.kpis[chave], painel.dias);
     return <div key={chave} className="painel-kpi">
-      <dt>{rotulo}</dt>
+      <dt>{rotulo}<PainelInfo chave={chave} rotulo={rotulo} /></dt>
       <dd><strong>{numero(painel.kpis[chave].atual)}</strong><span className={`painel-variacao is-${v.sentido}`}>{v.texto}</span></dd>
     </div>;
   })}</dl>;
@@ -39,7 +40,7 @@ function Manchete({ painel, nome, instituicoes }: { painel: PainelAdministrativo
     <p className="painel-manchete-escopo">{painel.instituicoes ? `Toda a plataforma${instituicoes === undefined ? '' : ` · ${numero(instituicoes)} ${instituicoes === 1 ? 'instituição' : 'instituições'}`}` : nome ?? 'Sua instituição'}</p>
     <p className="painel-manchete-frase">
       <strong>{numero(ativos)}</strong> de {numero(total)} {total === 1 ? 'aluno participou' : 'alunos participaram'} nos últimos {painel.dias} dias
-      <span className="painel-manchete-pct">{percentual(ativos, total)}%</span>
+      <span className="painel-manchete-pct">{percentual(ativos, total)}% de participação</span><PainelInfo chave="participacao" rotulo="Participação" />
     </p>
     <p className="painel-manchete-meta">Atualizado às {hora} · horário de Brasília</p>
   </div>;
