@@ -22,6 +22,9 @@ import { S3Service } from '../conteudo/s3/s3.service';
 import { RegistrationModule } from '../registration/registration.module';
 import { RetencaoService } from './lgpd/retencao.service';
 import { RedisModule } from '../redis/redis.module';
+import { TurmaPainelService } from './professor/turma-painel.service';
+import { TurmaPainelController } from './professor/turma-painel.controller';
+import { TurmaModule } from '../turma/turma.module';
 import { LgpdService } from './lgpd/lgpd.service';
 import {
   AdminLgpdController,
@@ -38,7 +41,7 @@ import {
 } from './company-registration.controller';
 
 @Module({
-  imports: [DatabaseModule, RegistrationModule, RedisModule],
+  imports: [DatabaseModule, RegistrationModule, TurmaModule, RedisModule],
   controllers: [
     AdminController,
     AdminPainelController,
@@ -46,6 +49,7 @@ import {
     AdminUsuarioAtividadeController,
     PlatformUsuarioAtividadeController,
     AdminLgpdController,
+    TurmaPainelController,
     PlatformLgpdController,
     ConvitesController,
     PlatformAdminController,
@@ -61,6 +65,7 @@ import {
     AdminPainelService,
     UsuarioAtividadeService,
     LgpdService,
+    TurmaPainelService,
     RetencaoService,
     ConvitesService,
     AdminAuditService,

@@ -860,6 +860,20 @@ export class ConvitesService {
 
   async emitirLinkRedefinicaoAluno(atorId: number, usuarioId: number) {
     const empresa = await this.getEmpresaDoAdministrador(atorId);
+    return this.emitirLinkRedefinicaoAlunoDaEmpresa(
+      empresa.id,
+      atorId,
+      usuarioId,
+    );
+  }
+
+  /** Usado também pelo professor da turma, que já foi autorizado pelo escopo da turma. */
+  async emitirLinkRedefinicaoAlunoDaEmpresa(
+    empresaId: number,
+    atorId: number,
+    usuarioId: number,
+  ) {
+    const empresa = { id: empresaId };
     const link = await this.dataSource.transaction(async (manager) => {
       const usuario = await manager.findOne(Usuario, {
         where: { id: usuarioId, empresa_id: empresa.id, role: Role.USER },
