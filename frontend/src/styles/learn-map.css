@@ -1,7 +1,7 @@
 /*
- * Aprender · mapa de módulos (canvas Aprender-tela V4).
+ * Aprender · níveis e lista de módulos (canvas Aprender-tela V4).
  * Card "Continue" e barras seguem --primary (cor da escola); segmentos,
- * personagem, chips e mapa usam a paleta fixa --sp-*. Superfícies e texto
+ * personagem e chips usam a paleta fixa --sp-*. Superfícies e texto
  * seguem o tema. Reset tipográfico com escopo porque theme.css define fonte,
  * tamanho e espaçamento em p/span/button/small/h*.
  */
@@ -159,27 +159,8 @@
 .lv-next.is-quiet { align-items: center; }
 .lv-next-hero { width: 110px; flex: 0 0 auto; }
 
-/* ---------- Território e mapa ---------- */
-.lv-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 34px 44px; }
-.lv-territory { display: flex; min-width: 0; flex: 1 1 380px; flex-direction: column; gap: 12px; }
-.lv-map { min-width: 0; flex: 1.25 1 460px; }
-/* Vertical com altura fixa: a trilha rola dentro da moldura (JourneyMap scrollable) e a página não cresce com ela. */
-.lv-map .jm .jm-frame.is-vertical { height: clamp(380px, 62vh, 620px); }
-
-/*
- * Abaixo do desktop o mapa vai para baixo da lista, na largura toda. Na vertical ele
- * ficaria uma coluna de 420 px com laterais vazias; a partir de 560 px de mapa usa a
- * horizontal (como no Início), que rola de lado dentro da moldura. Mais estreito que
- * isso (celular), volta à vertical.
- */
-@media (max-width: 1099.98px) {
-  .lv-territory, .lv-map { flex-basis: 100%; }
-
-  @container (min-width: 560px) {
-    .lv-map .jm .jm-frame.is-horizontal { display: block; }
-    .lv-map .jm .jm-frame.is-vertical { display: none; }
-  }
-}
+/* ---------- Território ---------- */
+.lv-territory { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 
 .lv-territory-head { display: flex; align-items: center; gap: 16px; }
 .lv-territory-art { width: 74px; flex: 0 0 auto; }
@@ -200,7 +181,13 @@
 }
 
 .lv-mods-title { margin-top: 10px; color: var(--lv-muted); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.lv-mods { display: flex; flex-direction: column; gap: 10px; }
+.lv-mods { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* Com a largura toda, a lista vira duas colunas em telas largas. */
+@container learn-v (min-width: 960px) {
+  .lv-mods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Cards da mesma linha com a mesma altura. */
+.lv-mods > li { display: flex; }
 
 .lv-mod {
   position: relative;
@@ -253,16 +240,7 @@ button.lv-mod:hover { transform: translateX(4px); }
 :root:not([data-theme='light']) .lv-chip.is-video { background: var(--sp-cream); color: var(--sp-black); }
 .lv-xp { font-size: 13px; font-weight: 800; }
 
-.lv-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 16px; color: var(--lv-muted); font-size: 13px; font-weight: 700; }
-.lv-legend b { color: var(--lv-text); font-weight: 800; }
-.lv-legend > span { display: inline-flex; align-items: center; gap: 7px; }
-.lv-legend i { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; }
-.lv-legend i.is-done { background: var(--sp-black); color: #FFFFFF; }
-:root:not([data-theme='light']) .lv-legend i.is-done { box-shadow: 0 0 0 2px var(--sp-cream); }
-.lv-legend i.is-here { background: var(--sp-paper); box-shadow: inset 0 0 0 4px var(--sp-blue); }
-.lv-legend i.is-next { background: var(--sp-paper); box-shadow: inset 0 0 0 2px var(--sp-black); outline: 2px dashed var(--sp-black); outline-offset: -2px; }
-.lv-legend i.is-locked { background: #E9DCC4; box-shadow: inset 0 0 0 2px #7B6A4F; color: #7B6A4F; }
-
+:root:not([data-theme='light']) 
 /* ---------- Estados ---------- */
 .lv-state {
   display: flex;
@@ -297,7 +275,6 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-next-art { width: 96px; }
   .lv-next h2 { font-size: 38px; }
   .lv-next-cta { flex: 1 1 100%; }
-  .lv-territory, .lv-map { flex-basis: 100%; }
   .lv-territory-art { width: 56px; }
   .lv-territory-head .lv-display { font-size: 38px; }
   .lv-mod { gap: 12px; padding: 10px 12px; }
@@ -316,16 +293,14 @@ button.lv-mod:hover { transform: translateX(4px); }
 
 /*
  * Desktop (≥ 1100 × 700): a tela ocupa pelo menos a área útil do <main>
- * (--sp-fit-h). Cabeçalho e card "Continue" ficam compactos. A coluna dos
- * módulos define a altura da linha (e a página rola se ela for longa); o mapa
- * acompanha essa altura, nunca menor que o resto da janela, e a trilha rola
- * dentro da moldura dele.
+ * (--sp-fit-h). Cabeçalho e card "Continue" ficam compactos; a página rola
+ * quando a lista de módulos é longa.
  */
 @media (min-width: 1100px) and (min-height: 700px) {
   .learn-v { display: flex; min-height: var(--sp-fit-h); flex-direction: column; padding: 0; }
   /*
    * A tela transborda o invólucro de altura fixa do <main>, e aí o padding inferior
-   * dele não entra na rolagem (o mapa e o último módulo encostariam na janela). Este
+   * dele não entra na rolagem (o último módulo encostaria na janela). Este
    * espaçador repõe essa folga sem ocupar espaço quando a tela cabe na janela.
    */
   .learn-v::after { content: ''; flex: 0 0 var(--sp-main-pad-y, 20px); margin-bottom: calc(-1 * var(--sp-main-pad-y, 20px)); }
@@ -342,7 +317,6 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-next h2 { font-size: clamp(28px, 4.6vh, 46px); }
   .lv-path { font-size: 13px; }
 
-  .lv-columns { display: grid; min-height: 0; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); grid-template-rows: auto; align-items: stretch; gap: 28px; }
   .lv-territory { gap: 10px; }
   .lv-territory-head { gap: 12px; }
   .lv-territory-art { width: clamp(48px, 7vh, 64px); }
@@ -353,20 +327,6 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-mods { gap: 8px; }
   .lv-mod { padding: 8px 12px; }
   .lv-mod-art { width: 52px; }
-
-  /*
-   * contain: size — o mapa não empurra a linha; a altura vem da coluna dos módulos
-   * (esticada pelo grid). O mínimo garante um mapa usável em níveis com poucos módulos.
-   */
-  .lv-map { display: flex; min-height: 420px; flex-direction: column; contain: size; }
-  .lv-map .jm { height: auto; min-height: 0; flex: 1 1 0; }
-  .lv-map .jm .jm-frame.is-vertical { height: 100%; }
-}
-
-/* Desktop (inclusive janela baixa, com a coluna do mapa mais larga): sempre a vertical ao lado da lista. */
-@media (min-width: 1100px) {
-  .lv-map .jm .jm-frame.is-horizontal { display: none; }
-  .lv-map .jm .jm-frame.is-vertical { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

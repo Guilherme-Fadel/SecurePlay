@@ -7,7 +7,6 @@ import { useDashboardJourney } from '@/hooks/useDashboard';
 import { useSectionContext } from '@/contexts/SectionContext';
 import { LearnContinue } from './LearnContinue';
 import { LearnLevels, LearnTerritoryPanel } from './LearnTerritory';
-import { LearnMap } from './LearnMap';
 import { buildLearnJourney, type LearnJourney, type TerritoryIndex } from './learnMapModel';
 import { GhostLoading } from '@/components/shared/GhostLoading';
 import type { Modulo } from '@/services/conteudo';
@@ -15,14 +14,14 @@ import '@/styles/learn-map.css';
 
 interface ModuloListProps { onSelectModulo: (moduloId: number) => void; }
 
-/** Módulos de exemplo do carregamento (só dão formato ao mapa em silhueta; o texto não aparece). */
+/** Módulos de exemplo do carregamento (só dão formato à tela em silhueta; o texto não aparece). */
 const GHOST_LEARN = buildLearnJourney([1, 2, 3, 4].map((id): Modulo => ({
   id, title: 'Módulo da jornada', description: 'Descrição do módulo.', thumbnail: null, artworkUrl: null, type: 'misto',
   category: 'Segurança', difficulty: 'iniciante', xp_total: 300, xp_bonus: 50, order: id, totalAulas: 4,
   completedAulas: id === 1 ? 4 : 0, progress: id === 1 ? 100 : 0, hasStarted: id === 1, lastAccessedAt: null, nextAulaId: null,
 })), 2);
 
-const LEAD = 'Escolha o nível. Cada parada do mapa é um módulo, com capítulos e aulas dentro.';
+const LEAD = 'Escolha o nível e abra um módulo. Cada módulo tem capítulos e aulas dentro.';
 
 function LearnHeader({ children }: { children?: ReactNode }) {
   return (
@@ -79,15 +78,15 @@ function LearnMessage({ status, onRetry }: { status: 'error' | 'empty'; onRetry:
     <div className="lv-state">
       <BrandCharacter className="lv-state-art" expression="sleepy" />
       <h2 className="lv-display">Nenhum módulo por aqui ainda</h2>
-      <p>Quando sua escola ou turma liberar módulos, eles aparecem neste mapa.</p>
+      <p>Quando sua escola ou turma liberar módulos, eles aparecem aqui.</p>
     </div>
   );
 }
 
-/** Mapa de módulos do Aprender (canvas Aprender-tela V4). */
+/** Tela Aprender: card "Continue", níveis e lista de módulos do nível escolhido. */
 export function ModuloList({ onSelectModulo }: ModuloListProps) {
   const { learn: loaded, status, refetch } = useLearnData();
-  // Carregando: o próprio mapa em silhueta, com módulos de exemplo (mesmo tamanho da tela pronta).
+  // Carregando: a própria tela em silhueta, com módulos de exemplo (mesmo tamanho da tela pronta).
   const ghost = status === 'loading';
   const learn = ghost ? GHOST_LEARN : loaded;
   const selection = useTerritorySelection(learn);
@@ -100,10 +99,7 @@ export function ModuloList({ onSelectModulo }: ModuloListProps) {
   const body = (
     <>
       <LearnContinue journey={learn} onOpenAula={openAula} onOpenModulo={onSelectModulo} />
-      <div className="lv-columns">
-        {selection.territory && <LearnTerritoryPanel territory={selection.territory} onOpenModulo={onSelectModulo} />}
-        <LearnMap journey={learn} activeTerritory={selection.index} onOpenModulo={onSelectModulo} />
-      </div>
+      {selection.territory && <LearnTerritoryPanel territory={selection.territory} onOpenModulo={onSelectModulo} />}
     </>
   );
 

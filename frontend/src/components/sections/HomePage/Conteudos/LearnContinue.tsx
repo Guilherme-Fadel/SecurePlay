@@ -13,7 +13,7 @@ interface LearnContinueProps {
 }
 
 const QUIET_TEXT = {
-  complete: { eyebrow: 'Jornada completa', title: 'Você concluiu todos os módulos!', line: 'Reveja qualquer aula quando quiser. Novos módulos aparecem neste mapa.' },
+  complete: { eyebrow: 'Jornada completa', title: 'Você concluiu todos os módulos!', line: 'Reveja qualquer aula quando quiser. Novos módulos aparecem aqui quando forem liberados.' },
   waiting: { eyebrow: 'Aguarde a liberação', title: 'Nenhum módulo liberado agora', line: 'Assim que um módulo for liberado para você, ele aparece aqui.' },
 } as const;
 
