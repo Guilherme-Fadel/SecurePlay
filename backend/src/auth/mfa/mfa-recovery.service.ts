@@ -26,11 +26,16 @@ export const MFA_RECOVERY_MINUTES = 60;
 export const MFA_RECOVERY_RESEND_COOLDOWN_MS = 60_000;
 
 export const MFA_RECOVERY_LINK_INVALID = {
-  message: 'Link de recuperação inválido ou expirado. Peça um novo à gestão da plataforma.',
+  message:
+    'Link de recuperação inválido ou expirado. Peça um novo à gestão da plataforma.',
   code: 'mfa_recovery_invalid',
 } as const;
 
-const MANAGEMENT_ROLES: readonly Role[] = [Role.ADMIN, Role.PLATFORM_ADMIN];
+const MANAGEMENT_ROLES: readonly Role[] = [
+  Role.ADMIN,
+  Role.TEACHER,
+  Role.PLATFORM_ADMIN,
+];
 
 export function hashRecoveryToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');

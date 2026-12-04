@@ -72,11 +72,16 @@ export class MfaService {
     @Optional() private readonly events?: EventEmitter2,
   ) {}
 
-  /** O MFA vale para gestão e só com a chave configurada. */
+  /** O MFA vale para gestão e professores (acesso a dados de crianças) e só com a chave configurada. */
   appliesTo(user: Pick<Usuario, 'role'>): boolean {
+    return !!mfaEncryptionKey() && this.appliesToRole(user.role);
+  }
+
+  private appliesToRole(role: Role): boolean {
     return (
-      !!mfaEncryptionKey() &&
-      (user.role === Role.ADMIN || user.role === Role.PLATFORM_ADMIN)
+      role === Role.ADMIN ||
+      role === Role.TEACHER ||
+      role === Role.PLATFORM_ADMIN
     );
   }
 
@@ -87,7 +92,7 @@ export class MfaService {
    */
   assertAvailableFor(user: Pick<Usuario, 'role' | 'mfa_enabled_at'>): void {
     if (mfaEncryptionKey() || !user.mfa_enabled_at) return;
-    if (user.role !== Role.ADMIN && user.role !== Role.PLATFORM_ADMIN) return;
+    if (!this.appliesToRole(user.role)) return;
     this.logger.error(
       'MFA_ENCRYPTION_KEY ausente ou com menos de 32 caracteres: login de conta com MFA ativo recusado',
     );
@@ -274,7 +279,9 @@ export class MfaService {
       await this.store
         .auditRecoveryCompleted(account)
         .catch(() =>
-          this.logger.error('Falha ao auditar a conclusão da recuperação de MFA'),
+          this.logger.error(
+            'Falha ao auditar a conclusão da recuperação de MFA',
+          ),
         );
     }
     this.events?.emit(NOTIFICATION_EVENTS.mfaAlterado, {
