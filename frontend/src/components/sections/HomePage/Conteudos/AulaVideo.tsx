@@ -208,7 +208,7 @@ export function AulaVideo({ aulaId, moduloId, onBack, onSelectAula, onTypeResolv
         )}
 
         {xpGanho !== null && (
-          <LessonCheckpoint variant="compact" title="Checkpoint! Aula concluída" xp={xpGanho}
+          <LessonCheckpoint variant="compact" title="Aula concluída!" xp={xpGanho}
             actions={<AppButton variant="chunky" tone="blue" icon={<ArrowRight size={18} aria-hidden="true" />} onClick={onBack}>Seguir na trilha</AppButton>} />
         )}
 

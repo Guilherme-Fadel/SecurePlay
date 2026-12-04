@@ -8,7 +8,7 @@ export const legalDocuments = {
 /* Texto jurídico aprovado: cada seção agrupa seu título e parágrafo; altere só a marcação. */
 export function LegalDocumentContent({ document }: { document: LegalDocument }) {
   if (document === 'privacy') return <>
-    <p className="legal-intro">O SecurePlay foi criado para ensinar segurança digital de um jeito divertido. Usamos apenas os dados necessários para criar seu acesso, guardar seu progresso e manter a plataforma segura.</p>
+    <p className="legal-intro">A SecurePlay foi criada para ensinar segurança digital de um jeito divertido. Usamos apenas os dados necessários para criar seu acesso, guardar seu progresso e manter a plataforma segura.</p>
     <section>
       <h2>O que guardamos</h2>
       <p>Seu nome, e-mail, data de nascimento, organização, progresso nas missões e configurações da conta. Esses dados ajudam a plataforma a funcionar, entender as faixas etárias de uso e permitem que educadores ou responsáveis acompanhem o uso quando necessário.</p>
@@ -27,7 +27,7 @@ export function LegalDocumentContent({ document }: { document: LegalDocument }) 
     </section>
   </>;
   return <>
-    <p className="legal-intro">O SecurePlay é um espaço de aprendizagem. Ao usar a plataforma, você concorda em cuidar da sua conta e respeitar as outras pessoas.</p>
+    <p className="legal-intro">A SecurePlay é um espaço de aprendizagem. Ao usar a plataforma, você concorda em cuidar da sua conta e respeitar as outras pessoas.</p>
     <section>
       <h2>Use com segurança</h2>
       <p>Não compartilhe sua senha, não tente acessar a conta de outra pessoa e conte a um adulto de confiança se algo parecer estranho.</p>

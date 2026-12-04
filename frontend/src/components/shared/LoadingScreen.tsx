@@ -12,7 +12,7 @@ const LOADING_MESSAGES = [
 
 function getLoadingMessage(progress: number, context: 'home' | 'page') {
   const messages = context === 'home' ? LOADING_MESSAGES : [
-    { max: 30, text: 'Preparando o SecurePlay...' },
+    { max: 30, text: 'Preparando a SecurePlay...' },
     { max: 60, text: 'Organizando os recursos...' },
     { max: 90, text: 'Quase pronto...' },
     { max: 100, text: 'Tudo pronto!' },
@@ -99,7 +99,7 @@ export function LoadingScreen({ ready = false, label = 'Carregando página', con
               className="app-loading-copy"
             >
               <span className="app-loading-brand">SecurePlay</span>
-              <h1>{context === 'home' ? 'Preparando seu painel' : 'Preparando o SecurePlay'}</h1>
+              <h1>{context === 'home' ? 'Preparando seu painel' : 'Preparando a SecurePlay'}</h1>
               <p>{context === 'home' ? 'Sua jornada de aprendizado está quase pronta.' : 'Estamos preparando a próxima página.'}</p>
             </motion.div>
 

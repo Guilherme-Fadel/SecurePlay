@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, KeyRound, Mail, UserRound } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CurrentUser } from '@/services/me';
 
@@ -31,7 +31,7 @@ export function ProfileAccount({ user, userLoading }: ProfileAccountProps) {
     if (!user?.email) return;
 
     try {
-      if (!navigator.clipboard) throw new Error('Clipboard indisponível');
+      if (!navigator.clipboard) throw new Error('Área de transferência indisponível');
       await navigator.clipboard.writeText(user.email);
       // O aviso role="status" anuncia a cópia; o toast de sucesso duplicaria o anúncio.
       markCopied('email');
@@ -43,7 +43,7 @@ export function ProfileAccount({ user, userLoading }: ProfileAccountProps) {
   const handleCopyLoginCode = async () => {
     if (!user?.login_code) return;
     try {
-      if (!navigator.clipboard) throw new Error('Clipboard indisponível');
+      if (!navigator.clipboard) throw new Error('Área de transferência indisponível');
       await navigator.clipboard.writeText(user.login_code);
       markCopied('code');
     } catch {
@@ -64,7 +64,6 @@ export function ProfileAccount({ user, userLoading }: ProfileAccountProps) {
           <AccessFact user={user} userLoading={userLoading} copied={copied} onCopyEmail={handleCopyEmail} onCopyCode={handleCopyLoginCode} />
           {showRegisteredName && (
             <li className="pv-fact">
-              <span className="pv-fact-icon"><UserRound size={18} aria-hidden="true" /></span>
               <span className="pv-fact-label">Nome do cadastro</span>
               <strong title={user?.name}>{user?.name}</strong>
             </li>
@@ -92,7 +91,6 @@ function AccessFact({ user, userLoading, copied, onCopyEmail, onCopyCode }: Acce
   if (user?.email) {
     return (
       <CopyFact
-        icon={<Mail size={18} aria-hidden="true" />}
         label="E-mail"
         value={user.email}
         copied={copied === 'email'}
@@ -105,7 +103,6 @@ function AccessFact({ user, userLoading, copied, onCopyEmail, onCopyCode }: Acce
   if (user?.login_code) {
     return (
       <CopyFact
-        icon={<KeyRound size={18} aria-hidden="true" />}
         label="Código escolar"
         value={user.login_code}
         mono
@@ -118,14 +115,12 @@ function AccessFact({ user, userLoading, copied, onCopyEmail, onCopyCode }: Acce
   }
   return (
     <li className="pv-fact">
-      <span className="pv-fact-icon"><Mail size={18} aria-hidden="true" /></span>
       <span className="pv-fact-label">E-mail</span>
       <strong>{userLoading ? 'Sincronizando e-mail...' : 'E-mail não informado'}</strong>
     </li>
   );
 }
 interface CopyFactProps {
-  icon: React.ReactNode;
   label: string;
   value: string;
   mono?: boolean;
@@ -135,10 +130,9 @@ interface CopyFactProps {
   onCopy: () => void;
 }
 
-function CopyFact({ icon, label, value, mono, copied, copyLabel, copiedLabel, onCopy }: CopyFactProps) {
+function CopyFact({ label, value, mono, copied, copyLabel, copiedLabel, onCopy }: CopyFactProps) {
   return (
     <li className="pv-fact">
-      <span className="pv-fact-icon">{icon}</span>
       <span className="pv-fact-label">{label}</span>
       <strong className={mono ? 'pv-mono' : undefined} title={value}>{value}</strong>
       <button

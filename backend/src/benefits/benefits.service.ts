@@ -20,7 +20,7 @@ export class BenefitsService {
     const benefitsExistente = await this.getBenefitsByTitle(data.title);
 
     if (benefitsExistente) {
-      throw new ConflictException('Já existe um beneficio com o mesmo Titulo');
+      throw new ConflictException('Já existe um benefício com o mesmo título');
     }
 
     await this.benefitsRepository.save(data);

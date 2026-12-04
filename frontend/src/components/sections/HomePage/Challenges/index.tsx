@@ -82,7 +82,7 @@ export function Challenges() {
       <header className="dk-head">
         <div>
           <h1 className="dk-display">Jogos</h1>
-          <p className="dk-lead">Descubra pistas, proteja seus segredos e ajude seus amigos brincando.</p>
+          <p className="dk-lead">Descubra pistas, proteja seus segredos e treine o que aprendeu nas aulas.</p>
         </div>
         <TokenCoins tokens={tokens} secondsLeft={secondsLeft}/>
       </header>

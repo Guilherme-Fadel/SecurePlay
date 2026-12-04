@@ -30,7 +30,8 @@ function WeekDays({ streak }: { streak: WeeklyStreak | null }) {
     <div className="hv-week-days">
       <div className="hv-week-head">
         <h2 id="hv-week-title" className="hv-display">Sua semana</h2>
-        <span>{days} {days === 1 ? 'dia seguido' : 'dias seguidos'}</span>
+        {/* Sem resposta do servidor não há sequência para mostrar: "0 dias" seria um dado falso. */}
+        {streak && <span>{days} {days === 1 ? 'dia seguido' : 'dias seguidos'}</span>}
       </div>
       <ol className="hv-days" aria-label="Dias desta semana">
         {WEEK_DAYS.map((day, index) => {
@@ -44,7 +45,7 @@ function WeekDays({ streak }: { streak: WeeklyStreak | null }) {
           );
         })}
       </ol>
-      <p className="hv-hint">{streak?.checkedToday ? 'Hoje já conta. Volte amanhã!' : 'Faça uma aula, a missão do dia ou um jogo para marcar hoje.'}</p>
+      <p className="hv-hint">{!streak ? 'Sua semana aparece aqui assim que os dados carregarem.' : streak.checkedToday ? 'Hoje já conta. Volte amanhã!' : 'Faça uma aula, a missão do dia ou um jogo para marcar hoje.'}</p>
     </div>
   );
 }
@@ -63,7 +64,7 @@ export function HomeLevelWeek({ stats, streak }: HomeLevelWeekProps) {
         <small>NÍVEL</small><b>{stats ? stats.level : '—'}</b>
       </div>
       <div className="hv-xp">
-        <p className="hv-eyebrow"><strong>{fmt(total)}</strong> XP no total</p>
+        {stats ? <p className="hv-eyebrow"><strong>{fmt(total)}</strong> XP no total</p> : <p className="hv-eyebrow">Seu progresso</p>}
         <div className="hv-xp-line">
           <strong>{stats ? `${fmt(points)} / ${fmt(range)} XP` : '— XP'}</strong>
           {/* Sem dados ainda, a linha fica reservada (vazia) para o card não crescer quando eles chegam. */}

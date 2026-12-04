@@ -45,12 +45,12 @@ interface LessonCheckpointProps {
   headingRef?: Ref<HTMLHeadingElement>;
   /** compact: faixa amarela sob o quadrinho/vídeo; full: resultado do quiz. */
   variant?: 'full' | 'compact';
-  /** Sobretítulo do resultado completo (padrão "Checkpoint!"). */
+  /** Sobretítulo do resultado completo (padrão "Mandou bem!"). */
   eyebrow?: string;
 }
 
 /** Resultado "Checkpoint": XP vem de `submitQuiz`/`concluir` (o servidor é a autoridade). */
-export function LessonCheckpoint({ title, summary, xp, actions, headingRef, variant = 'full', eyebrow = 'Checkpoint!' }: LessonCheckpointProps) {
+export function LessonCheckpoint({ title, summary, xp, actions, headingRef, variant = 'full', eyebrow = 'Mandou bem!' }: LessonCheckpointProps) {
   if (variant === 'compact') {
     return <CompactCheckpoint title={title} xp={xp} actions={actions} />;
   }
