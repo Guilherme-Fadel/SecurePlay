@@ -1,5 +1,5 @@
 /*
- * Aprender · níveis e lista de módulos (canvas Aprender-tela V4).
+ * Aprender · próxima aula e trilha de módulos por nível.
  * Card "Continue" e barras seguem --primary (cor da escola); segmentos,
  * personagem e chips usam a paleta fixa --sp-*. Superfícies e texto
  * seguem o tema. Reset tipográfico com escopo porque theme.css define fonte,
@@ -75,7 +75,7 @@
 .lv-bar { display: block; height: 10px; overflow: hidden; border-radius: 999px; background: var(--lv-rule); }
 .lv-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
 
-/* ---------- Cabeçalho e segmentos ---------- */
+/* ---------- Cabeçalho e seletor de nível ---------- */
 .lv-head {
   display: flex;
   flex-wrap: wrap;
@@ -86,7 +86,7 @@
 }
 
 .lv-head h1 { color: var(--lv-heading); font-size: 76px; }
-.lv-lead { max-width: 520px; margin-top: 12px; color: var(--lv-muted); font-size: 17px; font-weight: 600; }
+.lv-lead { max-width: 520px; margin-top: 10px; color: var(--lv-muted); font-size: 18px; font-weight: 700; }
 
 .lv-seg {
   display: flex;
@@ -146,12 +146,8 @@
 .lv-next h2 { color: var(--sp-cream); font-size: 58px; text-wrap: balance; }
 .lv-next-line { font-size: 16px; font-weight: 600; }
 
-.lv-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; font-weight: 700; }
-.lv-path li { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lv-path li + li::before { content: '›'; margin-right: 2px; font-size: 18px; font-weight: 800; opacity: 0.8; }
-.lv-path b { padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.32); color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-
-.lv-next-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; font-size: 13px; font-weight: 800; }
+.lv-next-module { font-size: 18px; font-weight: 800; }
+.lv-next-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 520px; margin-top: 4px; font-size: 14px; font-weight: 800; }
 .lv-next-progress .lv-bar { min-width: 120px; flex: 1 1 auto; background: rgba(0, 0, 0, 0.3); }
 .lv-next-progress .lv-bar > span { background: var(--sp-yellow); }
 .lv-next-cta { flex: 0 0 auto; }
@@ -159,28 +155,23 @@
 .lv-next.is-quiet { align-items: center; }
 .lv-next-hero { width: 110px; flex: 0 0 auto; }
 
-/* ---------- Território ---------- */
-.lv-territory { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
-
-.lv-territory-head { display: flex; align-items: center; gap: 16px; }
-.lv-territory-art { width: 74px; flex: 0 0 auto; }
-.lv-territory-head .lv-display { margin-top: 8px; color: var(--lv-heading); font-size: 52px; }
-.lv-territory-text { color: var(--lv-muted); font-size: 16px; line-height: 1.5; }
-.lv-territory-empty { padding: 16px; border: 2px dashed var(--lv-rule); border-radius: 18px; color: var(--lv-muted); font-weight: 600; }
-
-.lv-territory-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 2px solid var(--lv-rule);
-  border-radius: 18px;
-  background: var(--lv-paper);
-  font-size: 13px;
-  font-weight: 800;
+/* ---------- Nível escolhido ---------- */
+.lv-level { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.lv-level-head { display: flex; align-items: center; gap: 14px; }
+.lv-level-art { width: 60px; flex: 0 0 auto; }
+.lv-level-copy { min-width: 0; flex: 1 1 auto; }
+.lv-level-head .lv-display { color: var(--lv-heading); font-size: 44px; }
+.lv-level-count { flex: 0 0 auto; color: var(--lv-muted); font-size: 15px; font-weight: 800; }
+.lv-level.is-waiting .lv-level-head .lv-display { color: var(--lv-muted); }
+.lv-level-wait {
+  padding: 16px 18px;
+  border: 2px dashed var(--lv-rule);
+  border-radius: 20px;
+  color: var(--lv-muted);
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.lv-mods-title { margin-top: 10px; color: var(--lv-muted); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 .lv-mods { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* Com a largura toda, a lista vira duas colunas em telas largas. */
 @container learn-v (min-width: 960px) {
@@ -211,34 +202,21 @@ button.lv-mod:hover { transform: translateX(4px); }
 .lv-mod.is-locked { border-style: dashed; background: transparent; color: var(--lv-muted); cursor: default; }
 .lv-mod-art { width: 64px; flex: 0 0 auto; }
 .lv-mod-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 4px; }
-.lv-mod-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.lv-mod-num { color: var(--lv-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-.lv-mod-copy strong { font-size: 16px; font-weight: 800; line-height: 1.25; }
-.lv-mod-copy small { color: var(--lv-muted); font-size: 12px; font-weight: 700; }
+.lv-mod-copy strong { font-size: 18px; font-weight: 800; line-height: 1.25; }
+.lv-mod-copy small { color: var(--lv-muted); font-size: 14px; font-weight: 700; }
+.lv-mod-bar { max-width: 220px; height: 8px; }
 .lv-mod.is-locked .lv-mod-copy strong { color: var(--lv-text); }
-.lv-mod-go { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--lv-heading); font-size: 13px; font-weight: 800; }
-
-.lv-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
+.lv-mod-go {
+  flex: 0 0 auto;
+  padding: 8px 14px;
   border: 2px solid var(--sp-black);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--sp-paper);
   color: var(--sp-black);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.4;
-  text-transform: uppercase;
 }
-
-.lv-chip.is-video { background: var(--sp-black); color: #FFFFFF; }
-.lv-chip.is-quadrinho { background: var(--sp-pink); }
-.lv-chip.is-misto { background: var(--sp-yellow); }
-:root:not([data-theme='light']) .lv-chip { border-color: var(--sp-cream); }
-:root:not([data-theme='light']) .lv-chip.is-video { background: var(--sp-cream); color: var(--sp-black); }
-.lv-xp { font-size: 13px; font-weight: 800; }
+.lv-mod.is-here .lv-mod-go { background: var(--sp-yellow); box-shadow: 0 3px 0 var(--sp-black); }
 
 /* ---------- Estados ---------- */
 .lv-state {
@@ -274,11 +252,13 @@ button.lv-mod:hover { transform: translateX(4px); }
   .lv-next-art { width: 96px; }
   .lv-next h2 { font-size: 38px; }
   .lv-next-cta { flex: 1 1 100%; }
-  .lv-territory-art { width: 56px; }
-  .lv-territory-head .lv-display { font-size: 38px; }
   .lv-mod { gap: 12px; padding: 10px 12px; }
   .lv-mod-art { width: 54px; }
-  .lv-mod-go-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lv-level-art { width: 48px; }
+  .lv-level-head .lv-display { font-size: 32px; }
+  .lv-level-count { display: none; }
+  .lv-mod-go { display: grid; width: 40px; height: 40px; padding: 0; place-items: center; font-size: 0; }
+  .lv-mod-go::after { content: ''; width: 10px; height: 10px; margin-left: -3px; border-top: 3px solid currentColor; border-right: 3px solid currentColor; transform: rotate(45deg); }
   .lv-state { padding: 20px 16px; }
   .lv-state h2 { font-size: 32px; }
 }
@@ -286,7 +266,6 @@ button.lv-mod:hover { transform: translateX(4px); }
 @container learn-v (max-width: 360px) {
   .lv-head h1 { font-size: 44px; }
   .lv-next h2 { font-size: 32px; }
-  .lv-territory-head .lv-display { font-size: 32px; }
   .lv-seg b { font-size: 14px; }
 }
 
@@ -305,26 +284,20 @@ button.lv-mod:hover { transform: translateX(4px); }
   .learn-v::after { content: ''; flex: 0 0 var(--sp-main-pad-y, 20px); margin-bottom: calc(-1 * var(--sp-main-pad-y, 20px)); }
   .lv-head { flex: 0 0 auto; margin-bottom: clamp(10px, 1.8vh, 18px); }
   .lv-head h1 { font-size: clamp(44px, 6.6vh, 64px); }
-  .lv-lead { max-width: 440px; margin-top: 6px; font-size: 15px; line-height: 1.4; }
   .lv-seg { box-shadow: 0 4px 0 var(--sp-black); }
   .lv-seg button { min-height: 46px; padding: 6px 14px 6px 10px; }
+  .lv-lead { max-width: 440px; margin-top: 6px; font-size: 16px; line-height: 1.4; }
+  .lv-level-art { width: clamp(44px, 6vh, 56px); }
+  .lv-level-head .lv-display { font-size: clamp(28px, 4vh, 40px); }
 
   .lv-next { flex: 0 0 auto; flex-wrap: nowrap; gap: 24px; margin-bottom: clamp(12px, 2vh, 22px); padding: clamp(12px, 1.8vh, 20px) 26px; border-radius: 28px; box-shadow: 0 6px 0 var(--sp-black); }
   .lv-next-art { width: clamp(72px, 10.5vh, 108px); }
   .lv-next-hero { width: clamp(64px, 9vh, 96px); }
   .lv-next-copy { gap: 6px; }
   .lv-next h2 { font-size: clamp(28px, 4.6vh, 46px); }
-  .lv-path { font-size: 13px; }
 
-  .lv-territory { gap: 10px; }
-  .lv-territory-head { gap: 12px; }
-  .lv-territory-art { width: clamp(48px, 7vh, 64px); }
-  .lv-territory-head .lv-display { margin-top: 4px; font-size: clamp(30px, 4.4vh, 44px); }
-  .lv-territory-text { font-size: 14px; line-height: 1.45; }
-  .lv-territory-progress { gap: 6px; padding: 10px 14px; }
-  .lv-mods-title { margin-top: 2px; }
   .lv-mods { gap: 8px; }
-  .lv-mod { padding: 8px 12px; }
+  .lv-mod { padding: 10px 14px; }
   .lv-mod-art { width: 52px; }
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Folder } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AulaListItem } from './AulaListItem';
-import { formatModuleNumber, initialChapterIndex, type ModuleChapterState, type ModulePageData } from './ModulePageModel';
+import { initialChapterIndex, type ModuleChapterState, type ModuleLesson, type ModulePageData } from './ModulePageModel';
 
 const STATE_CLASS: Record<ModuleChapterState, string> = {
   done: 'is-done', current: 'is-current', progress: 'is-progress', locked: 'is-locked',
@@ -14,6 +14,14 @@ function stateLabel(state: ModuleChapterState, fresh: boolean): string {
   if (state === 'done') return 'Concluído';
   if (state === 'locked') return 'Bloqueado';
   return state === 'current' && fresh ? 'Comece aqui' : 'Em andamento';
+}
+
+/** A aula anterior já mostrou o mesmo aviso de bloqueio: esta não repete a frase. */
+function repeatsLock(lessons: ModuleLesson[], index: number): boolean {
+  const previous = lessons[index - 1]?.aula;
+  const current = lessons[index].aula;
+  return !!previous && previous.status === 'locked' && current.status === 'locked'
+    && previous.lock_reason === current.lock_reason && previous.opens_at === current.opens_at;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -94,8 +102,7 @@ export function ModulePageChapters({ moduloId, page, onSelectAula }: ModulePageC
   return (
     <section className="mv-chapters" aria-labelledby={`mv-${moduloId}-capitulos-titulo`}>
       <h2 id={`mv-${moduloId}-capitulos-titulo`} className="mv-section-title">
-        Os capítulos deste módulo
-        <strong>{formatModuleNumber(total)} {total === 1 ? 'parte' : 'partes'}, {formatModuleNumber(page.total)} {page.total === 1 ? 'aula' : 'aulas'}</strong>
+        <strong>Capítulos</strong>
       </h2>
 
       <div className={`mv-cbar${paged ? ' is-paged' : ''}`}>
@@ -124,7 +131,7 @@ export function ModulePageChapters({ moduloId, page, onSelectAula }: ModulePageC
                 onClick={() => select(index)}
                 onKeyDown={(event) => onKeyDown(event, index)}
               >
-                <small><Folder size={14} strokeWidth={2.6} aria-hidden="true" />Capítulo {item.number}</small>
+                <small>Capítulo {item.number}</small>
                 <strong>{item.title}</strong>
                 <em>{item.done} de {item.total} {item.total === 1 ? 'aula concluída' : 'aulas concluídas'}</em>
                 <span className="mv-pbar" aria-hidden="true"><span style={{ width: `${Math.round((item.done / Math.max(item.total, 1)) * 100)}%` }} /></span>
@@ -149,7 +156,7 @@ export function ModulePageChapters({ moduloId, page, onSelectAula }: ModulePageC
           className={`mv-chapter ${STATE_CLASS[chapter.state]}`}
         >
           <header className="mv-chapter-head">
-            <span className="mv-chapter-icon" aria-hidden="true"><Folder size={22} strokeWidth={2.4} /></span>
+            <span className="mv-chapter-icon" aria-hidden="true">{chapter.number}</span>
             <div className="mv-chapter-title">
               <small>Capítulo {chapter.number} de {total}</small>
               <h3 className="mv-display">{chapter.title}</h3>
@@ -160,9 +167,16 @@ export function ModulePageChapters({ moduloId, page, onSelectAula }: ModulePageC
             </div>
           </header>
           <ol className="mv-chapter-body" aria-label={`Aulas do capítulo ${chapter.number}`}>
-            {chapter.lessons.map((lesson) => (
+            {chapter.lessons.map((lesson, index) => (
               <li key={lesson.aula.id}>
-                <AulaListItem aula={lesson.aula} number={lesson.number} isNext={lesson.isNext} fresh={fresh} onSelect={onSelectAula} />
+                <AulaListItem
+                  aula={lesson.aula}
+                  number={lesson.number}
+                  isNext={lesson.isNext}
+                  fresh={fresh}
+                  repeatsLock={repeatsLock(chapter.lessons, index)}
+                  onSelect={onSelectAula}
+                />
               </li>
             ))}
           </ol>

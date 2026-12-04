@@ -163,6 +163,52 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 .lesson-step.is-next { color: var(--lv-muted); }
 .lesson-step.is-next i { border-style: dashed; border-color: var(--lv-muted); }
 
+/* ---------- Modo foco: a aula cobre a tela toda, menu incluído ---------- */
+.lesson-v.is-focused {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  max-width: none;
+  padding: 0 clamp(16px, 4vw, 48px) 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--lv-bg);
+}
+.lesson-v.is-focused > .lesson-back,
+.lesson-v.is-focused > .lesson-head { display: none; }
+.lesson-v.is-focused .lesson-layout { width: 100%; max-width: 920px; margin: 0 auto; }
+.lesson-focusbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  width: 100%;
+  max-width: 920px;
+  align-items: center;
+  gap: 16px;
+  margin: 0 auto 20px;
+  padding: 16px 0 12px;
+  background: var(--lv-bg);
+}
+.lesson-focus-exit {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: var(--app-line);
+  border-radius: 16px;
+  background: var(--lv-pane);
+  color: var(--lv-text);
+  cursor: pointer;
+}
+.lesson-focus-exit:hover { background: var(--lv-raised); }
+.lesson-focus-title { min-width: 0; max-width: 34%; flex: 0 1 auto; overflow: hidden; color: var(--lv-muted); font-size: 15px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-focusbar .lesson-progress-bar { height: 16px; flex: 1 1 auto; border: 2px solid var(--lv-line); }
+.lesson-v.is-focused .lesson-body { font-size: 22px; }
+.lesson-v.is-focused .lesson-step-title { font-size: 54px; }
+.lesson-v.is-focused :is(.lesson-scene p, .lesson-act-list span, .lesson-note) { font-size: 20px; }
+
 /* ---------- Layout ---------- */
 .lesson-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px; }
 .lesson-main { flex: 999 1 560px; min-width: 0; }
@@ -302,9 +348,6 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 
 /* ---------- Rodapé de progresso ---------- */
 .lesson-footer { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
-.lesson-progress { display: flex; align-items: center; gap: 12px; color: var(--lv-muted); font-size: 13px; font-weight: 800; }
-.lesson-progress > span { flex: 0 1 auto; min-width: 0; }
-.lesson-progress strong { color: var(--lv-text); }
 .lesson-progress-bar { flex: 1 1 120px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--lv-rule); }
 .lesson-progress-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.3s ease; }
 .lesson-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--lv-muted); font-size: 14px; font-weight: 700; }
@@ -413,6 +456,13 @@ button.lesson-mini-row:hover { border-color: var(--lv-rule); }
   .lesson-box h2 { font-size: clamp(24px, 3.4vh, 32px); }
   .lesson-mini-row { padding: 9px 10px; }
   .lesson-mini i { width: 34px; height: 34px; }
+
+  .lesson-v.is-focused { height: auto; padding-bottom: 24px; }
+  .lesson-v.is-focused .lesson-focusbar { margin-bottom: 14px; }
+  .lesson-v.is-focused .lesson-step-title { font-size: clamp(34px, 5.4vh, 54px); }
+  .lesson-v.is-focused :is(.lesson-scene p, .lesson-act-list span, .lesson-note) { font-size: 20px; }
+  .lesson-v.is-focused .lesson-player { max-height: calc(100dvh - 260px); }
+  .lesson-v.is-focused .lesson-comic img { max-height: calc(100dvh - 280px); }
 }
 
 /*

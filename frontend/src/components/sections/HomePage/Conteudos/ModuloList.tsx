@@ -21,7 +21,7 @@ const GHOST_LEARN = buildLearnJourney([1, 2, 3, 4].map((id): Modulo => ({
   completedAulas: id === 1 ? 4 : 0, progress: id === 1 ? 100 : 0, hasStarted: id === 1, lastAccessedAt: null, nextAulaId: null,
 })), 2);
 
-const LEAD = 'Escolha o nível e abra um módulo. Cada módulo tem capítulos e aulas dentro.';
+const LEAD = 'Siga a sua trilha, uma aula por vez.';
 
 function LearnHeader({ children }: { children?: ReactNode }) {
   return (
@@ -83,7 +83,7 @@ function LearnMessage({ status, onRetry }: { status: 'error' | 'empty'; onRetry:
   );
 }
 
-/** Tela Aprender: card "Continue", níveis e lista de módulos do nível escolhido. */
+/** Tela Aprender: a próxima aula em destaque, o seletor de nível e os módulos do nível escolhido. */
 export function ModuloList({ onSelectModulo }: ModuloListProps) {
   const { learn: loaded, status, refetch } = useLearnData();
   // Carregando: a própria tela em silhueta, com módulos de exemplo (mesmo tamanho da tela pronta).

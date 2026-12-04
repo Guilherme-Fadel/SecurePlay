@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { ArrowLeft, Check, Folder, Play, SquarePlay, Star } from 'lucide-react';
+import { ArrowLeft, Check, Play } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Pebble } from '@/components/ui/visuals/Pebble';
 import { getModuleArtwork } from '@/lib/staticArtwork';
@@ -24,7 +24,7 @@ interface ModulePageHeroProps {
   onSelectAula: (aulaId: number) => void;
 }
 
-/** Card na cor da escola: identificação, fatos do módulo, progresso e a próxima aula. */
+/** Card na cor da escola: identificação, total de aulas e XP, progresso e a próxima aula. */
 export function ModulePageHero({ modulo, page, number, onSelectAula }: ModulePageHeroProps) {
   const { completed, total } = page;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
@@ -36,17 +36,9 @@ export function ModulePageHero({ modulo, page, number, onSelectAula }: ModulePag
         <p className="mv-eyebrow">{eyebrow}</p>
         <h1 id="mv-hero-title" className="mv-display">{modulo.title}</h1>
         {modulo.description && <p className="mv-hero-desc">{modulo.description}</p>}
-        <ul className="mv-facts" aria-label="Sobre o módulo">
-          <li className="mv-fact"><Folder size={18} strokeWidth={2.4} aria-hidden="true" /><b>{formatModuleNumber(page.chapters.length)}</b> {page.chapters.length === 1 ? 'capítulo' : 'capítulos'}</li>
-          <li className="mv-fact">
-            <SquarePlay size={18} strokeWidth={2.4} aria-hidden="true" />
-            <b>{formatModuleNumber(total)}</b> {total === 1 ? 'aula' : 'aulas'}{page.typesLabel && ` · ${page.typesLabel}`}
-          </li>
-          <li className="mv-fact">
-            <Star size={18} className="mv-star" strokeWidth={1.6} aria-hidden="true" />
-            <b>{formatModuleNumber(modulo.xp_total)} XP</b>{modulo.xp_bonus > 0 && ` + ${formatModuleNumber(modulo.xp_bonus)} de bônus ao concluir`}
-          </li>
-        </ul>
+        <p className="mv-hero-sum">
+          {formatModuleNumber(total)} {total === 1 ? 'aula' : 'aulas'} · {formatModuleNumber(modulo.xp_total + modulo.xp_bonus)} XP
+        </p>
       </div>
       <div className="mv-hero-side">
         <p className="mv-display mv-count">{formatModuleNumber(completed)}/{formatModuleNumber(total)} <small>{total === 1 ? 'aula' : 'aulas'}</small></p>
