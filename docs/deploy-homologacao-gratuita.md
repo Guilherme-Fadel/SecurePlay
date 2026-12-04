@@ -54,6 +54,19 @@ O backend usa a API do S3. `AWS_REGION` e `S3_ENDPOINT` precisam combinar com o 
 
 O navegador envia a arte direto ao bucket por POST assinado. Por isso o bucket precisa de uma regra de CORS que libere `POST`, `PUT` e `GET` vindos do domínio do frontend de homologação.
 
+O `GET` com CORS também é usado pela loja de Colecionáveis: a miniatura de cada peça é recortada lendo os pixels da arte no navegador. Sem essa regra, as artes aparecem, mas a miniatura mostra o personagem inteiro vestindo a peça em vez do acessório recortado. Exemplo de regra (S3 › Permissões › CORS):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://<PROJETO>.pages.dev", "https://app.<DOMINIO>"],
+    "AllowedMethods": ["GET", "POST", "PUT"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
 **Cloudflare R2 (alternativa):** crie um bucket Standard chamado `secureplay-media` e um token S3 restrito a esse bucket. Configure:
 
 - `S3_BUCKET_NAME=secureplay-media`
