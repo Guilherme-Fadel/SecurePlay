@@ -197,6 +197,18 @@ export async function reativarUsuario(usuarioId: number, motivo: string, empresa
   return response.data;
 }
 
+export interface ResultadoLote {
+  alterados: number[];
+  falhas: { id: number; motivo: string }[];
+}
+
+/** Inativa ou reativa vários usuários da própria instituição de uma vez (até 100). */
+export async function alterarStatusEmLote(ids: number[], ativar: boolean, motivo: string): Promise<ResultadoLote> {
+  const response = await api.post('/admin/empresa/usuarios-lote/status', { ids, ativar, motivo });
+  invalidateAdminResources(undefined, 'users', 'nicknames', 'summary', 'audit-events');
+  return response.data;
+}
+
 /**
  * Só gestão da plataforma: redefine o MFA do usuário com o código atual do app de quem
  * pede. O usuário recebe por e-mail um link de uso único para cadastrar o app de novo.

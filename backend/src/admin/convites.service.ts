@@ -853,6 +853,33 @@ export class ConvitesService {
     return this.inativarUsuarioDaEmpresa(empresa.id, userId, usuarioId, motivo);
   }
 
+  /** Inativa ou reativa vários usuários; cada um segue as mesmas regras e auditoria da ação individual. */
+  async alterarAtivoEmLote(
+    userId: number,
+    ids: number[],
+    ativar: boolean,
+    motivo: string,
+  ) {
+    const empresa = await this.getEmpresaDoAdministrador(userId);
+    const unicos = [...new Set(ids)];
+    const resultado = {
+      alterados: [] as number[],
+      falhas: [] as { id: number; motivo: string }[],
+    };
+    for (const id of unicos) {
+      try {
+        await this.alterarAtivo(id, userId, empresa.id, ativar, motivo);
+        resultado.alterados.push(id);
+      } catch (erro) {
+        resultado.falhas.push({
+          id,
+          motivo: erro instanceof Error ? erro.message : 'Falha inesperada',
+        });
+      }
+    }
+    return resultado;
+  }
+
   async reativarUsuario(userId: number, usuarioId: number, motivo: string) {
     const empresa = await this.getEmpresaDoAdministrador(userId);
     return this.reativarUsuarioDaEmpresa(empresa.id, userId, usuarioId, motivo);

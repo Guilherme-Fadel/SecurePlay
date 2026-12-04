@@ -17,7 +17,10 @@ import { PresignLogoDto } from './dto/presign-logo.dto';
 import { Roles } from '../auth/roles.decorator';
 import { Role } from '../auth/roles.enum';
 import { Throttle } from '@nestjs/throttler';
-import { ChangeUserStatusDto } from './dto/change-user-status.dto';
+import {
+  ChangeUserStatusDto,
+  ChangeUsersStatusBatchDto,
+} from './dto/change-user-status.dto';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 
 import { filtrosDeTurmaDaQuery } from '../turma/turma-usuarios';
@@ -166,6 +169,20 @@ export class AdminController {
     return this.convitesService.inativarUsuario(
       req.user.userId,
       Number(id),
+      dto.motivo,
+    );
+  }
+
+  @Post('usuarios-lote/status')
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  async alterarStatusEmLote(
+    @Request() req: AdminRequest,
+    @Body() dto: ChangeUsersStatusBatchDto,
+  ) {
+    return this.convitesService.alterarAtivoEmLote(
+      req.user.userId,
+      dto.ids,
+      dto.ativar,
       dto.motivo,
     );
   }

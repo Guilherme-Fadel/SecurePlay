@@ -24,6 +24,7 @@ import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import { obterAcessosUsuarios } from '@/services/usuarioAtividade';
 import { UsuarioAtividadePanel } from './usuarios/UsuarioAtividadePanel';
 import { ExportarCsv } from './ExportarCsv';
+import { UsuariosLoteBar } from './usuarios/UsuariosLoteBar';
 import { UsuarioPrivacidadePanel } from './usuarios/UsuarioPrivacidadePanel';
 import { dataHora, quandoRelativo, ultimoAcesso } from './usuarios/acessoFormat';
 
@@ -57,12 +58,14 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const usuarios = query.data ?? emptyResult;
   // Último acesso: só no escopo de uma instituição (a da conta ou a escolhida pela plataforma).
   const escopoInstituicao = !(user?.role === 'platform_admin' && !empresaId);
+  const podeLote = consoleMode && !empresaId && user?.role === 'admin';
   const idsDaPagina = usuarios.items.map((item) => item.id);
   const acessos = useCachedQuery(adminQueryKey('users', empresaId, { acessos: idsDaPagina }), () => obterAcessosUsuarios(idsDaPagina, empresaId), { enabled: !usuarioId && escopoInstituicao && idsDaPagina.length > 0 });
   const loading = query.loading;
   const loadError = Boolean(query.error);
   const [statusChange, setStatusChange] = useState<{ usuario: UsuarioEmpresa; action: 'inativar' | 'reativar'; empresaId?: number } | null>(null);
   const [reason, setReason] = useState('');
+  const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(new Set());
   const [resetLink, setResetLink] = useState<{ userId: number; value: string } | null>(null);
   const [mfaRecoveryOpen, setMfaRecoveryOpen] = useState(false);
   // Recuperar MFA: só gestão da plataforma, para outra conta, ativa, com MFA ativo ou recuperação pendente.
@@ -182,6 +185,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const reativar = (usuario: UsuarioEmpresa) => solicitarAlteracao(usuario, 'reativar');
 
   const columns: AdminDataGridColumn<UsuarioEmpresa>[] = [
+    ...(podeLote ? [{ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (usuario: UsuarioEmpresa) => usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${usuario.name}`} checked={selecionados.has(usuario.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(usuario.id); else proximo.delete(usuario.id); return proximo; })} /> : null }] : []),
     { key: 'name', label: 'Nome', render: (usuario) => <><strong>{usuario.name}</strong>{usuario.role === 'admin' && <small>Administrador</small>}{usuario.role === 'teacher' && <small>Professor</small>}{usuario.role === 'platform_admin' && <small>Gestão da plataforma</small>}</> },
     { key: 'nickname', label: 'Apelido', render: (usuario) => usuario.nickname || '—' },
     { key: 'turma', label: 'Turma', render: (usuario) => usuario.turma?.nome ?? '—' },
@@ -264,6 +268,11 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
         usuario={detail.data}
         onClose={() => setMfaRecoveryOpen(false)}
         onDone={(message) => { setMfaRecoveryOpen(false); setFeedback(message); detail.refetch(); }}
+      />}
+      {podeLote && selecionados.size > 0 && !usuarioId && <UsuariosLoteBar
+        ids={[...selecionados]}
+        onLimpar={() => setSelecionados(new Set())}
+        onConcluido={(mensagem) => { setSelecionados(new Set()); setFeedback(mensagem); query.refetch(); }}
       />}
       {usuarioId ? <AdminRecordCard className="admin-user-editor" busy={detail.loading}>
         {detail.loading ? <LoadingIndicator label="Carregando usuário" /> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
