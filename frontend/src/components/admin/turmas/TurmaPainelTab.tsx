@@ -18,6 +18,14 @@ function BarraAula({ aula }: { aula: AulaDoPainel }) {
   </li>;
 }
 
+/** Abre a impressão só com o painel; "Salvar como PDF" do navegador gera o arquivo. */
+function imprimirPainel() {
+  const limpar = () => { document.body.classList.remove('imprimindo-painel'); window.removeEventListener('afterprint', limpar); };
+  document.body.classList.add('imprimindo-painel');
+  window.addEventListener('afterprint', limpar);
+  window.print();
+}
+
 /** Andamento da turma: quem está parado, quanto cada aula avançou e onde a turma mais erra. */
 export function TurmaPainelTab({ escopo, turmaId }: { escopo: EscopoTurmas; turmaId: number }) {
   const query = useCachedQuery(adminQueryKey('classes', escopo.empresaId, { turmaId, painel: true }), () => obterPainelTurma(turmaId));
@@ -25,6 +33,8 @@ export function TurmaPainelTab({ escopo, turmaId }: { escopo: EscopoTurmas; turm
   if (!query.data) return <p role="alert">Não foi possível carregar o painel. <AppButton variant="ghost" size="sm" onClick={query.refetch}>Tentar novamente</AppButton></p>;
   const painel = query.data;
   return <section className="turma-painel" aria-label="Painel da turma">
+    <div className="turma-painel-acoes"><AppButton variant="ghost" size="sm" onClick={imprimirPainel}>Imprimir ou salvar em PDF</AppButton></div>
+    <p className="turma-painel-impressao">Relatório de andamento da turma · gerado em {new Date().toLocaleDateString('pt-BR')}</p>
     <dl className="turma-painel-totais">
       <div><dt>Alunos</dt><dd>{painel.totalAlunos}</dd></div>
       <div><dt>Ativos nos últimos 7 dias</dt><dd>{painel.ativosUltimos7Dias}</dd></div>

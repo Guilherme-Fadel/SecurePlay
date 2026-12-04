@@ -37,3 +37,14 @@
   .folha-acesso, .folha-acesso * { visibility: visible !important; }
   .folha-acesso { position: absolute; inset: 0 auto auto 0; width: 100%; grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Relatório da turma: impressão só do painel, com o cabeçalho de data. */
+.turma-painel-acoes { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.turma-painel-impressao { display: none; margin: 0 0 12px; font-size: 13px; }
+@media print {
+  body.imprimindo-painel * { visibility: hidden !important; }
+  body.imprimindo-painel .turma-painel, body.imprimindo-painel .turma-painel * { visibility: visible !important; }
+  body.imprimindo-painel .turma-painel { position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; background: #fff; }
+  body.imprimindo-painel .turma-painel-acoes { display: none !important; }
+  body.imprimindo-painel .turma-painel-impressao { display: block; }
+}
