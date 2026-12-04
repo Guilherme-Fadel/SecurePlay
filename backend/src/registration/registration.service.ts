@@ -6,6 +6,11 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import {
+  IDADE_CONSENTIMENTO,
+  TERMOS_VERSAO,
+  idadeEm,
+} from '../common/legal/termos';
 import { createHash, randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -447,6 +452,14 @@ export class RegistrationService {
           ),
           birth_date: pending.birth_date,
           email_verified_at: now,
+          termos_versao: TERMOS_VERSAO,
+          termos_aceitos_em: now,
+          consentimento_status:
+            // Aluno de escola não informa nascimento: presume-se menor e a escola atesta.
+            role === Role.USER &&
+            (idadeEm(pending.birth_date) ?? 0) < IDADE_CONSENTIMENTO
+              ? 'pendente'
+              : 'nao_exigido',
           password_change_required: true,
           password_setup_token_hash: this.hash(passwordSetupToken),
           password_setup_expires_at: new Date(

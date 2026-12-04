@@ -56,6 +56,34 @@ export class Usuario {
   @Column({ type: 'date', nullable: true })
   birth_date: string | null;
 
+  /** Versão dos termos/privacidade aceita no cadastro (ver common/legal/termos.ts). */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  termos_versao: string | null;
+
+  @Column({ type: 'datetime', precision: 6, nullable: true })
+  termos_aceitos_em: Date | null;
+
+  /** nao_exigido | pendente | confirmado | revogado (responsável de menor de 13 anos). */
+  @Column({ type: 'varchar', length: 16, default: 'nao_exigido' })
+  consentimento_status: string;
+
+  /** Quem atesta: 'escola' (registro pela instituição) ou 'responsavel' (confirmação do próprio responsável). */
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  consentimento_origem: string | null;
+
+  @Column({ type: 'datetime', precision: 6, nullable: true })
+  consentimento_registrado_em: Date | null;
+
+  @Column({ type: 'int', nullable: true })
+  consentimento_registrado_por: number | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  consentimento_observacao: string | null;
+
+  /** Preenchido quando a conta foi anonimizada (LGPD); a conta fica inativa e sem dados pessoais. */
+  @Column({ type: 'datetime', precision: 6, nullable: true })
+  anonimizado_em: Date | null;
+
   @Column({ type: 'datetime', nullable: true })
   email_verified_at: Date | null;
 
