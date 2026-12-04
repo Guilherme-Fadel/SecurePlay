@@ -171,7 +171,7 @@ interface JourneyNodeItemProps {
 function JourneyNodeItem({ node, style, opens, selected, onSelect }: JourneyNodeItemProps) {
   const content = (
     <>
-      <Pebble src={node.art} state={node.state} pixelated className="jm-pebble" />
+      <Pebble src={node.art} state={node.state} className="jm-pebble" />
       <span className="jm-label" aria-hidden="true">{node.title}<small>{node.caption}</small></span>
     </>
   );

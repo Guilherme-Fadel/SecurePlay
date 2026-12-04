@@ -1153,7 +1153,9 @@
   transform: translate(-50%, -50%);
 }
 
-.app-pebble > img.is-pixelated { image-rendering: pixelated; }
+/* Sem image-rendering: pixelated. As artes (512px) aparecem bem menores que o
+   original, e o vizinho mais próximo descarta pixels ao reduzir, o que deixa a
+   pixel art craquelada. A redução suave do navegador preserva o desenho. */
 .app-pebble.is-locked > img { opacity: 0.45; filter: grayscale(1); }
 
 .app-pebble-content {

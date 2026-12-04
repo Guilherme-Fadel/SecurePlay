@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import { spendsToken, type GameCardData } from './games';
-import { deckToneFor, isPixelArt } from './gameDeckTheme';
+import { deckToneFor } from './gameDeckTheme';
 import { cardNumber, poseTransform, type CardPose } from './gameDeckLayout';
 
 interface GameDeckFaceProps {
@@ -35,7 +35,6 @@ export function GameDeckFace({ game, index, total }: GameDeckFaceProps) {
               width={126}
               height={126}
               draggable={false}
-              className={isPixelArt(game.image) ? 'is-pixel' : undefined}
               onError={() => setArtFailed(true)}
             />
           ) : (

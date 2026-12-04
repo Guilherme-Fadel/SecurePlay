@@ -263,7 +263,7 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
 
       {phase === 'result' && (<WorldResult title={won ? 'Você descobriu a palavra!' : 'Quase lá!'} kicker={won ? 'Palavra aberta' : 'Fim das tentativas'} hero={<>
             <div className={`bp-open${won ? '' : ' is-closed'}`} aria-hidden="true">
-              <span className="bp-open-in"><img className="gw-px" src={ARTWORK} alt="" width={116} height={116}/></span>
+              <span className="bp-open-in"><img src={ARTWORK} alt="" width={116} height={116}/></span>
               <span className="bp-open-door"><span className="bp-open-handle"/></span>
             </div>
             <div className="bp-word" role="img" aria-label={`A palavra era ${answer}`}>

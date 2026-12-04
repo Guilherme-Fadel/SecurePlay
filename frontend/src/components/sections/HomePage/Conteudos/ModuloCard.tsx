@@ -23,7 +23,7 @@ export function ModuloCard({ item, onOpen }: ModuloCardProps) {
   const percent = percentOf(modulo.completedAulas, modulo.totalAulas);
   const head = (
     <>
-      <Pebble src={getModuleArtwork(modulo)} state={item.state} pixelated className="lv-mod-art" />
+      <Pebble src={getModuleArtwork(modulo)} state={item.state} className="lv-mod-art" />
       <span className="lv-mod-copy">
         <strong>{modulo.title}</strong>
         {item.state !== 'locked' && item.state !== 'done' && (

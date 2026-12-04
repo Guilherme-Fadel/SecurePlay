@@ -21,8 +21,6 @@ interface PebbleProps {
   size?: number | string;
   /** Estado anunciado a leitores de tela quando o contexto não o descreve. */
   stateLabel?: string;
-  /** Mantém pixels nítidos em pixel art. */
-  pixelated?: boolean;
   /** Conteúdo central no lugar da arte, como um número de etapa. */
   children?: ReactNode;
   className?: string;
@@ -33,13 +31,13 @@ function sizeStyle(size: PebbleProps['size']): CSSProperties | undefined {
   return { width: typeof size === 'number' ? `${size}px` : size };
 }
 
-export function Pebble({ src, alt = '', state = 'next', size, stateLabel, pixelated = false, children, className }: PebbleProps) {
+export function Pebble({ src, alt = '', state = 'next', size, stateLabel, children, className }: PebbleProps) {
   return (
     <span className={cn('app-pebble', `is-${state}`, className)} style={sizeStyle(size)}>
       <svg viewBox="-5 -5 169 154" aria-hidden="true" focusable="false">
         <path transform={SYMBOL_TRANSFORM} d={PEBBLE_PATH} />
       </svg>
-      {src && <img src={src} alt={alt} className={pixelated ? 'is-pixelated' : undefined} decoding="async" draggable={false} />}
+      {src && <img src={src} alt={alt} decoding="async" draggable={false} />}
       {children !== undefined && children !== null && <span className="app-pebble-content">{children}</span>}
       {state === 'done' && <span className="app-pebble-badge" aria-hidden="true"><Check size={14} strokeWidth={3.6} /></span>}
       {state === 'locked' && <span className="app-pebble-badge is-locked" aria-hidden="true"><Lock size={13} strokeWidth={3} /></span>}
