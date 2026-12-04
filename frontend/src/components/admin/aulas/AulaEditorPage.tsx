@@ -11,7 +11,7 @@ import { EditorConteudo } from './EditorConteudo';
 import { EditorDados } from './EditorDados';
 import { EditorPublicar } from './EditorPublicar';
 import { EditorQuiz } from './EditorQuiz';
-import { aulaPath, PASSOS, type PassoEditor } from './aulasRotas';
+import { aulaPath, moduloPath, MODULOS_PATH, PASSOS, type PassoEditor } from './aulasRotas';
 import { useRascunhoAula, type EstadoSalvamento } from './useRascunhoAula';
 
 const TEXTO_ESTADO: Record<EstadoSalvamento, string> = {
@@ -48,7 +48,7 @@ export function AulaEditorPage({ aulaId, passo }: { aulaId: number; passo: Passo
     (destino) => !dadosSujos && destino.pathname.startsWith(`/admin/aulas/${aulaId}/`));
 
   if (rascunho.carregando && !detalhe) return <LoadingIndicator layout="page" label="Carregando aula" />;
-  if (!detalhe) return <section className="admin-console-unavailable" role="alert"><h1>Aula indisponível</h1><p>{rascunho.erroCarga}</p><button type="button" onClick={() => void rascunho.recarregar()}>Tentar novamente</button><Link to="/admin/aulas">Voltar</Link></section>;
+  if (!detalhe) return <section className="admin-console-unavailable" role="alert"><h1>Aula indisponível</h1><p>{rascunho.erroCarga}</p><button type="button" onClick={() => void rascunho.recarregar()}>Tentar novamente</button><Link to={MODULOS_PATH}>Voltar</Link></section>;
 
   const irPara = (etapa: number | null) => {
     if (etapa !== null) setEtapaAtiva(etapa);
@@ -60,7 +60,7 @@ export function AulaEditorPage({ aulaId, passo }: { aulaId: number; passo: Passo
     <AdminPageHeader title={detalhe.aula.title} description="Monte a aula em etapas e blocos. O rascunho é salvo sozinho; os alunos só veem o que você publicar."
       action={<div className="aula-editor-acoes">
         {documento && <span className={`aula-salvamento is-${estado}`} role="status">{TEXTO_ESTADO[estado]}</span>}
-        <Link className="admin-console-back-link" to="/admin/aulas">Aulas</Link>
+        <Link className="admin-console-back-link" to={moduloPath(detalhe.aula.modulo_id)}>Módulo</Link>
       </div>} />
     <nav className="admin-company-editor-tabs" aria-label="Passos do editor">
       {PASSOS.map((p) => <Link key={p.id} to={aulaPath(aulaId, p.id)} aria-current={p.id === passo ? 'page' : undefined}>{p.rotulo}</Link>)}

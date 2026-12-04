@@ -23,14 +23,66 @@ export interface AulaResumoAdmin {
   rascunho_atualizado_em: string | null;
 }
 
+export type DificuldadeModulo = 'iniciante' | 'intermediario' | 'avancado';
+
 export interface ModuloAdmin {
   id: number;
   title: string;
+  /** `galeria:<nome>`, chave S3 enviada pelo admin ou valor antigo. */
+  arte: string | null;
+  /** URL assinada quando a arte foi enviada; null nos outros casos. */
+  arte_url: string | null;
   learning_path: string;
-  difficulty: string;
+  difficulty: DificuldadeModulo;
   order: number;
   active: boolean;
   aulas: AulaResumoAdmin[];
+}
+
+export interface ModuloDados {
+  title: string;
+  description: string;
+  category: string;
+  learning_path: string;
+  difficulty: DificuldadeModulo;
+  xp_bonus: number;
+  active: boolean;
+  arte: string | null;
+}
+
+export interface ModuloDetalheAdmin extends ModuloDados {
+  id: number;
+  type: string;
+  xp_total: number;
+  order: number;
+  arte_url: string | null;
+}
+
+export const criarModulo = async (dados: Partial<ModuloDados> & { title: string }): Promise<ModuloDetalheAdmin> =>
+  (await api.post(`${BASE}/modulos`, dados)).data;
+
+export const detalheModulo = async (id: number): Promise<ModuloDetalheAdmin> => (await api.get(`${BASE}/modulos/${id}`)).data;
+
+export const atualizarModulo = async (id: number, dados: Partial<ModuloDados>): Promise<ModuloDetalheAdmin> =>
+  (await api.patch(`${BASE}/modulos/${id}`, dados)).data;
+
+export const excluirModulo = async (id: number): Promise<void> => { await api.delete(`${BASE}/modulos/${id}`); };
+
+const ARTE_MODULO = { tipos: ['image/png', 'image/jpeg', 'image/webp'], maxBytes: 2 * 1024 * 1024, rotulo: 'PNG, JPG ou WebP até 2 MB' } as const;
+export const ARTE_MODULO_ROTULO = ARTE_MODULO.rotulo;
+
+/** Envia a arte do módulo ao bucket e devolve a chave a gravar em `arte`. */
+export async function enviarArteModulo(moduloId: number, arquivo: File): Promise<string> {
+  if (!(ARTE_MODULO.tipos as readonly string[]).includes(arquivo.type)) throw new Error(`Envie ${ARTE_MODULO.rotulo}.`);
+  if (arquivo.size > ARTE_MODULO.maxBytes) throw new Error(`O arquivo passa do limite (${ARTE_MODULO.rotulo}).`);
+  const { uploadUrl, fields, chave } = (await api.post(`${BASE}/modulos/${moduloId}/arte`, { contentType: arquivo.type })).data as {
+    uploadUrl: string; fields: Record<string, string>; chave: string;
+  };
+  const form = new FormData();
+  Object.entries(fields).forEach(([nome, valor]) => form.append(nome, valor));
+  form.append('file', arquivo);
+  if (!(await fetch(uploadUrl, { method: 'POST', body: form })).ok) throw new Error('Não foi possível enviar a arte.');
+  return chave;
 }
 
 export interface AulaMetadados {

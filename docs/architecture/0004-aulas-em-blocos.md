@@ -48,6 +48,10 @@ Rotas de admin, todas com `@Roles(Role.PLATFORM_ADMIN)`, sob `platform/admin/con
 
 Rota de aluno `GET conteudo/aulas/:id` passa a devolver também `formato_conteudo` e, quando `blocos`, `documento: AulaDocumentoPublico`. Para aulas em blocos, `last_page` guarda o índice da etapa e o limite de avanço usa `etapaMaximaPermitida` (`aula-documento.consumo.ts`). `POST conteudo/aulas/:id/quiz` passa a devolver `explicacao` em cada correção.
 
+## Módulos
+
+`platform/admin/conteudo/modulos` também cria, edita, publica (`active`) e exclui módulos (só vazios e fora das turmas). A arte do módulo (`modulo.thumbnail`) só aceita `galeria:<nome>` de uma lista fixa ou uma chave enviada por `POST modulos/:id/arte` (`modulos/<id>/arte/<24 hex>.<ext>`, conferida no S3 antes de gravar). URL nunca é aceita; a chave é assinada no servidor para o aluno. `xp_total` do módulo é a soma do XP das aulas e é recalculado a cada mudança de aula.
+
 ## Implantação e migração das aulas antigas
 
 1. Rodar as migrações `1794528000000-create-aula-versao` e `1794528000001-aula-quiz-explicacao` (`npm run db:migrate`).

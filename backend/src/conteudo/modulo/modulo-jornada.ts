@@ -257,6 +257,7 @@ export function resumoDaJornada(modules: ModuloListado[]) {
       hasStarted: modulo.hasStarted,
       lastAccessedAt: modulo.lastAccessedAt,
       artworkUrl: modulo.artworkUrl,
+      thumbnail: modulo.thumbnail,
       nextAulaId: modulo.nextAulaId,
       xpTotal: modulo.xp_total,
       xpBonus: modulo.xp_bonus,

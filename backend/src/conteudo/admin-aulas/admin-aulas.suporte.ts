@@ -7,6 +7,7 @@ import { EntityManager } from 'typeorm';
 import { AdminAuditService } from '../../admin/admin-audit.service';
 import { Usuario } from '../../usuario/usuario.entity';
 import { Aula } from '../aula/aula.entity';
+import { Modulo } from '../modulo/modulo.entity';
 import { AulaVersao, StatusVersao } from '../aula-versao/aula-versao.entity';
 import { Coletor } from '../aula-documento/aula-documento.coletor';
 import type { AulaMetadadosDto } from './admin-aulas.dto';
@@ -19,7 +20,10 @@ export type AcaoAula =
   | 'aula.despublicada'
   | 'aula.restaurada'
   | 'aula.excluida'
-  | 'aula.reordenada';
+  | 'aula.reordenada'
+  | 'modulo.criado'
+  | 'modulo.atualizado'
+  | 'modulo.excluido';
 
 /**
  * Limpa os textos dos metadados com as mesmas regras do documento
@@ -48,6 +52,20 @@ export function limparMetadados(dto: AulaMetadadosDto): Partial<Aula> {
     });
   }
   return saida;
+}
+
+/** XP total do módulo = soma do XP das aulas dele. Chamado sempre que uma aula muda. */
+export async function recalcularXpModulo(
+  manager: EntityManager,
+  moduloId: number,
+): Promise<void> {
+  const [linha] = await manager.query<{ total: string | number | null }[]>(
+    'SELECT COALESCE(SUM(`xp`), 0) AS total FROM `aula` WHERE `modulo_id` = ?',
+    [moduloId],
+  );
+  await manager
+    .getRepository(Modulo)
+    .update({ id: moduloId }, { xp_total: Number(linha?.total ?? 0) });
 }
 
 /** Aula travada para escrita dentro da transação. */
@@ -103,6 +121,7 @@ export class AuditoriaAulas {
     acao: AcaoAula,
     aulaId: number,
     detalhes: Record<string, unknown> = {},
+    alvoTipo: 'aula' | 'modulo' = 'aula',
   ): Promise<void> {
     const ator = await manager.getRepository(Usuario).findOne({
       where: { id: atorId },
@@ -114,7 +133,7 @@ export class AuditoriaAulas {
         empresaId: ator.empresa_id,
         atorId,
         acao,
-        alvoTipo: 'aula',
+        alvoTipo,
         alvoId: aulaId,
         detalhes,
       },

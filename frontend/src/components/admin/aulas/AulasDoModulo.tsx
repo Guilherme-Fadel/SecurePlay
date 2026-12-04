@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AdminPageHeader } from '@/components/admin/AdminListLayout';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
-import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import { mensagemDeErro } from '@/components/admin/turmas/turmaUi';
-import { criarAula, excluirAula, listarModulosAdmin, reordenarAulas, type AulaResumoAdmin, type ModuloAdmin, type TipoAula } from '@/services/adminAulas';
+import { criarAula, excluirAula, reordenarAulas, type AulaResumoAdmin, type ModuloAdmin, type TipoAula } from '@/services/adminAulas';
 import { mover } from './documentoEditor';
 import { NOME_TIPO } from './EditorDados';
 import { aulaPath } from './aulasRotas';
@@ -69,39 +67,26 @@ function LinhaAula({ aula, indice, total, ocupado, onMover, onExcluir }: {
   </li>;
 }
 
-/** Módulos e suas aulas, na ordem da trilha. Criar, reordenar e abrir o editor. */
-export function AulasListPage() {
+/** Aulas de um módulo, na ordem da trilha: abrir o editor, reordenar, excluir e criar. */
+export function AulasDoModulo({ modulo, onMudou }: { modulo: ModuloAdmin; onMudou: () => Promise<void> }) {
   const navigate = useNavigate();
-  const [modulos, setModulos] = useState<ModuloAdmin[] | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-
-  const carregar = useCallback(async () => {
-    try { setModulos(await listarModulosAdmin()); setErro(null); } catch (e) { setErro(mensagemDeErro(e, 'Não foi possível carregar os módulos.')); }
-  }, []);
-  useEffect(() => { void carregar(); }, [carregar]);
-
+  const [erro, setErro] = useState<string | null>(null);
   const agir = async (acao: () => Promise<void>, falha: string) => {
     setOcupado(true);
+    setErro(null);
     try { await acao(); } catch (e) { setErro(mensagemDeErro(e, falha)); }
-    await carregar();
+    await onMudou();
     setOcupado(false);
   };
-
-  if (!modulos && !erro) return <LoadingIndicator layout="page" label="Carregando aulas" />;
-  return <div className="admin-users-content aula-lista">
-    <AdminPageHeader title="Aulas" description="Crie e edite as aulas de cada módulo em etapas e blocos. Uma aula nova nasce oculta; ela só aparece para os alunos depois de publicada." />
+  return <section className="admin-console-settings-card aula-modulo" aria-label={`Aulas de ${modulo.title}`}>
     {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
-    <div className="collectible-form-scroll">
-      {(modulos ?? []).map((modulo) => <details key={modulo.id} className="admin-console-settings-card aula-modulo" open={modulos?.length === 1 || undefined}>
-        <summary><strong>{modulo.title}</strong><small>{modulo.aulas.length} {modulo.aulas.length === 1 ? 'aula' : 'aulas'}{modulo.active ? '' : ' · módulo oculto'}</small></summary>
-        <ol className="aula-linhas">
-          {modulo.aulas.map((aula, i) => <LinhaAula key={aula.id} aula={aula} indice={i} total={modulo.aulas.length} ocupado={ocupado}
-            onMover={(para) => void agir(() => reordenarAulas(modulo.id, mover(modulo.aulas, i, para).map((a) => a.id)), 'Não foi possível reordenar.')}
-            onExcluir={() => void agir(() => excluirAula(aula.id), 'Não foi possível excluir a aula.')} />)}
-        </ol>
-        <NovaAula modulo={modulo} onCriada={(id) => navigate(aulaPath(id))} />
-      </details>)}
-    </div>
-  </div>;
+    {modulo.aulas.length === 0 && <p className="aula-vazio">Este módulo ainda não tem aulas. Crie a primeira abaixo.</p>}
+    <ol className="aula-linhas">
+      {modulo.aulas.map((aula, i) => <LinhaAula key={aula.id} aula={aula} indice={i} total={modulo.aulas.length} ocupado={ocupado}
+        onMover={(para) => void agir(() => reordenarAulas(modulo.id, mover(modulo.aulas, i, para).map((a) => a.id)), 'Não foi possível reordenar.')}
+        onExcluir={() => void agir(() => excluirAula(aula.id), 'Não foi possível excluir a aula.')} />)}
+    </ol>
+    <NovaAula modulo={modulo} onCriada={(id) => navigate(aulaPath(id))} />
+  </section>;
 }

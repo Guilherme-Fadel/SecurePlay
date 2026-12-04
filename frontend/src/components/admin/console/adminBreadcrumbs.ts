@@ -13,7 +13,9 @@ export function adminBreadcrumbs(pathname: string, platform: boolean, returnTo?:
     'edit-pilot': { label: 'Pilotos escolares', path: '/admin/operacao/pilotos' },
     'new-class': { label: 'Turmas', path: '/admin/turmas' },
     'class-detail': { label: 'Turmas', path: '/admin/turmas' },
-    'lesson-editor': { label: 'Aulas', path: '/admin/aulas' },
+    'lesson-editor': { label: 'Módulos', path: '/admin/modulos' },
+    'new-module': { label: 'Módulos', path: '/admin/modulos' },
+    'module-detail': { label: 'Módulos', path: '/admin/modulos' },
   };
   const parent = parents[page.id];
   if (platform && ['data', 'summary', 'appearance', 'features'].includes(page.id)) items.push({ label: 'Cadastro de empresas', to: '/admin/empresas' });
