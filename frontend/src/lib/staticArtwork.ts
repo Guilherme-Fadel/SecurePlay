@@ -20,6 +20,12 @@ const achievementFiles = import.meta.glob<string>(
   '../assets/static/achievements/*.webp',
   { eager: true, query: '?url', import: 'default' },
 );
+/* Artes dos módulos recortadas: sem a margem transparente do original, cada
+   arte ocupa o mesmo quadrado e todas aparecem do mesmo tamanho na moldura. */
+const moduleArtFiles = import.meta.glob<string>(
+  '../assets/static/module-art/*.webp',
+  { eager: true, query: '?url', import: 'default' },
+);
 const gameFiles = import.meta.glob<string>(
   '../assets/static/games/*.webp',
   { eager: true, query: '?url', import: 'default' },
@@ -28,21 +34,19 @@ const gameFiles = import.meta.glob<string>(
 export const missionRoomAssets = mapByFileName(missionRoomFiles);
 export const achievementAssets = mapByFileName(achievementFiles);
 export const gameAssets = mapByFileName(gameFiles);
+const moduleArtAssets = mapByFileName(moduleArtFiles);
 
 const moduleArtworkByTitle: Record<string, string> = {
-  'guardioes das senhas': missionRoomAssets['module-passwords'],
-  'detetives da internet': achievementAssets['investigador-lendario'],
-  'herois da privacidade': missionRoomAssets['module-privacy'],
-  'defensores do dispositivo': missionRoomAssets['module-navigation'],
-  'fundamentos de seguranca': missionRoomAssets['module-foundations'],
-  'senhas e autenticacao': missionRoomAssets['module-authentication'],
-  'phishing e engenharia social': missionRoomAssets['module-phishing'],
+  'guardioes das senhas': moduleArtAssets['module-passwords'],
+  'detetives da internet': moduleArtAssets['module-detectives'],
+  'herois da privacidade': moduleArtAssets['module-privacy'],
+  'defensores do dispositivo': moduleArtAssets['module-navigation'],
+  'fundamentos de seguranca': moduleArtAssets['module-foundations'],
+  'senhas e autenticacao': moduleArtAssets['module-authentication'],
+  'phishing e engenharia social': moduleArtAssets['module-phishing'],
 };
 
-const moduleArtworkByKey: Record<string, string> = {
-  ...missionRoomAssets,
-  'module-detectives': achievementAssets['investigador-lendario'],
-};
+const moduleArtworkByKey: Record<string, string> = moduleArtAssets;
 
 const gameAliases: Record<string, string> = {
   'caca-phishing-pixel': 'caca-phishing',
@@ -79,7 +83,7 @@ export function getModuleArtwork(
     if (key && moduleArtworkByKey[key]) return moduleArtworkByKey[key];
   }
 
-  return missionRoomAssets['icon-book'];
+  return moduleArtAssets['icon-book'];
 }
 
 export function getAchievementArtwork(
