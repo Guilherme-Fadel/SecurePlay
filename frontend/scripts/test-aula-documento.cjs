@@ -79,3 +79,51 @@ test("vídeo conta só o que foi tocado, não o pulo", () => {
   assert.equal(fracaoAssistida({ duration: 100, played: faixas([[0, 91]]) }), 0.91);
   assert.equal(fracaoAssistida({ duration: NaN, played: faixas([]) }), 0);
 });
+
+const contrato = load("src/lib/aulaDocumento/contrato.ts", {});
+const ed = load("src/components/admin/aulas/documentoEditor.ts", { "@/lib/aulaDocumento/contrato": contrato }, { TextEncoder });
+const ID_VALIDO = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+test("editor: novoId gera ids válidos e livres no documento", () => {
+  const usados = new Set(["entenda", "entenda-2"]);
+  assert.equal(ed.novoId("Entenda", usados), "entenda-3");
+  assert.equal(ed.novoId("Situação real!", new Set()), "situacao-real");
+  assert.equal(ed.novoId("<script>", new Set()), "script");
+  assert.equal(ed.novoId("***", new Set()), "item");
+  const longo = ed.novoId("x".repeat(80), new Set());
+  assert.match(longo, ID_VALIDO);
+});
+
+test("editor: blocos e etapas novos usam ids únicos no documento", () => {
+  const doc = { schema: 1, etapas: [ed.novaEtapa("entenda", new Set())], quiz: [] };
+  const segunda = ed.novaEtapa("entenda", ed.idsDoDocumento(doc));
+  doc.etapas.push(segunda);
+  doc.quiz.push(ed.novaPergunta(ed.idsDoDocumento(doc)));
+  const ids = [...ed.idsDoDocumento(doc)];
+  assert.equal(ids.length, new Set(ids).size);
+  ids.forEach((id) => assert.match(id, ID_VALIDO));
+  for (const tipo of contrato.TIPOS_BLOCO) assert.equal(ed.novoBloco(tipo, "b").tipo, tipo);
+});
+
+test("editor: mover, remover alternativa e descrever caminho", () => {
+  assert.deepEqual(plain(ed.mover(["a", "b", "c"], 0, 2)), ["b", "c", "a"]);
+  assert.deepEqual(plain(ed.mover(["a", "b"], 0, 5)), ["a", "b"]);
+  const p = { id: "q", pergunta: "?", alternativas: ["a", "b", "c"], correta: 2, explicacao: "" };
+  assert.equal(ed.removerAlternativa(p, 0).correta, 1);
+  assert.equal(ed.removerAlternativa(p, 2).correta, 0);
+  const doc = { schema: 1, etapas: [{ id: "e", papel: "situacao", rotulo: "Situação", titulo: "", blocos: [{ id: "b", tipo: "imagem", arquivo: null, alt: "", legenda: "" }] }], quiz: [] };
+  assert.equal(ed.descreverCaminho("etapas[0].blocos[0].alt", doc), "Etapa 1 · Situação · bloco 1 (Imagem)");
+  assert.equal(ed.descreverCaminho("quiz[1].alternativas[0]", doc), "Quiz · pergunta 2 · alternativa 1");
+  assert.equal(ed.etapaDoCaminho("etapas[3].titulo"), 3);
+  assert.equal(ed.etapaDoCaminho("quiz[0]"), null);
+});
+
+test("editor: rotas do construtor", () => {
+  const { rotaDoEditor, aulaPath } = load("src/components/admin/aulas/aulasRotas.ts", {});
+  assert.deepEqual(plain(rotaDoEditor("/admin/aulas/12/quiz")), { aulaId: 12, passo: "quiz" });
+  assert.deepEqual(plain(rotaDoEditor("/admin/aulas/7")), { aulaId: 7, passo: "conteudo" });
+  assert.equal(rotaDoEditor("/admin/aulas"), null);
+  assert.equal(rotaDoEditor("/admin/aulas/0/quiz"), null);
+  assert.equal(rotaDoEditor("/admin/aulas/3/../x"), null);
+  assert.equal(aulaPath(4, "publicar"), "/admin/aulas/4/publicar");
+});

@@ -23,6 +23,7 @@ import { hasAdminConsoleAccess, resolveAdminConsoleScope, adminConsolePath, reso
 import { TurmasPage } from '@/components/admin/turmas/TurmasPage';
 import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
 import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
+import { AulasPage } from '@/components/admin/aulas/AulasPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
 import { CompanyRegistryTab } from '@/components/admin/console/CompanyRegistryTab';
@@ -137,6 +138,8 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   if (scope.kind === 'teacher') return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: false }} /> : <Navigate to="/admin/turmas" replace />;
   // Colecionáveis são da plataforma; o backend também exige platform_admin. A própria página abre os formulários de item e de kit.
   if (resolveConsolePage(location.pathname).id === 'collectibles') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <CollectiblesPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Colecionáveis são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
+  // Construtor de aulas: conteúdo da plataforma; o backend também exige platform_admin.
+  if (['lessons', 'lesson-editor'].includes(resolveConsolePage(location.pathname).id)) return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <AulasPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>As aulas são geridas pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   if (turmaPage && scope.kind === 'company' && !location.pathname.startsWith('/admin/empresas')) return <TurmasPage escopo={{ base: '/admin', gestao: true }} />;
   if (turmaPage && isPlatform && companyId === null) return <PlatformTurmas />;
   if (isOverview) return scope.kind === 'company' ? <AdminOverviewTab empresaId={undefined} /> : <AdminOverviewTab platform headerActions={<Link className="admin-console-back-link" to="/admin/empresas">Empresas</Link>} />;

@@ -40,7 +40,7 @@ export function adminConsolePath(routeId: AdminConsoleRouteId): string {
   return adminConsoleRoutes[routeId].path;
 }
 
-export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'unavailable';
+export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'lessons' | 'lesson-editor' | 'unavailable';
 const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; list?: boolean }> = [
   { pattern: /^\/admin\/(?:inicio|visao-geral)\/?$/, id: 'overview', title: 'Visão geral' },
   { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro de empresas', list: true },
@@ -61,6 +61,8 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/operacao\/pilotos\/novo\/?$/, id: 'new-pilot', title: 'Novo piloto' },
   { pattern: /^\/admin\/operacao\/pilotos\/\d+\/editar\/?$/, id: 'edit-pilot', title: 'Editar piloto' },
   { pattern: /^\/admin\/colecionaveis(?:\/(?:itens|kits))?\/?$/, id: 'collectibles', title: 'Colecionáveis' },
+  { pattern: /^\/admin\/aulas\/?$/, id: 'lessons', title: 'Aulas' },
+  { pattern: /^\/admin\/aulas\/[1-9]\d*(?:\/(?:dados|conteudo|quiz|publicar))?\/?$/, id: 'lesson-editor', title: 'Editar aula' },
   { pattern: /^\/admin\/turmas\/?$/, id: 'classes', title: 'Turmas', list: true },
   { pattern: /^\/admin\/turmas\/nova\/?$/, id: 'new-class', title: 'Nova turma' },
   { pattern: /^\/admin\/turmas\/[1-9]\d*(?:\/(?:jornada|alunos|professores|dados))?\/?$/, id: 'class-detail', title: 'Turma' },
