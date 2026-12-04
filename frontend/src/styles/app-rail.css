@@ -566,6 +566,9 @@
   .sp-rail-nav { gap: 4px; padding: 2px 6px; }
   .sp-rail-list { gap: 4px; }
   .sp-rail-school { display: none; }
+  /* O símbolo repete o Início: sai da barra para os cinco destinos caberem sem rolagem escondida. */
+  .sp-rail-brand, .sp-rail-sep { display: none; }
+  .sp-rail-icon { width: 42px; height: 42px; border-radius: 21px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

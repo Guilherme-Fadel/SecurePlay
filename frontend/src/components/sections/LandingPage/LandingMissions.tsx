@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap } from 'lucide-react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { LANDING_GAMES } from './landing.data';
 import type { LandingGame } from './landing.data';
@@ -12,7 +11,7 @@ function GameScene({ game, height, showXp }: { game: LandingGame; height: number
     <div className="lp-card-scene" style={{ height, background: `linear-gradient(135deg, ${game.scene[0]}, ${game.scene[1]})` }}>
       <img src={game.image} alt="" />
       <span className="lp-card-caption">{game.caption}</span>
-      {showXp && <span className="lp-card-xp"><Zap size={13} fill="currentColor" aria-hidden="true" />{game.xp} XP</span>}
+      {showXp && <span className="lp-card-xp">{game.xp} XP</span>}
     </div>
   );
 }

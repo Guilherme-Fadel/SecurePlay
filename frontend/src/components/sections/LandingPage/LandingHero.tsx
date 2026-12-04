@@ -80,7 +80,7 @@ export function LandingHero() {
           <h1 id="lp-hero-titulo" className="sp-display lp-hero-title">
             Proteger-se online também pode ser uma <span>aventura.</span>
           </h1>
-          <p className="lp-hero-lead">A SecurePlay transforma conversas importantes sobre internet em missões criativas, feitas para crianças e adolescentes.</p>
+          <p className="lp-hero-lead">A SecurePlay transforma conversas importantes sobre internet em missões criativas, feitas para crianças.</p>
           <div className="lp-hero-actions">
             <Link to="/teste-gratuito" className="lp-btn lp-btn--yellow">
               Teste grátis por 7 dias <ArrowRight size={18} strokeWidth={2.6} aria-hidden="true" />

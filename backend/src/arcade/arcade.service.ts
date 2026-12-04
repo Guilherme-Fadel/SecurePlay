@@ -175,7 +175,7 @@ export class ArcadeService implements OnModuleInit {
       case ArcadeGameType.DATA_CLASSIFY:
         return this.dataClassifyHandler;
       default:
-        throw new BadRequestException('Jogo ainda nao disponivel.');
+        throw new BadRequestException('Jogo ainda não disponível.');
     }
   }
   /** Tamanho da rodada vindo do handler; sem handler (client_only ou tipo novo), fica sem número em vez de derrubar a lista. */
@@ -222,10 +222,10 @@ export class ArcadeService implements OnModuleInit {
       where: { slug, active: true },
     });
     if (!game) {
-      throw new NotFoundException('Jogo nao encontrado ou indisponivel.');
+      throw new NotFoundException('Jogo não encontrado ou indisponível.');
     }
     if (game.game_type === ArcadeGameType.CLIENT_ONLY) {
-      throw new BadRequestException('Este jogo nao usa economia de tokens.');
+      throw new BadRequestException('Este jogo não usa fichas.');
     }
     const tokens = await this.tokenService.getState(usuario_id);
     if (tokens.balance <= 0) {

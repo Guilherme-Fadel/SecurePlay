@@ -169,7 +169,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
             if (!aliveRef.current)
                 return;
             const msg = err?.response?.data?.message ??
-                'Nao foi possivel iniciar a partida. Tente novamente.';
+                'Não foi possível iniciar a partida. Tente novamente.';
             setErrorMsg(Array.isArray(msg) ? msg.join(' ') : String(msg));
             setSubmissionFailed(false);
             setPhase('error');

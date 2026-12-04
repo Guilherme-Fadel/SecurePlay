@@ -63,7 +63,7 @@ export function IdentifierField({ value, invalid, focus, inputRef, onChange, onF
       invalid={invalid}
       focus={focus}
       error="Digite seu usuário ou e-mail."
-      hint="Códigos da escola já emitidos também continuam válidos."
+      hint="Também vale o código de acesso que a escola entregou."
       onFocusChange={onFocusChange}
     >
       <Mail {...ICON} />

@@ -316,7 +316,7 @@ isolated('C04 — partidas duráveis, recibos e XP no MySQL/Redis reais', () => 
     });
     await expect(
       f.arcade.submit(other.id, run.runId, answers(run)),
-    ).rejects.toThrow(/Partida invalida/);
+    ).rejects.toThrow(/Partida inválida/);
     expect(await points()).toBe(0);
     expect((await f.tokens.getState(other.id)).balance).toBe(5);
   });
@@ -362,7 +362,7 @@ isolated('C04 — partidas duráveis, recibos e XP no MySQL/Redis reais', () => 
       60,
     );
     await expect(f.arcade.submit(user.id, id, {})).rejects.toThrow(
-      /Partida invalida/,
+      /Partida inválida/,
     );
     expect((await f.tokens.getState(user.id)).balance).toBe(5);
   });

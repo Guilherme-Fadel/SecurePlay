@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Building2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
@@ -25,9 +24,9 @@ export function ProfileIdentity({ user, displayName, isManagementUser }: Profile
           <p className="pv-eyebrow pv-on-primary">Sua identidade</p>
           <h2 id="pv-identity-name" className="pv-display pv-identity-name">{displayName}</h2>
           <ul className="pv-identity-tags" aria-label="Dados da conta">
-            <li><ShieldCheck size={15} aria-hidden="true" /> {roleLabel(user?.role)}</li>
-            <li><Building2 size={15} aria-hidden="true" /> <span className="pv-ellipsis">{user?.empresa_nome || 'Comunidade SecurePlay'}</span></li>
-            <li><BadgeCheck size={15} aria-hidden="true" /> {user?.active === false ? 'Conta inativa' : 'Conta ativa'}</li>
+            <li>{roleLabel(user?.role)}</li>
+            <li><span className="pv-ellipsis">{user?.empresa_nome || 'Comunidade SecurePlay'}</span></li>
+            <li>{user?.active === false ? 'Conta inativa' : 'Conta ativa'}</li>
           </ul>
         </div>
       </div>
@@ -72,6 +71,8 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
     }
   };
 
+  // Igual ao apelido atual não há o que pedir: o servidor recusaria com "Este já é o seu apelido aprovado".
+  const unchanged = nicknameDraft.trim() === (user?.nickname ?? '').trim();
   const describedBy = pending || rejected ? 'pv-nickname-hint pv-nickname-status' : 'pv-nickname-hint';
 
   return (
@@ -80,7 +81,7 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
         <label htmlFor="profile-nickname">Apelido no ranking</label>
         {user?.nickname && !pending && <span className="pv-ellipsis">Atual: {user.nickname}</span>}
       </div>
-      <p id="pv-nickname-hint" className="pv-nickname-hint">De 3 a 24 caracteres: letras, números, espaço, _ ou -. Passa por aprovação.</p>
+      <p id="pv-nickname-hint" className="pv-nickname-hint">De 3 a 24 caracteres: letras, números, espaço, _ ou -. A escola aprova antes de aparecer.</p>
       <div className="pv-nickname-row">
         <AppInput
           id="profile-nickname"
@@ -94,7 +95,7 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
           placeholder="Ex.: Guardião Solar"
           aria-describedby={describedBy}
         />
-        <AppButton type="submit" variant="chunky" tone="yellow" size="sm" disabled={nicknameSaving || pending}>
+        <AppButton type="submit" variant="chunky" tone="yellow" size="sm" disabled={nicknameSaving || pending || unchanged}>
           {nicknameSaving ? 'Enviando...' : 'Pedir aprovação'}
         </AppButton>
       </div>

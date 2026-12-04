@@ -1,5 +1,4 @@
 import { forwardRef } from 'react';
-import { ChevronsUp } from 'lucide-react';
 import { AchievementIcon } from '@/components/ui/visuals/AchievementIcon';
 import { DigitalKeyIcon } from '@/components/ui/visuals/DigitalKeyIcon';
 import type { AchievementTrail } from '@/services/achievements';
@@ -50,7 +49,6 @@ export const CollectiblesEarn = forwardRef<HTMLHeadingElement, { trail: Achievem
           )}
           {more > 0 && <p className="cole-earn-more">E mais {more} {more === 1 ? 'conquista' : 'conquistas'} em andamento na aba Álbum.</p>}
           <p className="cole-earn-level">
-            <ChevronsUp size={18} aria-hidden="true" />
             <span>Cada nível novo também vale +1 chave.{trail ? ` Você está no nível ${trail.summary.level}.` : ''}</span>
           </p>
         </div>

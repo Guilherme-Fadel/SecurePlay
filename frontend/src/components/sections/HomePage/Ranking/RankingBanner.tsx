@@ -1,4 +1,3 @@
-import { CalendarDays } from 'lucide-react';
 import type { HostSpeech, SeasonBand } from './rankingModel';
 import { RankingHost } from './RankingHost';
 
@@ -18,7 +17,7 @@ export function RankingBanner({ band, lead, speech }: RankingBannerProps) {
         <p className="rk-band-eyebrow">{band.name}</p>
         <h1 id="rk-title" className="rk-display rk-band-title">Ranking</h1>
         <p className="rk-band-lead">{lead}</p>
-        <p className="rk-band-chip"><CalendarDays size={18} strokeWidth={2.2} aria-hidden="true" />{band.when}</p>
+        <p className="rk-band-chip">{band.when}</p>
       </div>
       <RankingHost speech={speech} />
     </section>

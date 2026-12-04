@@ -137,7 +137,7 @@ export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoP
             : <div className="lesson-page"><p className="lesson-empty" role="status"><strong>Conteúdo de leitura indisponível.</strong> Esta aula ainda não possui páginas publicadas.</p></div>}
 
           {xpGanho !== null && (
-            <LessonCheckpoint variant="compact" title="Checkpoint! Leitura concluída" xp={xpGanho}
+            <LessonCheckpoint variant="compact" title="Leitura concluída!" xp={xpGanho}
               actions={<AppButton variant="chunky" tone="blue" icon={<ArrowRight size={18} aria-hidden="true" />} onClick={onBack}>Seguir na trilha</AppButton>} />
           )}
 

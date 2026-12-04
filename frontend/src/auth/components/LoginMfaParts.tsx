@@ -46,7 +46,7 @@ function SetupKey({ state, onRetry }: { state: LoginMfaState['setup']; onRetry: 
   return (
     <div className="lgc-mfa-keybox">
       <div className="lgc-mfa-qr">
-        <QRCodeSVG value={state.otpauthUrl} size={176} level="M" marginSize={2} title="QR code da chave do SecurePlay" />
+        <QRCodeSVG value={state.otpauthUrl} size={176} level="M" marginSize={2} title="QR code da chave da SecurePlay" />
       </div>
       <span className="lgc-mfa-keyhint">Sem câmera? Digite a chave abaixo:</span>
       <code className="lgc-mfa-key">
@@ -77,7 +77,7 @@ export function MfaSetupSteps({ setup, onRetry, children }: SetupPanelProps) {
     <ol className="lgc-mfa-steps">
       <li>
         <strong>Abra o app autenticador</strong>
-        <span>No celular, escolha adicionar uma conta nova. Se já adicionou o SecurePlay antes, apague a entrada antiga: a chave muda a cada cadastro.</span>
+        <span>No celular, escolha adicionar uma conta nova. Se já adicionou a SecurePlay antes, apague a entrada antiga: a chave muda a cada cadastro.</span>
       </li>
       <li>
         <strong>Escaneie o QR code no app</strong>
