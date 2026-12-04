@@ -13,6 +13,7 @@ import { listarUsuarios } from '@/services/convites';
 import { adicionarAlunosTurma, listarAlunosDaJornada, listarAlunosTurma, removerAlunoTurma, type AlunoDaTurma } from '@/services/turmas';
 import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
+import { ExportarCsv } from '../ExportarCsv';
 import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
@@ -128,6 +129,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         onRetry={query.refetch}
         empty={busca ? 'Nenhum aluno corresponde à busca.' : 'Nenhum aluno nesta turma ainda.'}
         toolbar={<AdminListToolbar actions={<>
+          <ExportarCsv caminho={`/turmas/${turmaId}/exportar`} />
           {ativa && <AppButton variant="secondary" size="control" onClick={() => setFolha(true)}>Folha de acesso</AppButton>}
           {escopo.gestao && <>
           <AppButton variant="secondary" size="control" icon={<Megaphone size={15} aria-hidden="true" />} disabled={!ativa} title={ativa ? undefined : 'Turma arquivada: reative para enviar avisos'} onClick={() => setAvisando(true)}>Enviar aviso</AppButton>

@@ -5,7 +5,10 @@ import { ClipboardList, Settings2 } from 'lucide-react';
 import { AdminCardHeading, AdminListCard, AdminListContent, AdminListState, AdminPagination, AdminPageHeader } from '@/components/admin/AdminListLayout';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useNotebookLayout } from '@/hooks/useNotebookLayout';
-import { listarAuditoriaEmpresa, listarEventosAuditoriaEmpresa, type AuditoriaPaginada, type EventosAuditoriaPaginados } from '@/services/admin';
+import { listarAuditoriaEmpresa, listarEventosAuditoriaEmpresa, type AuditoriaPaginada, type EventosAuditoriaPaginados, type FiltrosEventos } from '@/services/admin';
+import { AppInput } from '@/components/ui/forms/AppInput';
+import { AppSelect } from '@/components/ui/forms/AppSelect';
+import { ExportarCsv } from './ExportarCsv';
 import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 
 interface AuditTabProps { empresaId?: number; empresaNome?: string; view?: 'both' | 'settings' | 'events'; }
@@ -23,6 +26,7 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
   const sessionKey = `secureplay-admin-audit:${user?.userId ?? 'unknown'}:${empresaId ?? 'none'}`;
   const [page, setPage] = useState(1);
   const [eventsPage, setEventsPage] = useState(1);
+  const [filtros, setFiltros] = useState<FiltrosEventos>({});
 
 
 
@@ -46,7 +50,7 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
     try { sessionStorage.setItem(sessionKey, JSON.stringify({ page, eventsPage })); } catch { /* Optional session preference. */ }
   }, [eventsPage, page, restoredKey, sessionKey]);
   const auditQuery = useCachedQuery(adminQueryKey('audit-settings', empresaId, { page, pageSize }), () => empresaId ? listarAuditoriaEmpresa(empresaId, page, pageSize) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'events' && restoredKey === sessionKey });
-  const eventsQuery = useCachedQuery(adminQueryKey('audit-events', empresaId, { page: eventsPage, pageSize }), () => empresaId ? listarEventosAuditoriaEmpresa(empresaId, eventsPage, pageSize) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'settings' && restoredKey === sessionKey });
+  const eventsQuery = useCachedQuery(adminQueryKey('audit-events', empresaId, { page: eventsPage, pageSize, filtros }), () => empresaId ? listarEventosAuditoriaEmpresa(empresaId, eventsPage, pageSize, filtros) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'settings' && restoredKey === sessionKey });
   const audit = auditQuery.data ?? emptyAudit;
   const events = eventsQuery.data ?? emptyEvents;
   const loading = auditQuery.loading;
@@ -54,9 +58,9 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
   const eventsLoading = eventsQuery.loading;
   const eventsError = Boolean(eventsQuery.error);
 
-  const actionLabel: Record<string, string> = { 'company.registration.updated': 'Dados cadastrais da empresa atualizados', 'usuario.inativado': 'Usuário inativado', 'usuario.reativado': 'Usuário reativado', 'convite.criado': 'Convite criado', 'convite.revogado': 'Convite revogado', 'apelido.aprovado': 'Apelido aprovado', 'apelido.rejeitado': 'Apelido rejeitado', 'aluno.link_redefinicao_emitido': 'Link de redefinição de acesso emitido' };
+  const actionLabel: Record<string, string> = { 'company.registration.updated': 'Dados cadastrais da empresa atualizados', 'usuario.inativado': 'Usuário inativado', 'usuario.reativado': 'Usuário reativado', 'convite.criado': 'Convite criado', 'convite.revogado': 'Convite revogado', 'apelido.aprovado': 'Apelido aprovado', 'apelido.rejeitado': 'Apelido rejeitado', 'aluno.link_redefinicao_emitido': 'Link de redefinição de acesso emitido', 'lgpd.dados_exportados': 'Cópia dos dados de um usuário baixada', 'lgpd.conta_anonimizada': 'Conta anonimizada', 'lgpd.consentimento_registrado': 'Consentimento do responsável registrado', 'relatorio.exportado': 'Relatório exportado em CSV' };
 
-  if (view !== 'both') return <AuditGridView view={view} empresaNome={empresaNome} audit={audit} events={events} loading={view === 'settings' ? loading : eventsLoading} error={view === 'settings' ? error : eventsError} page={view === 'settings' ? page : eventsPage} onPageChange={view === 'settings' ? setPage : setEventsPage} onRetry={view === 'settings' ? auditQuery.refetch : eventsQuery.refetch} actionLabel={actionLabel} />;
+  if (view !== 'both') return <AuditGridView view={view} empresaNome={empresaNome} audit={audit} events={events} loading={view === 'settings' ? loading : eventsLoading} error={view === 'settings' ? error : eventsError} page={view === 'settings' ? page : eventsPage} onPageChange={view === 'settings' ? setPage : setEventsPage} onRetry={view === 'settings' ? auditQuery.refetch : eventsQuery.refetch} actionLabel={actionLabel} empresaId={empresaId} filtros={filtros} onFiltros={(proximos) => { setFiltros(proximos); setEventsPage(1); }} />;
 
   return <div className="admin-users-content">
     <AdminPageHeader title="Auditoria" description={`Histórico de alterações das configurações${empresaNome ? ` de ${empresaNome}` : ' da empresa'}.`} count={loading || error ? undefined : audit.total} countLabel="registros" countIcon={<ClipboardList size={18} />} />
@@ -69,7 +73,7 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
   </div>;
 }
 
-function AuditGridView({ view, empresaNome, audit, events, loading, error, page, onPageChange, onRetry, actionLabel }: { view: 'settings' | 'events'; empresaNome?: string; audit: AuditoriaPaginada; events: EventosAuditoriaPaginados; loading: boolean; error: boolean; page: number; onPageChange: (page: number) => void; onRetry: () => void; actionLabel: Record<string, string> }) {
+function AuditGridView({ view, empresaNome, audit, events, loading, error, page, onPageChange, onRetry, actionLabel, empresaId, filtros, onFiltros }: { empresaId?: number; filtros: FiltrosEventos; onFiltros: (filtros: FiltrosEventos) => void; view: 'settings' | 'events'; empresaNome?: string; audit: AuditoriaPaginada; events: EventosAuditoriaPaginados; loading: boolean; error: boolean; page: number; onPageChange: (page: number) => void; onRetry: () => void; actionLabel: Record<string, string> }) {
   const settingsColumns: AdminDataGridColumn<AuditoriaPaginada['items'][number]>[] = [
     { key: 'date', label: 'Data', render: (item) => formatDate(item.created_at) },
     { key: 'actor', label: 'Responsável', render: (item) => <><strong>{item.alterado_por?.name ?? `Usuário #${item.alterado_por?.id ?? 'indisponível'}`}</strong><small>{item.alterado_por?.email ?? 'Registro histórico sem autor disponível'}</small></> },
@@ -83,5 +87,14 @@ function AuditGridView({ view, empresaNome, audit, events, loading, error, page,
   const isSettings = view === 'settings';
   const heading = <AdminPageHeader title={isSettings ? 'Configurações alteradas' : 'Eventos administrativos'} description={`${isSettings ? 'Histórico de alterações de configurações' : 'Histórico de ações administrativas'}${empresaNome ? ` de ${empresaNome}` : ' da empresa'}.`} count={loading || error ? undefined : isSettings ? audit.total : events.total} countLabel="registros" countIcon={<ClipboardList size={18} />} />;
   if (isSettings) return <div className="admin-users-content">{heading}<AdminDataGrid columns={settingsColumns} rows={audit.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhuma alteração de configuração registrada para esta empresa." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={audit.totalPages} ariaLabel="Paginação de auditoria de configurações" onPageChange={onPageChange} detail={`${audit.total} registros`} /> : null} /></div>;
-  return <div className="admin-users-content">{heading}<AdminDataGrid columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;
+  const filtroBarra = <div className="audit-filtros">
+    <AppSelect aria-label="Filtrar por evento" value={filtros.acao ?? ''} onChange={(event) => onFiltros({ ...filtros, acao: event.target.value })}>
+      <option value="">Todos os eventos</option>{Object.entries(actionLabel).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
+    </AppSelect>
+    <AppInput aria-label="Filtrar por responsável" placeholder="Nome ou e-mail de quem fez" maxLength={100} value={filtros.pessoa ?? ''} onChange={(event) => onFiltros({ ...filtros, pessoa: event.target.value })} />
+    <label>De <input className="app-text-input" type="date" value={filtros.de ?? ''} onChange={(event) => onFiltros({ ...filtros, de: event.target.value })} /></label>
+    <label>Até <input className="app-text-input" type="date" value={filtros.ate ?? ''} onChange={(event) => onFiltros({ ...filtros, ate: event.target.value })} /></label>
+    {empresaId && <ExportarCsv caminho={`/platform/admin/empresas/${empresaId}/auditoria/eventos/exportar`} params={filtros as Record<string, string | undefined>} comDadosPessoais={false} rotulo="Exportar eventos" />}
+  </div>;
+  return <div className="admin-users-content">{heading}{filtroBarra}<AdminDataGrid columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;
 }
