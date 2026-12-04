@@ -49,6 +49,12 @@ export class LgpdUsuario1794787200000 implements MigrationInterface {
         isNullable: true,
       }),
       new TableColumn({
+        name: 'criado_em',
+        type: 'datetime',
+        precision: 6,
+        default: 'CURRENT_TIMESTAMP(6)',
+      }),
+      new TableColumn({
         name: 'anonimizado_em',
         type: 'datetime',
         precision: 6,

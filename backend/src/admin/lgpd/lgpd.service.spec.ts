@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import { idadeEm } from '../../common/legal/termos';
 import { LgpdService } from './lgpd.service';
+import { RetencaoService } from './retencao.service';
 
 const semBanco = {
   transaction: () => {
@@ -53,5 +54,21 @@ describe('idadeEm', () => {
     expect(idadeEm('2013-12-04', ref)).toBe(13);
     expect(idadeEm('2013-12-05', ref)).toBe(12);
     expect(idadeEm(null, ref)).toBeNull();
+  });
+});
+
+describe('RetencaoService', () => {
+  it('fica desligada sem RETENCAO_CONTA_INATIVA_DIAS válido', () => {
+    const mk = (v: unknown) =>
+      new RetencaoService(
+        {} as never,
+        { get: () => v } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+    expect(mk(undefined).diasDeInatividade()).toBe(0);
+    expect(mk('10').diasDeInatividade()).toBe(0);
+    expect(mk('730').diasDeInatividade()).toBe(730);
   });
 });

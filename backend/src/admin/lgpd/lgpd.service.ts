@@ -156,6 +156,46 @@ export class LgpdService {
     });
   }
 
+  /** Remove os dados pessoais e encerra o acesso (usado pelo pedido e pela retenção). */
+  async aplicarAnonimizacao(manager: EntityManager, alvo: Usuario) {
+    const emailAnterior = alvo.email;
+    await manager.update(Usuario, alvo.id, {
+      name: NOME_ANONIMO,
+      nickname: null,
+      nickname_pending: null,
+      nickname_request_status: 'none',
+      nickname_onboarding_pending: false,
+      profile_image_key: null,
+      username: null,
+      email: null,
+      phone: null,
+      login_code: null,
+      birth_date: null,
+      active: false,
+      password: await bcrypt.hash(randomBytes(32).toString('base64url'), 10),
+      password_change_required: false,
+      email_verification_token_hash: null,
+      password_setup_token_hash: null,
+      password_reset_token_hash: null,
+      mfa_secret_encrypted: null,
+      mfa_enabled_at: null,
+      mfa_recovery_codes: null,
+      session_version: (alvo.session_version ?? 0) + 1,
+      anonimizado_em: new Date(),
+    });
+    if (emailAnterior)
+      await manager.query('DELETE FROM pending_registration WHERE email = ?', [
+        emailAnterior,
+      ]);
+    await manager.query('DELETE FROM notification WHERE usuario_id = ?', [
+      alvo.id,
+    ]);
+    await manager.query(
+      'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
+      [NOME_ANONIMO, alvo.id],
+    );
+  }
+
   /**
    * Anonimiza a conta: remove os dados pessoais e encerra o acesso, mas mantém o
    * progresso sem identificação para não distorcer relatórios e rankings da turma.
@@ -186,42 +226,7 @@ export class LgpdService {
             'A escola precisa manter ao menos um administrador ativo',
           );
       }
-      const emailAnterior = alvo.email;
-      await manager.update(Usuario, alvo.id, {
-        name: NOME_ANONIMO,
-        nickname: null,
-        nickname_pending: null,
-        nickname_request_status: 'none',
-        nickname_onboarding_pending: false,
-        username: null,
-        email: null,
-        phone: null,
-        login_code: null,
-        birth_date: null,
-        active: false,
-        password: await bcrypt.hash(randomBytes(32).toString('base64url'), 10),
-        password_change_required: false,
-        email_verification_token_hash: null,
-        password_setup_token_hash: null,
-        password_reset_token_hash: null,
-        mfa_secret_encrypted: null,
-        mfa_enabled_at: null,
-        mfa_recovery_codes: null,
-        session_version: (alvo.session_version ?? 0) + 1,
-        anonimizado_em: new Date(),
-      });
-      if (emailAnterior)
-        await manager.query(
-          'DELETE FROM pending_registration WHERE email = ?',
-          [emailAnterior],
-        );
-      await manager.query('DELETE FROM notification WHERE usuario_id = ?', [
-        alvo.id,
-      ]);
-      await manager.query(
-        'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
-        [NOME_ANONIMO, alvo.id],
-      );
+      await this.aplicarAnonimizacao(manager, alvo);
       await this.auditar(manager, ator, alvo, 'lgpd.conta_anonimizada', {
         motivo: motivoLimpo,
       });

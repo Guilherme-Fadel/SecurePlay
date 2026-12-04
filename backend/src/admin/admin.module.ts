@@ -20,8 +20,13 @@ import { usuarioProviders } from '../usuario/usuario.providers';
 import { DatabaseModule } from '../database/database.molule';
 import { S3Service } from '../conteudo/s3/s3.service';
 import { RegistrationModule } from '../registration/registration.module';
+import { RetencaoService } from './lgpd/retencao.service';
+import { RedisModule } from '../redis/redis.module';
 import { LgpdService } from './lgpd/lgpd.service';
-import { AdminLgpdController, PlatformLgpdController } from './lgpd/lgpd.controller';
+import {
+  AdminLgpdController,
+  PlatformLgpdController,
+} from './lgpd/lgpd.controller';
 import { AdminAuditService } from './admin-audit.service';
 import { SchoolPilotService } from './school-pilot.service';
 import { PlatformRecordsService } from './platform-records.service';
@@ -33,7 +38,7 @@ import {
 } from './company-registration.controller';
 
 @Module({
-  imports: [DatabaseModule, RegistrationModule],
+  imports: [DatabaseModule, RegistrationModule, RedisModule],
   controllers: [
     AdminController,
     AdminPainelController,
@@ -56,6 +61,7 @@ import {
     AdminPainelService,
     UsuarioAtividadeService,
     LgpdService,
+    RetencaoService,
     ConvitesService,
     AdminAuditService,
     SchoolPilotService,
