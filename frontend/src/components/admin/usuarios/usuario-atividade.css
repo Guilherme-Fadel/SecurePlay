@@ -1,0 +1,39 @@
+/* Ficha do usuário: acesso e atividade. Texto e números, sem ícones decorativos. */
+.usuario-atividade { display: grid; gap: 14px; margin-top: 16px; padding: 18px; border: 1px solid var(--admin-console-border, var(--dashboard-border)); border-radius: 10px; background: var(--admin-console-surface, var(--dashboard-surface)); color: var(--admin-console-text, var(--dashboard-text)); }
+.usuario-atividade :where(p, h2, h3, dl, dd, ol, span, small, strong, dt) { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; }
+.usuario-atividade header { display: grid; gap: 4px; }
+.usuario-atividade h2 { font-size: 15px; font-weight: 700; }
+.usuario-atividade header p, .usuario-atividade-nota { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; line-height: 1.5; }
+.usuario-atividade h3 { font-size: 13px; font-weight: 700; }
+.usuario-atividade-acessos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--admin-console-border, var(--dashboard-border)); border-radius: 8px; }
+.usuario-atividade-acessos > div { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border-left: 1px solid var(--admin-console-border, var(--dashboard-border)); min-width: 0; }
+.usuario-atividade-acessos > div:first-child { border-left: 0; }
+.usuario-atividade-acessos dt, .usuario-atividade-totais dt { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 11px; font-weight: 600; }
+.usuario-atividade-acessos dd { display: grid; gap: 2px; }
+.usuario-atividade-acessos strong { font-size: 14px; font-weight: 700; }
+.usuario-atividade-acessos small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 11px; font-variant-numeric: tabular-nums; }
+.usuario-atividade-totais { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 16px; }
+.usuario-atividade-totais > div { display: grid; gap: 2px; }
+.usuario-atividade-totais dd { font-size: 22px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+.usuario-atividade-recentes { display: grid; padding: 0; list-style: none; }
+.usuario-atividade-recentes li { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--admin-console-border, var(--dashboard-border)); font-size: 13px; }
+.usuario-atividade-recentes li:first-child { border-top: 0; }
+.usuario-atividade-recentes span, .usuario-atividade-recentes small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; }
+.usuario-atividade-recentes strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.usuario-atividade-recentes small { font-variant-numeric: tabular-nums; }
+.admin-user-acesso, .admin-console .admin-user-acesso { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
+.admin-user-acesso small, .admin-console .admin-user-acesso small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 11px; }
+@media (max-width: 900px) {
+  .usuario-atividade-acessos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usuario-atividade-acessos > div:nth-child(3) { border-left: 0; }
+  .usuario-atividade-acessos > div:nth-child(n + 3) { border-top: 1px solid var(--admin-console-border, var(--dashboard-border)); }
+}
+@media (max-width: 560px) {
+  .usuario-atividade { padding: 14px; }
+  .usuario-atividade-acessos { grid-template-columns: minmax(0, 1fr); }
+  .usuario-atividade-acessos > div { border-left: 0; border-top: 1px solid var(--admin-console-border, var(--dashboard-border)); }
+  .usuario-atividade-acessos > div:first-child { border-top: 0; }
+  .usuario-atividade-recentes li { grid-template-columns: minmax(0, 1fr) auto; }
+  .usuario-atividade-recentes span { grid-column: 1 / -1; }
+  .usuario-atividade-totais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
