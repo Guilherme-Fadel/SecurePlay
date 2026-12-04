@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { AcessoUsuarioService } from '../usuario/acesso-usuario.service';
+import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-jwt';
@@ -51,7 +52,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     { expiresAt: number; usuario: Usuario }
   >();
 
-  constructor(private readonly usuarioService: UsuarioService) {
+  constructor(
+    private readonly usuarioService: UsuarioService,
+    @Optional() private readonly acessos?: AcessoUsuarioService,
+  ) {
     const secret = process.env.JWT_SECRET?.trim();
     if (!secret || secret.length < 32) {
       throw new Error(
@@ -106,6 +110,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         });
       }
     }
+    this.acessos?.registrarUso(usuario.id);
     return {
       userId: usuario.id,
       email: usuario.email,
