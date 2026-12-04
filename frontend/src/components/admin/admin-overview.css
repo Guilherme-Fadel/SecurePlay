@@ -185,3 +185,14 @@
   .painel-tabela .painel-mini { display: none; }
   .painel-secao { padding: 14px; }
 }
+
+/* "i" informativo: como cada número é calculado. Botão tipográfico, sem biblioteca de ícones. */
+.painel-info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.painel .painel-info-botao { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1.5px solid var(--painel-apoio); border-radius: 50%; background: transparent; color: var(--painel-apoio); font: italic 700 11px/1 Georgia, 'Times New Roman', serif; cursor: help; }
+.painel .painel-info-botao:hover, .painel .painel-info-botao[aria-expanded='true'] { border-color: var(--painel-texto); color: var(--painel-texto); }
+.painel .painel-info-botao:focus-visible { outline: none; box-shadow: var(--app-focus-ring, 0 0 0 2px currentColor); }
+.painel .painel-info-balao { position: fixed; z-index: 50; display: none; max-height: min(420px, calc(100vh - 32px)); overflow-y: auto; padding: 12px 14px; gap: 2px; border: 1px solid var(--painel-borda); border-radius: 8px; background: var(--dashboard-surface-raised, var(--painel-superficie)); box-shadow: 0 8px 24px rgb(0 0 0 / .22); color: var(--painel-texto); font-size: 12px; font-weight: 400; line-height: 1.5; letter-spacing: normal; text-align: left; text-transform: none; white-space: normal; }
+.painel .painel-info-balao.is-aberto { display: grid; }
+.painel .painel-info-balao b { margin-top: 8px; color: var(--painel-apoio); font-size: 11px; font-weight: 700; }
+.painel .painel-info-balao b:first-child { margin-top: 0; }
+.painel-kpi dt { display: flex; align-items: center; }
