@@ -6,7 +6,8 @@ import { Modal } from '@/components/ui/modal';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { UsuarioAtividadePanel } from '@/components/admin/usuarios/UsuarioAtividadePanel';
 import { criarConvitesEmLote, redefinirAcessoAluno, type AlunoDaTurma } from '@/services/turmas';
-import { mensagemDeErro } from './turmaUi';
+import { imprimirTrecho, mensagemDeErro } from './turmaUi';
+import './turma-painel.css';
 
 /** Ficha de atividade do aluno para o professor. */
 export function AtividadeAlunoDialog({ turmaId, aluno, onClose }: { turmaId: number; aluno: AlunoDaTurma; onClose: () => void }) {
@@ -70,7 +71,7 @@ export function FolhaAcessoDialog({ turmaId, turmaNome, onClose }: { turmaId: nu
   if (convites) return <Modal open onClose={onClose} title="Folha de acesso" maxWidth="900px">
     <div className="folha-acesso-acoes">
       <p>Cada código vale para um único aluno e perde a validade em 14 dias. Guarde a folha com cuidado: quem tem o código cria a conta na turma.</p>
-      <AppButton onClick={() => window.print()}>Imprimir</AppButton>
+      <AppButton onClick={() => imprimirTrecho('imprimindo-folha')}>Imprimir</AppButton>
     </div>
     <div className="folha-acesso" aria-label="Convites para imprimir">
       {convites.map((convite, indice) => <figure key={convite.token} className="folha-acesso-cartao">

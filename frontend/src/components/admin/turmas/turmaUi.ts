@@ -30,3 +30,11 @@ export function rotaTurma(escopo: EscopoTurmas, turmaId?: number, aba?: string):
   if (turmaId === undefined) return `${escopo.base}/turmas`;
   return `${escopo.base}/turmas/${turmaId}${aba ? `/${aba}` : ''}`;
 }
+
+/** Imprime só um trecho da tela (regras em turma-painel.css); "Salvar como PDF" do navegador gera o arquivo. */
+export function imprimirTrecho(classe: 'imprimindo-painel' | 'imprimindo-folha') {
+  const limpar = () => { document.body.classList.remove(classe); window.removeEventListener('afterprint', limpar); };
+  document.body.classList.add(classe);
+  window.addEventListener('afterprint', limpar);
+  window.print();
+}

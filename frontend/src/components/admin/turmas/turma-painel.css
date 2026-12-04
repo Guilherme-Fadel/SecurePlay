@@ -33,18 +33,33 @@
 .folha-acesso-cartao figcaption { display: grid; gap: 1px; text-align: center; font-size: 12px; }
 .folha-acesso-cartao small { font-size: 10px; }
 @media print {
-  body * { visibility: hidden !important; }
-  .folha-acesso, .folha-acesso * { visibility: visible !important; }
-  .folha-acesso { position: absolute; inset: 0 auto auto 0; width: 100%; grid-template-columns: repeat(4, 1fr); }
+  body.imprimindo-folha .folha-acesso { grid-template-columns: repeat(4, 1fr); border: 0; }
+  body.imprimindo-folha .folha-acesso-acoes { display: none !important; }
 }
 
 /* Relatório da turma: impressão só do painel, com o cabeçalho de data. */
 .turma-painel-acoes { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .turma-painel-impressao { display: none; margin: 0 0 12px; font-size: 13px; }
 @media print {
-  body.imprimindo-painel * { visibility: hidden !important; }
-  body.imprimindo-painel .turma-painel, body.imprimindo-painel .turma-painel * { visibility: visible !important; }
-  body.imprimindo-painel .turma-painel { position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; background: #fff; }
+  body.imprimindo-painel .turma-painel { color: #000; background: #fff; }
   body.imprimindo-painel .turma-painel-acoes { display: none !important; }
   body.imprimindo-painel .turma-painel-impressao { display: block; }
+}
+
+/*
+ * Impressão de um trecho só (painel ou folha de acesso): a classe no body vem de `imprimirTrecho`.
+ * Os ancestrais do trecho viram blocos comuns (sem posição fixa, rolagem ou altura presa, como a do
+ * console e a da janela), e todo o resto sai da página; assim o trecho começa no topo e quebra em
+ * várias folhas quando for longo.
+ */
+@media print {
+  body:is(.imprimindo-painel, .imprimindo-folha) { background: #fff !important; }
+  body.imprimindo-painel :has(.turma-painel), body.imprimindo-folha :has(.folha-acesso) {
+    position: static !important; display: block !important; overflow: visible !important;
+    width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
+    background: none !important; transform: none !important; opacity: 1 !important; backdrop-filter: none !important;
+  }
+  body.imprimindo-painel :has(.turma-painel) > :not(:has(.turma-painel), .turma-painel),
+  body.imprimindo-folha :has(.folha-acesso) > :not(:has(.folha-acesso), .folha-acesso) { display: none !important; }
 }

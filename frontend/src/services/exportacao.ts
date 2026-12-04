@@ -10,6 +10,9 @@ export async function baixarCsv(caminho: string, params: Record<string, string |
   const link = document.createElement('a');
   link.href = url;
   link.download = nome;
+  // No DOM e com o endereço liberado só depois: alguns navegadores cancelam o download se o blob some no mesmo instante.
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

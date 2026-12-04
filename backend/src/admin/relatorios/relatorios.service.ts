@@ -72,11 +72,12 @@ export class RelatoriosService {
   ): Promise<Arquivo> {
     const linhas = await this.dataSource.query<Linha[]>(
       `SELECT u.id, u.empresa_id, em.nome AS empresa, u.name, u.nickname, u.username, u.email, u.role, u.active, u.last_login_at,
-              u.last_seen_at, u.consentimento_status, t.nome AS turma
+              u.last_seen_at, u.consentimento_status,
+              (SELECT GROUP_CONCAT(t.nome ORDER BY t.nome SEPARATOR ', ')
+                 FROM turma_aluno ta JOIN turma t ON t.id = ta.turma_id
+                WHERE ta.usuario_id = u.id) AS turma
          FROM usuario u
          LEFT JOIN empresa em ON em.id = u.empresa_id
-         LEFT JOIN turma_aluno ta ON ta.usuario_id = u.id
-         LEFT JOIN turma t ON t.id = ta.turma_id
         WHERE (? IS NULL OR u.empresa_id = ?) AND u.empresa_id IS NOT NULL
           AND u.anonimizado_em IS NULL
         ORDER BY u.empresa_id, u.id LIMIT ?`,

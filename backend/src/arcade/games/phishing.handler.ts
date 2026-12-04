@@ -60,8 +60,11 @@ export class PhishingHandler implements GameHandler {
       return builder.orderBy('RAND()').limit(count).getMany();
     };
     const filtered = await query(allowed);
-    // Pouco conteúdo no nível liberado: completa a rodada com o banco inteiro.
-    return filtered.length >= count ? filtered : query();
+    if (filtered.length >= count) return filtered;
+    // Pouco conteúdo no nível liberado: mantém os liberados e completa com o restante.
+    const escolhidos = new Set(filtered.map((s) => s.id));
+    const resto = (await query()).filter((s) => !escolhidos.has(s.id));
+    return [...filtered, ...resto].slice(0, count);
   }
   async buildRun(usuarioId?: number): Promise<GameRun> {
     const samples = await this.pickSamples(this.roundSize, usuarioId);

@@ -99,9 +99,9 @@ export class AdminAuditService {
       .where(empresaId === null ? '1 = 1' : 'evento.empresa_id = :empresaId', {
         empresaId,
       });
-    const acao = filtros.acao?.trim().slice(0, 80);
+    const acao = this.texto(filtros.acao)?.slice(0, 80);
     if (acao) consulta.andWhere('evento.acao = :acao', { acao });
-    const pessoa = filtros.pessoa?.trim().slice(0, 100);
+    const pessoa = this.texto(filtros.pessoa)?.slice(0, 100);
     if (pessoa)
       consulta.andWhere(
         new Brackets((onde) =>
@@ -114,14 +114,19 @@ export class AdminAuditService {
             }),
         ),
       );
-    const de = this.data(filtros.de);
+    const de = this.data(this.texto(filtros.de));
     if (de) consulta.andWhere('evento.created_at >= :de', { de });
-    const ate = this.data(filtros.ate);
+    const ate = this.data(this.texto(filtros.ate));
     if (ate)
       consulta.andWhere('evento.created_at < :ate', {
         ate: new Date(ate.getTime() + 86400000),
       });
     return consulta;
+  }
+
+  /** Filtros chegam da query string; repetir o parâmetro gera lista, que é ignorada. */
+  private texto(valor: unknown) {
+    return typeof valor === 'string' ? valor.trim() : undefined;
   }
 
   private data(valor?: string) {
