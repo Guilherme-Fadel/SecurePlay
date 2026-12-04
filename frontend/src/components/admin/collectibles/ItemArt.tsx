@@ -3,10 +3,11 @@ import { SlidersHorizontal } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { uploadCollectibleArt } from '@/services/adminCollectibles';
 import { isThemeSlot, type ItemForm as ItemFormState } from './adminCollectiblesForm';
-import { slotLabel } from './adminCollectiblesModel';
+import { isOffStripArt, slotLabel } from './adminCollectiblesModel';
 import { AdjustPanel } from './AdjustPanel';
 import { ArtUploadField } from './ArtUploadField';
 import { FieldError } from './FormSection';
+import { useArtSize } from './useArtSize';
 
 interface ItemArtProps { value: ItemFormState; error?: string; onChange: (change: Partial<ItemFormState>) => void }
 
@@ -17,6 +18,8 @@ export function ItemArt({ value, error, onChange }: ItemArtProps) {
   const name = value.name.trim() || slot;
   const adjustable = !isThemeSlot(value.type);
   const open = adjusting && adjustable;
+  const artSize = useArtSize(value.type === 'card' ? value.artUrl : null);
+  const offStrip = isOffStripArt({ type: value.type, artUrl: value.artUrl }, artSize);
   const upload = async (file: File) => { const art = await uploadCollectibleArt(file); onChange({ artKey: art.artKey, artUrl: art.artUrl }); };
   return <>
     <div className="collectible-art-row">
@@ -25,6 +28,9 @@ export function ItemArt({ value, error, onChange }: ItemArtProps) {
     </div>
     {open && <AdjustPanel id="collectible-adjust-item" name={name} adjust={value.adjust} onAdjust={(adjust) => onChange({ adjust })} error={error}
       layer={value.type === 'effect' ? value.layer : undefined} onLayer={(layer) => onChange({ layer })} />}
+    {offStrip && artSize && <p className="collectible-art-warning" role="status">
+      Esta arte tem {artSize.width}×{artSize.height} px e não é a faixa de 1600×200 (ou o dobro). Envie a faixa para o tema não aparecer cortado.
+    </p>}
     {!open && <FieldError>{error}</FieldError>}
   </>;
 }

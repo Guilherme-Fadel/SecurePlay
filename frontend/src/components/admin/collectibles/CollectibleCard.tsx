@@ -5,7 +5,8 @@ import { CharacterThumb } from '@/components/sections/HomePage/Awards/CharacterT
 import { DigitalKeyIcon } from '@/components/ui/visuals/DigitalKeyIcon';
 import { cn } from '@/lib/utils';
 import '@/styles/character-fitting.css';
-import { cardBadges, collectibleStatus, isKit, kitLook, piecesLabel, priceLabel, rarityName, rowActions, slotLabel, statusLabel, type CollectibleRow } from './adminCollectiblesModel';
+import { useArtSize } from './useArtSize';
+import { cardBadges, collectibleStatus, isKit, isOffStripArt, OFF_STRIP_BADGE, kitLook, piecesLabel, priceLabel, rarityName, rowActions, slotLabel, statusLabel, type CollectibleRow } from './adminCollectiblesModel';
 
 export interface CollectibleCardProps {
   row: CollectibleRow;
@@ -23,11 +24,23 @@ function CardArt({ row }: { row: CollectibleRow }) {
 /** Tema do card: a arte é uma faixa 8:1 e o cartão a mostra inteira, em largura maior. */
 const isStrip = (row: CollectibleRow) => !isKit(row) && row.type === 'card';
 
+/** Selos do cartão; no tema do card, avisa quando a arte salva não é a faixa 8:1. */
+function CardBadges({ row }: { row: CollectibleRow }) {
+  const art = isKit(row) ? null : row;
+  const artSize = useArtSize(art?.type === 'card' ? art.artUrl : null);
+  const offStrip = art !== null && isOffStripArt(art, artSize);
+  const badges = cardBadges(row);
+  if (badges.length === 0 && !offStrip) return null;
+  return <span className="collectible-card-badges">
+    {offStrip && <span className="collectible-badge is-warning">{OFF_STRIP_BADGE}</span>}
+    {badges.map((badge) => <span key={badge} className="collectible-badge">{badge}</span>)}
+  </span>;
+}
+
 /** Cartão clicável inteiro (abre a edição); publicar/tirar da loja é um botão só de ícone ao lado, fora do botão principal. */
 export function CollectibleCard({ row, busy, onEdit, onToggle }: CollectibleCardProps) {
   const publish = rowActions(row).publish;
   const status = collectibleStatus(row);
-  const badges = cardBadges(row);
   const strip = isStrip(row);
   const detailId = `collectible-card-${isKit(row) ? 'kit' : 'item'}-${row.id}`;
   const toggleLabel = `${publish ? 'Publicar' : 'Tirar da loja'} ${row.name}`;
@@ -42,7 +55,7 @@ export function CollectibleCard({ row, busy, onEdit, onToggle }: CollectibleCard
         </span>
         <span className="collectible-card-slot">{isKit(row) ? piecesLabel(row.pieces) : slotLabel(row.type)}</span>
         <span className="collectible-card-price"><DigitalKeyIcon size={18} />{priceLabel(row.price)}</span>
-        {badges.length > 0 && <span className="collectible-card-badges">{badges.map((badge) => <span key={badge} className="collectible-badge">{badge}</span>)}</span>}
+        <CardBadges row={row} />
       </span>
     </button>
     <button type="button" className="collectible-card-toggle" aria-label={toggleLabel} title={publish ? 'Publicar' : 'Tirar da loja'} disabled={busy} onClick={() => onToggle(row)}>
