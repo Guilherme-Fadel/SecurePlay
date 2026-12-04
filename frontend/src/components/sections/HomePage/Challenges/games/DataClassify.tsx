@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { arcadeRewardNote } from '@/lib/arcadeReward';
 import { useReducedMotion } from 'motion/react';
 import { startRun, submitRun, type DataItemView, type DataAnswer, type SubmitRunResponse, type TokenState, } from '@/services/arcade';
-import { CoinFact, GameWorld, WorldButton, WorldChip, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState, } from '../world';
+import { CoinFact, GameWorld, WorldButton, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState, } from '../world';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import '@/styles/games/escudos.css';
 interface DataClassifyProps {
@@ -261,7 +261,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
           <p>Toque num escudo para guardar.</p>
         </div>}
         <div className="be-side">
-          <WorldChip role="status" aria-live="polite">{allClassified ? 'Tudo pronto para conferir!' : (left === 1 ? 'Falta 1 escolha' : `Faltam ${left} escolhas`)}</WorldChip>
+          <p className="be-left" role="status" aria-live="polite">{allClassified ? '' : (left === 1 ? 'Falta 1 escolha' : `Faltam ${left} escolhas`)}</p>
           <WorldButton variant="play" onClick={() => void finish()} disabled={!allClassified}>Entregar ao guardião</WorldButton>
         </div>
       </div>
