@@ -28,7 +28,7 @@ export function CompanyRegistryTab() {
     { key: 'id', label: 'Código', width: '100px', render: (company) => company.id },
   ];
   return <div className="admin-users-content">
-    <AdminPageHeader title="Cadastro" description="Pesquise as empresas e abra o cadastro para consultar ou editar seus dados." />
+    <AdminPageHeader title="Cadastro de empresas" description="Pesquise as empresas e abra o cadastro para consultar ou editar seus dados." />
     <AdminDataGrid columns={columns} rows={query.data?.items ?? []} rowKey={(company) => company.id} selectedKey={selectedId} onSelectRow={(company) => setSelectedId(company.id)} onOpenRow={open} loading={query.loading} error={query.error ? 'Não foi possível carregar as empresas.' : undefined} onRetry={query.refetch}
       toolbar={<AdminListToolbar actions={<Link className="admin-console-primary-link" to="/admin/empresas/nova"><Plus size={16} /> Novo</Link>}><AppSearchInput label="Buscar empresas" placeholder="Buscar empresa pelo nome" value={search} onChange={(event) => setSearch(event.target.value)} /><AppSelect aria-label="Ordenar empresas" value={filters.sort} onChange={(event) => setFilters((previous) => ({ ...previous, sort: event.target.value === 'desc' ? 'desc' : 'asc', page: 1 }))}><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></AppSelect></AdminListToolbar>}
       footer={<AdminGridPagination page={filters.page} pageSize={filters.pageSize} total={query.data?.total ?? 0} totalPages={query.data?.totalPages ?? 0} loading={query.loading} onPageChange={(page) => setFilters((previous) => ({ ...previous, page }))} onPageSizeChange={(pageSize) => setFilters((previous) => ({ ...previous, pageSize, page: 1 }))} />}

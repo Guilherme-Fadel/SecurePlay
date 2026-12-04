@@ -10,7 +10,7 @@ export type AdminConsoleScope =
 
 export const adminConsoleRoutes: Record<AdminConsoleRouteId, { path: string; label: string; stage: string }> = {
   overview: { path: '/admin/inicio', label: 'Visão geral', stage: 'E2' },
-  companies: { path: '/admin/empresas', label: 'Cadastro', stage: 'E4' },
+  companies: { path: '/admin/empresas', label: 'Cadastro de empresas', stage: 'E4' },
   people: { path: '/admin/pessoas', label: 'Pessoas', stage: 'E5' },
   settings: { path: '/admin/configuracoes', label: 'Configurações', stage: 'E6' },
   operations: { path: '/admin/operacao', label: 'Operação', stage: 'E7' },
@@ -43,7 +43,7 @@ export function adminConsolePath(routeId: AdminConsoleRouteId): string {
 export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'unavailable';
 const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; list?: boolean }> = [
   { pattern: /^\/admin\/(?:inicio|visao-geral)\/?$/, id: 'overview', title: 'Visão geral' },
-  { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro', list: true },
+  { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro de empresas', list: true },
   { pattern: /^\/admin\/empresas\/nova\/?$/, id: 'new-company', title: 'Nova empresa' },
   { pattern: /^\/admin\/empresas\/[1-9]\d*\/editar\/?$/, id: 'edit-company', title: 'Editar empresa' },
   { pattern: /^\/admin\/empresas\/\d+(?:\/resumo)?\/?$/, id: 'summary', title: 'Resumo da empresa' },
@@ -55,7 +55,7 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/configuracoes(?:\/dados)?\/?$/, id: 'data', title: 'Dados da empresa' },
   { pattern: /^\/admin\/configuracoes\/aparencia\/?$/, id: 'appearance', title: 'Aparência' },
   { pattern: /^\/admin\/configuracoes\/funcionalidades\/?$/, id: 'features', title: 'Funcionalidades' },
-  { pattern: /^\/admin\/auditoria\/configuracoes\/?$/, id: 'audit-settings', title: 'Auditoria · Configurações', list: true },
+  { pattern: /^\/admin\/auditoria\/configuracoes\/?$/, id: 'audit-settings', title: 'Configurações alteradas', list: true },
   { pattern: /^\/admin\/auditoria\/eventos\/?$/, id: 'audit-events', title: 'Eventos administrativos', list: true },
   { pattern: /^\/admin\/operacao\/pilotos\/?$/, id: 'pilots', title: 'Pilotos escolares', list: true },
   { pattern: /^\/admin\/operacao\/pilotos\/novo\/?$/, id: 'new-pilot', title: 'Novo piloto' },

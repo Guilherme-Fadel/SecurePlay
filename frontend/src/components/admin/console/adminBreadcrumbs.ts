@@ -5,8 +5,8 @@ export function adminBreadcrumbs(pathname: string, platform: boolean, returnTo?:
   const page = resolveConsolePage(pathname);
   const items: AdminBreadcrumb[] = [{ label: 'Administração', to: '/admin/inicio' }];
   const parents: Partial<Record<typeof page.id, { label: string; path: string }>> = {
-    'new-company': { label: 'Cadastro', path: '/admin/empresas' },
-    'edit-company': { label: 'Cadastro', path: '/admin/empresas' },
+    'new-company': { label: 'Cadastro de empresas', path: '/admin/empresas' },
+    'edit-company': { label: 'Cadastro de empresas', path: '/admin/empresas' },
     'edit-user': { label: 'Usuários', path: '/admin/pessoas/usuarios' },
     'new-invitation': { label: 'Convites', path: '/admin/pessoas/convites' },
     'new-pilot': { label: 'Pilotos escolares', path: '/admin/operacao/pilotos' },
@@ -15,7 +15,7 @@ export function adminBreadcrumbs(pathname: string, platform: boolean, returnTo?:
     'class-detail': { label: 'Turmas', path: '/admin/turmas' },
   };
   const parent = parents[page.id];
-  if (platform && ['data', 'summary', 'appearance', 'features'].includes(page.id)) items.push({ label: 'Cadastro', to: '/admin/empresas' });
+  if (platform && ['data', 'summary', 'appearance', 'features'].includes(page.id)) items.push({ label: 'Cadastro de empresas', to: '/admin/empresas' });
   else if (parent) {
     const safeReturn = typeof returnTo === 'string' && (returnTo === parent.path || returnTo.startsWith(`${parent.path}?`)) ? returnTo : parent.path;
     items.push({ label: parent.label, to: safeReturn });
