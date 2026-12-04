@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from './world/GameIcons';
 import { useReducedMotion } from 'motion/react';
 import type { TokenState } from '@/services/arcade';
 import { AppButton } from '@/components/ui/buttons/AppButton';

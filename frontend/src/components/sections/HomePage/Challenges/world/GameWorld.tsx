@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from './GameIcons';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import '@/styles/game-worlds.css';

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, X } from './GameIcons';
 import { Children, useState, type ReactNode } from 'react';
 import { useNotebookLayout } from '@/hooks/useNotebookLayout';
 

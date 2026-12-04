@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { LockKeyhole } from 'lucide-react';
+import { LockKeyhole } from './world/GameIcons';
 import { spendsToken, type GameCardData } from './games';
 import { deckToneFor } from './gameDeckTheme';
 import { cardNumber, poseTransform, type CardPose } from './gameDeckLayout';

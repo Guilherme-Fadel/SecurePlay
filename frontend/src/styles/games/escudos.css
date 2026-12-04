@@ -89,7 +89,7 @@
 }
 /* Celular: o pergaminho do item vem primeiro, depois os 4 escudos em 2×2 (escudo ao lado da placa) e a entrega. */
 @container (max-width: 560px) {
-  .gw--esc .gw-main { display: flex; flex-direction: column; gap: 12px; padding-inline: 12px; }
+  .gw--esc .gw-main { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-inline: 12px; }
   .gw .be-table { display: contents; }
   .gw .be-table > .gw-guide { display: none; }
   .gw .be-scroll { order: 1; width: calc(100% - 40px); padding: 14px 22px 16px; margin: 6px 0; }
@@ -105,9 +105,9 @@
   .gw .be-col { align-items: stretch; gap: 6px; }
   .gw .be-sh { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; text-align: left; }
   .gw .be-sh::before { display: none; }
-  .gw .be-sh svg { flex: 0 0 auto; width: clamp(42px, 13cqi, 54px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
-  .gw .be-cnt { top: auto; bottom: -8px; left: auto; right: -4px; z-index: 1; width: 28px; height: 28px; font-size: 14px; }
-  .gw .be-plate { align-items: flex-start; flex: 1 1 auto; min-width: 0; padding: 5px 8px 6px; border-radius: 10px; }
+  .gw .be-sh svg { flex: 0 0 auto; width: clamp(56px, 17cqi, 68px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
+  .gw .be-cnt { top: auto; bottom: -10px; left: auto; right: -6px; z-index: 1; width: 24px; height: 24px; font-size: 13px; }
+  .gw .be-plate { align-items: flex-start; flex: 1 1 auto; min-width: 0; padding: 5px 8px 10px; border-radius: 10px; }
   .gw .be-plate strong { font-size: 14px; }
   .gw .be-plate small { font-size: 13px; line-height: 1.2; }
   .gw .be-chips { align-items: stretch; min-height: 0; gap: 4px; }
