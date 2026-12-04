@@ -75,9 +75,11 @@ export class ConvitesService {
   }
 
   async obterUsuarioDaEmpresa(empresaId: number, usuarioId: number) {
-    return this.toUsuarioResumo(
-      await this.getUsuarioDaEmpresa(empresaId, usuarioId),
-    );
+    const usuario = await this.getUsuarioDaEmpresa(empresaId, usuarioId);
+    return {
+      ...this.toUsuarioResumo(usuario),
+      empresa: await this.empresaVinculada(usuario.empresa_id),
+    };
   }
 
   async obterPropriosDadosPlataforma(atorId: number, usuarioId: number) {
@@ -86,7 +88,10 @@ export class ConvitesService {
     });
     if (actor?.role !== Role.PLATFORM_ADMIN || atorId !== usuarioId)
       throw new ForbiddenException('Acesso indisponível');
-    return this.toUsuarioResumo(actor);
+    return {
+      ...this.toUsuarioResumo(actor),
+      empresa: await this.empresaVinculada(actor.empresa_id),
+    };
   }
 
   async atualizarUsuario(
@@ -933,6 +938,18 @@ export class ConvitesService {
     if (!usuario)
       throw new NotFoundException('Usuário não encontrado nesta turma');
     return usuario;
+  }
+
+  /** Empresa (instituição) à qual o usuário está vinculado, para a ficha do admin. */
+  private async empresaVinculada(
+    empresaId: number | null | undefined,
+  ): Promise<{ id: number; nome: string } | null> {
+    if (!empresaId) return null;
+    const empresa = await this.empresaRepository.findOne({
+      where: { id: empresaId },
+      select: { id: true, nome: true },
+    });
+    return empresa ? { id: empresa.id, nome: empresa.nome } : null;
   }
 
   private toUsuarioResumo(usuario: Usuario) {

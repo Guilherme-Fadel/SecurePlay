@@ -267,6 +267,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           {draft && <form ref={formRef} className="admin-user-edit-form" onSubmit={event => { event.preventDefault(); void saveRecord(); }}>
             <fieldset className="admin-form-grid" disabled={!canEditRecord || savingRecord}>
               <label className="admin-console-setting-field"><span>Nome</span><AppInput value={draft.name} minLength={2} maxLength={100} required onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+              <label className="admin-console-setting-field"><span>Empresa</span><AppInput readOnly value={detail.data.empresa?.nome ?? ''} placeholder="Sem empresa vinculada" /></label>
               <label className="admin-console-setting-field"><span>Usuário de acesso</span><AppInput readOnly value={detail.data.username ?? ''} placeholder="Não definido" /></label>
               <label className="admin-console-setting-field"><span>Telefone</span><AppInput readOnly value={detail.data.phone ?? ''} placeholder="Não informado" /></label>
               <label className="admin-console-setting-field"><span>E-mail</span><AppInput type="email" value={draft.email} maxLength={100} required={detail.data.login_method === 'email' || Boolean(detail.data.username && detail.data.email)} onChange={event => setDraft({ ...draft, email: event.target.value })} /></label>

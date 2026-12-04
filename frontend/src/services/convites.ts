@@ -32,6 +32,8 @@ export interface UsuarioEmpresa {
   mfa_recuperacao_pendente?: boolean;
   /** Turma do aluno (listagem paginada); `null` sem turma. */
   turma?: { id: number; nome: string } | null;
+  /** Empresa (instituição) à qual o usuário está vinculado; vem só na ficha. */
+  empresa?: { id: number; nome: string } | null;
 }
 
 export interface ConvitePublico {
