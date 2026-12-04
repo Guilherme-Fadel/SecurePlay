@@ -10,6 +10,7 @@ import { TurmasListPage } from './TurmasListPage';
 import { TurmaFormPage } from './TurmaFormPage';
 import { TurmaJornadaTab } from './TurmaJornadaTab';
 import { TurmaAlunosTab } from './TurmaAlunosTab';
+import { TurmaPainelTab } from './TurmaPainelTab';
 import { TurmaProfessoresTab } from './TurmaProfessoresTab';
 import { rotaTurma, statusDoErro, type EscopoTurmas } from './turmaUi';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
@@ -17,6 +18,7 @@ import './turmas.css';
 
 const ABAS: Array<{ id: TurmaTab; label: string; gestao: boolean }> = [
   { id: 'jornada', label: 'Jornada', gestao: false },
+  { id: 'painel', label: 'Painel', gestao: false },
   { id: 'alunos', label: 'Alunos', gestao: false },
   { id: 'professores', label: 'Professores', gestao: true },
   { id: 'dados', label: 'Dados', gestao: true },
@@ -54,6 +56,7 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
         {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined} className={item.id === aba ? 'is-active' : undefined}>{item.label}</Link>)}
       </nav>
       {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} onAtualizada={setLocal} />}
+      {aba === 'painel' && <TurmaPainelTab escopo={escopo} turmaId={turmaId} />}
       {aba === 'alunos' && <TurmaAlunosTab escopo={escopo} turmaId={turmaId} turmaNome={turma.nome} ativa={turma.ativa} />}
       {aba === 'professores' && <TurmaProfessoresTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'dados' && <TurmaFormPage key={`${turma.id}:${turma.nome}:${turma.ano_letivo}:${turma.ativa}`} escopo={escopo} turma={turma} onSalvo={query.refetch} />}

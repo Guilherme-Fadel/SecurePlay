@@ -1,15 +1,15 @@
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { AppButton } from '@/components/ui/buttons/AppButton';
-import { obterAtividadeUsuario } from '@/services/usuarioAtividade';
+import { obterAtividadeAlunoDaTurma, obterAtividadeUsuario } from '@/services/usuarioAtividade';
 import { TIPO_ATIVIDADE, dataHora, quandoRelativo } from './acessoFormat';
 import './usuario-atividade.css';
 
 const numero = (value: number) => value.toLocaleString('pt-BR');
 
 /** Acesso, segurança e progresso de uma conta, na ficha do usuário. */
-export function UsuarioAtividadePanel({ usuarioId, empresaId, role }: { usuarioId: number; empresaId?: number; role: string }) {
-  const { data, loading, error, refetch } = useCachedQuery(adminQueryKey('users', empresaId, { atividade: usuarioId }), () => obterAtividadeUsuario(usuarioId, empresaId));
+export function UsuarioAtividadePanel({ usuarioId, empresaId, role, turmaId }: { usuarioId: number; empresaId?: number; role: string; turmaId?: number }) {
+  const { data, loading, error, refetch } = useCachedQuery(adminQueryKey('users', empresaId, { atividade: usuarioId, turmaId }), () => (turmaId ? obterAtividadeAlunoDaTurma(turmaId, usuarioId) : obterAtividadeUsuario(usuarioId, empresaId)));
   const gestao = role === 'admin' || role === 'platform_admin';
   return <section className="usuario-atividade" aria-busy={loading}>
     <header><h2>Acesso e atividade</h2><p>Último uso é a última vez que a conta usou a plataforma logada, registrado com intervalo de até 5 minutos. Atividade de aprendizagem considera aulas, quizzes, missões e jogos.</p></header>

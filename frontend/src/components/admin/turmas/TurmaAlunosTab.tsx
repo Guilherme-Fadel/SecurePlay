@@ -13,6 +13,7 @@ import { listarUsuarios } from '@/services/convites';
 import { adicionarAlunosTurma, listarAlunosDaJornada, listarAlunosTurma, removerAlunoTurma, type AlunoDaTurma } from '@/services/turmas';
 import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
+import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
@@ -84,6 +85,9 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
   const [adicionando, setAdicionando] = useState(false);
   const [avisando, setAvisando] = useState(false);
   const [retirar, setRetirar] = useState<AlunoDaTurma | null>(null);
+  const [atividade, setAtividade] = useState<AlunoDaTurma | null>(null);
+  const [redefinindo, setRedefinindo] = useState<AlunoDaTurma | null>(null);
+  const [folha, setFolha] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const filtros = { page, pageSize, busca: buscaAdiada.trim() || undefined };
@@ -111,7 +115,11 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
           { key: 'nome', label: 'Aluno', render: (aluno) => aluno.name },
           { key: 'apelido', label: 'Apelido', render: (aluno) => aluno.nickname ?? '—' },
           { key: 'entrada', label: 'Na turma desde', render: (aluno) => dataCurta(aluno.entrou_em) },
-          ...(escopo.gestao ? [{ key: 'acoes', label: 'Ações', render: (aluno: AlunoDaTurma) => <AppButton variant="ghost" size="sm" onClick={() => setRetirar(aluno)}>Retirar</AppButton> }] : []),
+          { key: 'acoes', label: 'Ações', render: (aluno: AlunoDaTurma) => <div className="flex flex-wrap gap-1">
+            <AppButton variant="ghost" size="sm" onClick={() => setAtividade(aluno)}>Atividade</AppButton>
+            <AppButton variant="ghost" size="sm" onClick={() => setRedefinindo(aluno)}>Redefinir acesso</AppButton>
+            {escopo.gestao && <AppButton variant="ghost" size="sm" onClick={() => setRetirar(aluno)}>Retirar</AppButton>}
+          </div> },
         ]}
         rows={resultado.items}
         rowKey={(aluno) => aluno.id}
@@ -119,14 +127,20 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         error={query.error ? 'Não foi possível carregar os alunos.' : undefined}
         onRetry={query.refetch}
         empty={busca ? 'Nenhum aluno corresponde à busca.' : 'Nenhum aluno nesta turma ainda.'}
-        toolbar={<AdminListToolbar actions={escopo.gestao ? <>
+        toolbar={<AdminListToolbar actions={<>
+          {ativa && <AppButton variant="secondary" size="control" onClick={() => setFolha(true)}>Folha de acesso</AppButton>}
+          {escopo.gestao && <>
           <AppButton variant="secondary" size="control" icon={<Megaphone size={15} aria-hidden="true" />} disabled={!ativa} title={ativa ? undefined : 'Turma arquivada: reative para enviar avisos'} onClick={() => setAvisando(true)}>Enviar aviso</AppButton>
           {ativa && <AppButton size="control" icon={<UserPlus size={15} aria-hidden="true" />} onClick={() => setAdicionando(true)}>Adicionar alunos</AppButton>}
-        </> : undefined}>
+          </>}
+        </>}>
           <AppSearchInput label="Buscar alunos da turma" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(1); }} placeholder="Buscar pelo nome ou apelido" />
         </AdminListToolbar>}
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de alunos da turma" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />
+      {atividade && <AtividadeAlunoDialog turmaId={turmaId} aluno={atividade} onClose={() => setAtividade(null)} />}
+      {redefinindo && <RedefinirAcessoDialog turmaId={turmaId} aluno={redefinindo} onClose={() => setRedefinindo(null)} />}
+      {folha && <FolhaAcessoDialog turmaId={turmaId} turmaNome={turmaNome} onClose={() => setFolha(false)} />}
       {avisando && <AvisoTurmaDialog escopo={escopo} turmaId={turmaId} turmaNome={turmaNome} onClose={() => setAvisando(false)} onEnviado={(resumo) => { setAvisando(false); setAviso(resumo); setErro(null); }} />}
       {adicionando && <AdicionarAlunos escopo={escopo} turmaId={turmaId} onClose={() => setAdicionando(false)} onAdicionados={(resumo) => { setAdicionando(false); setAviso(resumo); query.refetch(); }} />}
       <Modal open={retirar !== null} onClose={() => setRetirar(null)} title="Retirar aluno da turma?" maxWidth="440px">

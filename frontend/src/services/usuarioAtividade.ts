@@ -28,3 +28,9 @@ export async function obterAtividadeUsuario(usuarioId: number, empresaId?: numbe
   const response = await api.get<AtividadeUsuario>(`${base(empresaId)}/usuarios/${usuarioId}/atividade`);
   return response.data;
 }
+
+/** Mesma ficha, para o professor, pela turma do aluno. */
+export async function obterAtividadeAlunoDaTurma(turmaId: number, alunoId: number): Promise<AtividadeUsuario> {
+  const response = await api.get<AtividadeUsuario>(`/turmas/${turmaId}/alunos/${alunoId}/atividade`);
+  return response.data;
+}

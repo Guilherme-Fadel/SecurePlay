@@ -173,3 +173,30 @@ export async function cancelarAberturaAula(turmaId: number, aulaId: number, empr
 export async function listarAlunosDaJornada(turmaId: number, filtros: { page?: number; pageSize?: number; busca?: string }): Promise<Paginado<AlunoDaTurma>> {
   return (await api.get(`/turmas/${turmaId}/alunos`, { params: filtros })).data;
 }
+
+export interface AulaDoPainel { id: number; titulo: string; modulo: string; concluiram: number; total: number; mediaAcerto: number | null; tentativasQuiz: number }
+export interface PainelTurma {
+  turma: { id: number; nome: string };
+  totalAlunos: number;
+  ativosUltimos7Dias: number;
+  xpMedio: number;
+  parados: Array<{ id: number; nome: string; apelido: string | null; ultimaAtividade: string | null; diasParado: number | null }>;
+  aulas: AulaDoPainel[];
+  aulasComMaisErros: AulaDoPainel[];
+}
+
+export async function obterPainelTurma(turmaId: number): Promise<PainelTurma> {
+  return (await api.get(`/turmas/${turmaId}/painel`)).data;
+}
+
+/** Link de redefinição de uso único, para entregar direto ao aluno. */
+export async function redefinirAcessoAluno(turmaId: number, alunoId: number): Promise<{ reset_token: string; expires_at: string }> {
+  return (await api.post(`/turmas/${turmaId}/alunos/${alunoId}/redefinicao-acesso`)).data;
+}
+
+/** Convites de uso único ligados à turma; o token só aparece nesta resposta. */
+export async function criarConvitesEmLote(turmaId: number, quantidade: number): Promise<{ turma: { id: number; nome: string }; convites: Array<{ token: string; expira_em: string | null }> }> {
+  const response = await api.post(`/turmas/${turmaId}/convites-em-lote`, { quantidade });
+  invalidateAdminResources(undefined, 'invitations', 'audit-events');
+  return response.data;
+}
