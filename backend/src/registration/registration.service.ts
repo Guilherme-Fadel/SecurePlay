@@ -173,6 +173,10 @@ export class RegistrationService {
           password: await bcrypt.hash(dto.password!, 10),
           birth_date: null,
           email_verified_at: null,
+          termos_versao: TERMOS_VERSAO,
+          termos_aceitos_em: new Date(),
+          // Aluno de escola não informa nascimento: presume-se menor e a escola atesta.
+          consentimento_status: 'pendente',
           password_change_required: false,
           empresa_id: invite.empresa_id,
           role: Role.USER,
