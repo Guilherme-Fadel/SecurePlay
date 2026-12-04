@@ -32,6 +32,8 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
   const [messageError, setMessageError] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(new Set());
+  // A ação em lote vale só para quem está à vista: mudar página, busca, filtro ou empresa limpa a seleção.
+  useEffect(() => { setSelecionados(new Set()); }, [state.page, state.pageSize, state.status, state.sort, search, empresaId]);
   const query = useCachedQuery(`admin:platform:records:${resource}:${JSON.stringify({ ...state, empresaId })}`, () => listPlatformRecords(resource, { ...state, empresaId }));
   useEffect(() => { if (query.data) normalizePage(query.data.totalPages); }, [query.data, state.page]);
   const idsDaPagina = resource === 'users' ? (query.data?.items ?? []).map((row) => row.id) : [];
@@ -80,7 +82,7 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
   if (resource === 'users') columns.push({ key: 'level', label: 'Nível', render: (row) => row.level });
   if (resource === 'users') columns.push({ key: 'acesso', label: 'Último acesso', render: (row) => {
     const acesso = acessos.data?.[String(row.id)];
-    return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>{acessos.loading && !acesso ? '…' : quandoRelativo(ultimoAcesso(acesso))}</span>;
+    return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>{acessos.loading && !acesso ? '…' : acessos.error && !acesso ? '—' : quandoRelativo(ultimoAcesso(acesso))}</span>;
   } });
   if (['users', 'invitations', 'pilots'].includes(resource)) columns.push({ key: 'status', label: 'Status', render: (row) => <span className={`admin-user-status ${row.status === 'active' ? 'is-active' : 'is-inactive'}`}>{statusLabels[row.status ?? ''] ?? row.status}</span> });
   if (resource.startsWith('audit')) {

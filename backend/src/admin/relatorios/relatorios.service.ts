@@ -60,6 +60,16 @@ export class RelatoriosService {
       await this.registrar(id, atorId, tipo, linhas, dadosPessoais);
   }
 
+  private async nomesDasEmpresas(ids: number[]) {
+    const unicos = [...new Set(ids)];
+    if (!unicos.length) return new Map<number, string>();
+    const linhas = await this.dataSource.query<Linha[]>(
+      'SELECT id, nome FROM empresa WHERE id IN (?)',
+      [unicos],
+    );
+    return new Map(linhas.map((l) => [Number(l.id), String(l.nome)]));
+  }
+
   private hoje() {
     return new Date().toISOString().slice(0, 10);
   }
@@ -126,7 +136,14 @@ export class RelatoriosService {
     filtros: FiltrosAuditoria,
   ): Promise<Arquivo> {
     const eventos = await this.auditoria.listarParaExportar(empresaId, filtros);
+    const empresas =
+      empresaId === null
+        ? await this.nomesDasEmpresas(eventos.map((e) => e.empresa_id))
+        : null;
     const dados = eventos.map((e) => [
+      ...(empresas
+        ? [empresas.get(e.empresa_id) ?? `Empresa ${e.empresa_id}`]
+        : []),
       e.created_at,
       e.acao,
       e.ator?.name ?? '',
@@ -146,6 +163,7 @@ export class RelatoriosService {
       nome: `auditoria-${this.hoje()}.csv`,
       conteudo: toCsv(
         [
+          ...(empresas ? ['Empresa'] : []),
           'Quando',
           'Ação',
           'Quem',

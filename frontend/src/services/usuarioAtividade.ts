@@ -17,7 +17,7 @@ export interface AtividadeUsuario extends AcessoUsuario {
 
 const base = (empresaId?: number) => (empresaId ? `/platform/admin/empresas/${empresaId}` : '/admin/empresa');
 
-/** Último login, último uso e última atividade dos usuários listados (só da instituição). */
+/** Último login, último uso e última atividade dos usuários listados: da instituição, ou de todas quando `plataforma` sem `empresaId`. */
 export async function obterAcessosUsuarios(ids: number[], empresaId?: number, plataforma = false): Promise<Record<string, AcessoUsuario>> {
   if (!ids.length) return {};
   const caminho = plataforma && !empresaId ? '/platform/admin' : base(empresaId);

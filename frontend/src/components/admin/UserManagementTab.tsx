@@ -68,6 +68,8 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const [statusChange, setStatusChange] = useState<{ usuario: UsuarioEmpresa; action: 'inativar' | 'reativar'; empresaId?: number } | null>(null);
   const [reason, setReason] = useState('');
   const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(new Set());
+  // A ação em lote vale só para quem está à vista: mudar página, busca ou filtro limpa a seleção.
+  useEffect(() => { setSelecionados(new Set()); }, [page, recordsPerPage, search, status, sort, turmaFiltro, empresaId]);
   const [resetLink, setResetLink] = useState<{ userId: number; value: string } | null>(null);
   const [mfaRecoveryOpen, setMfaRecoveryOpen] = useState(false);
   // Recuperar MFA: só gestão da plataforma, para outra conta, ativa, com MFA ativo ou recuperação pendente.

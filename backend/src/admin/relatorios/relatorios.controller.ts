@@ -27,9 +27,10 @@ const ParseEmpresaOuTodas = new (class implements PipeTransform<
 > {
   transform(valor: string) {
     if (valor === 'todas') return null;
-    if (!/^[1-9]\d*$/.test(valor))
+    const id = Number(valor);
+    if (!/^[1-9]\d*$/.test(valor) || !Number.isSafeInteger(id))
       throw new BadRequestException('Empresa inválida');
-    return Number(valor);
+    return id;
   }
 })();
 const sim = (valor?: string) => valor === '1' || valor === 'true';

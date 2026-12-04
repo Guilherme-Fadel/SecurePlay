@@ -64,7 +64,7 @@ export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV', empr
     }
   };
   return <>
-    <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setEmpresaId(empresaInicial); setAberto(true); }}>{rotulo}</AppButton>
+    <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setEmpresaId(empresaInicial); setIncluir(false); setAberto(true); }}>{rotulo}</AppButton>
     <Modal open={aberto} onClose={() => { if (!baixando) setAberto(false); }} title={rotulo} maxWidth="520px">
       <div className="exportar-plataforma">
         <p>Escolha de qual empresa exportar. Em &quot;Todas as empresas&quot;, o arquivo traz uma coluna com o nome de cada uma.</p>

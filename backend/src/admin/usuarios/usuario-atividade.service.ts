@@ -42,7 +42,7 @@ export class UsuarioAtividadeService {
     return empresaId;
   }
 
-  /** Mapa id → acessos e última atividade, só para ids da própria instituição. */
+  /** Mapa id → acessos e última atividade, só para ids da instituição; `null` (só a plataforma usa) lê de todas. */
   async acessosDosUsuarios(empresaId: number | null, ids: number[]) {
     const validos = [
       ...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0)),

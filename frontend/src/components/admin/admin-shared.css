@@ -449,6 +449,7 @@
 .exportar-plataforma p { margin: 0; }
 .exportar-plataforma label { display: flex; align-items: center; gap: 8px; }
 .exportar-plataforma small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; }
+.exportar-plataforma small[role='alert'], .exportar-csv small[role='alert'] { color: var(--danger); }
 .exportar-plataforma-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .exportar-plataforma-empresas { display: grid; gap: 8px; }
 .exportar-plataforma-lista { display: flex; max-height: 240px; flex-direction: column; gap: 2px; overflow-y: auto; padding: 4px; border: 1px solid var(--admin-console-border, var(--border)); border-radius: 8px; scrollbar-width: thin; }

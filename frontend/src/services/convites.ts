@@ -1,3 +1,4 @@
+import { invalidatePrefix } from '@/lib/queryCache';
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
 
@@ -206,6 +207,8 @@ export interface ResultadoLote {
 export async function alterarStatusEmLote(ids: number[], ativar: boolean, motivo: string, plataforma = false): Promise<ResultadoLote> {
   const response = await api.post(plataforma ? '/platform/admin/usuarios-lote/status' : '/admin/empresa/usuarios-lote/status', { ids, ativar, motivo });
   invalidateAdminResources(undefined, 'users', 'nicknames', 'summary', 'audit-events');
+  // Na plataforma o lote pode tocar várias escolas: as telas abertas por empresa também recarregam.
+  if (plataforma) invalidatePrefix('admin:company');
   return response.data;
 }
 

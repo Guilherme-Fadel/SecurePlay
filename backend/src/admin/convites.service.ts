@@ -2,8 +2,10 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
@@ -56,6 +58,8 @@ type UsuarioFiltros = {
 
 @Injectable()
 export class ConvitesService {
+  private readonly logger = new Logger(ConvitesService.name);
+
   constructor(
     @Inject('CONVITE_REPOSITORY')
     private readonly conviteRepository: Repository<Convite>,
@@ -873,7 +877,7 @@ export class ConvitesService {
       } catch (erro) {
         resultado.falhas.push({
           id,
-          motivo: erro instanceof Error ? erro.message : 'Falha inesperada',
+          motivo: this.motivoDaFalha(erro, id),
         });
       }
     }
@@ -1016,11 +1020,21 @@ export class ConvitesService {
       } catch (erro) {
         resultado.falhas.push({
           id,
-          motivo: erro instanceof Error ? erro.message : 'Falha inesperada',
+          motivo: this.motivoDaFalha(erro, id),
         });
       }
     }
     return resultado;
+  }
+
+  /** Falha de um item do lote: regra de negócio volta como veio; erro inesperado fica no log e não vai para a tela. */
+  private motivoDaFalha(erro: unknown, id: number) {
+    if (erro instanceof HttpException) return erro.message;
+    this.logger.error(
+      `Falha inesperada ao alterar o status do usuário ${id}`,
+      erro instanceof Error ? erro.stack : String(erro),
+    );
+    return 'Falha inesperada';
   }
 
   private async getEmpresaDoAdministrador(userId: number) {
