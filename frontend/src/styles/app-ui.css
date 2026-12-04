@@ -1146,9 +1146,9 @@
 
 .app-pebble > img {
   position: absolute;
-  top: 55%;
+  top: 54%;
   left: 50%;
-  width: 60%;
+  width: 68%;
   height: auto;
   transform: translate(-50%, -50%);
 }
