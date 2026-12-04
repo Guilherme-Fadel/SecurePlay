@@ -14,8 +14,22 @@ const FAILED: Settled = { status: 'failed' };
 const SAMPLE_WIDTH = 239;
 const SAMPLE_HEIGHT = 270;
 
-const settled = new Map<string, Settled>();
+/**
+ * Resultado de cada arte. Caixa medida e arte ilegível valem para sempre; falha ao baixar (rede ou bucket
+ * sem CORS, que o navegador não distingue) vale só por `RETRY_AFTER_MS`, para uma queda passageira não
+ * deixar a miniatura no personagem vestindo a peça até recarregar a página.
+ */
+const settled = new Map<string, { result: Settled; until: number }>();
 const pending = new Map<string, Promise<Settled>>();
+const RETRY_AFTER_MS = 60_000;
+
+function settledResult(key: string): Settled | null {
+  const entry = settled.get(key);
+  if (!entry) return null;
+  if (entry.until > Date.now()) return entry.result;
+  settled.delete(key);
+  return null;
+}
 
 /** As URLs são assinadas e mudam a cada resposta; o arquivo é o mesmo sem a query. */
 function cacheKey(url: string): string {
@@ -53,11 +67,15 @@ type Priority = 'high' | 'low' | 'auto';
 
 /**
  * Falhas seguidas de leitura com CORS. O bucket sem regra de CORS recusa todas, e cada tentativa
- * baixaria a arte duas vezes à toa; depois de algumas, as próximas já saem como `failed` (personagem
- * vestindo a peça). Uma leitura bem-sucedida zera a contagem.
+ * baixaria a arte duas vezes à toa; depois de algumas, as próximas saem como `failed` (personagem
+ * vestindo a peça) por `CORS_PAUSE_MS` e então voltam a tentar. Uma leitura bem-sucedida zera a contagem.
  */
 const CORS_GIVE_UP_AFTER = 3;
+const CORS_PAUSE_MS = 5 * 60_000;
 let corsFailures = 0;
+let corsPausedUntil = 0;
+
+type Measured = { result: Settled; transient: boolean };
 
 /** Baixa a arte em modo CORS; `null` se o navegador recusar a resposta (sem CORS ou rede). */
 async function fetchForReading(url: string, cache: RequestCache, priority: Priority): Promise<Blob | null> {
@@ -75,21 +93,25 @@ async function fetchForReading(url: string, cache: RequestCache, priority: Prior
  * (carregada pelo personagem), a leitura falha e a segunda busca ignora o cache e guarda uma cópia com
  * CORS, que serve às duas formas de carregar.
  */
-async function measure(url: string, priority: Priority): Promise<Settled> {
-  if (corsFailures >= CORS_GIVE_UP_AFTER) return FAILED;
+async function measure(url: string, priority: Priority): Promise<Measured> {
+  if (Date.now() < corsPausedUntil) return { result: FAILED, transient: true };
   const blob = await fetchForReading(url, 'default', priority) ?? await fetchForReading(url, 'reload', priority);
   if (!blob) {
     corsFailures += 1;
-    return FAILED;
+    if (corsFailures >= CORS_GIVE_UP_AFTER) {
+      corsFailures = 0;
+      corsPausedUntil = Date.now() + CORS_PAUSE_MS;
+    }
+    return { result: FAILED, transient: true };
   }
   corsFailures = 0;
   const local = URL.createObjectURL(blob);
-  try { return await boundsOf(local, false); } finally { URL.revokeObjectURL(local); }
+  try { return { result: await boundsOf(local, false), transient: false }; } finally { URL.revokeObjectURL(local); }
 }
 
 /** Mede as artes em segundo plano, poucas por vez, para a loja abrir com as miniaturas prontas. */
 export async function preloadArtBounds(urls: ReadonlyArray<string>, concurrency = 3): Promise<void> {
-  const queue = Array.from(new Set(urls)).filter((url) => !settled.has(cacheKey(url)));
+  const queue = Array.from(new Set(urls)).filter((url) => !settledResult(cacheKey(url)));
   let next = 0;
   const worker = async () => {
     while (next < queue.length) await load(queue[next++], 'low');
@@ -99,12 +121,12 @@ export async function preloadArtBounds(urls: ReadonlyArray<string>, concurrency 
 
 function load(url: string, priority: Priority = 'auto'): Promise<Settled> {
   const key = cacheKey(url);
-  const done = settled.get(key);
+  const done = settledResult(key);
   if (done) return Promise.resolve(done);
   const running = pending.get(key);
   if (running) return running;
-  const task = measure(url, priority).then((result) => {
-    settled.set(key, result);
+  const task = measure(url, priority).then(({ result, transient }) => {
+    settled.set(key, { result, until: transient ? Date.now() + RETRY_AFTER_MS : Infinity });
     pending.delete(key);
     return result;
   });
@@ -118,14 +140,12 @@ export function useArtBounds(artUrl: string | null): ArtBoundsState {
   const key = artUrl ? cacheKey(artUrl) : null;
 
   useEffect(() => {
-    if (!artUrl || !key || settled.has(key)) return undefined;
+    if (!artUrl || !key || settledResult(key)) return undefined;
     let active = true;
     void load(artUrl).then((result) => { if (active) setFetched({ key, result }); });
     return () => { active = false; };
   }, [artUrl, key]);
 
   if (!key) return FAILED;
-  const cached = settled.get(key);
-  if (cached) return cached;
-  return fetched?.key === key ? fetched.result : LOADING;
+  return settledResult(key) ?? (fetched?.key === key ? fetched.result : LOADING);
 }
