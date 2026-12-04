@@ -116,6 +116,25 @@ export class LgpdService {
     return linhas.map((l) => l.t).filter((t) => /^[a-z0-9_]+$/i.test(t));
   }
 
+  /** Situação de privacidade da conta para a tela de gestão (sem dados pessoais extras). */
+  async resumoPrivacidade(ator: LgpdAtor, usuarioId: number) {
+    const alvo = await this.carregarAlvo(
+      this.dataSource.manager,
+      ator,
+      usuarioId,
+    );
+    return {
+      role: alvo.role,
+      termos_versao: alvo.termos_versao,
+      termos_aceitos_em: alvo.termos_aceitos_em,
+      consentimento_status: alvo.consentimento_status,
+      consentimento_origem: alvo.consentimento_origem,
+      consentimento_registrado_em: alvo.consentimento_registrado_em,
+      consentimento_observacao: alvo.consentimento_observacao,
+      anonimizado_em: alvo.anonimizado_em,
+    };
+  }
+
   /** Cópia dos dados pessoais da conta (direito de acesso, LGPD art. 18, II e V). */
   async exportarDados(ator: LgpdAtor, usuarioId: number) {
     return this.dataSource.transaction(async (manager) => {

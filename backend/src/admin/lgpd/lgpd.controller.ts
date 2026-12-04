@@ -28,6 +28,14 @@ export class AdminLgpdController {
     };
   }
 
+  @Get('privacidade')
+  async privacidade(
+    @Request() req: AdminRequest,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+  ) {
+    return this.service.resumoPrivacidade(await this.ator(req), usuarioId);
+  }
+
   @Get('dados')
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   async exportar(
@@ -67,6 +75,17 @@ export class AdminLgpdController {
 @Roles(Role.PLATFORM_ADMIN)
 export class PlatformLgpdController {
   constructor(private readonly service: LgpdService) {}
+
+  @Get('privacidade')
+  privacidade(
+    @Request() req: AdminRequest,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+  ) {
+    return this.service.resumoPrivacidade(
+      { atorId: req.user.userId, empresaId: null },
+      usuarioId,
+    );
+  }
 
   @Get('dados')
   @Throttle({ short: { limit: 10, ttl: 60000 } })
