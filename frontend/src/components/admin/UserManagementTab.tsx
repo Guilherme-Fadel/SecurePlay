@@ -1,7 +1,8 @@
 import { atualizarUsuarioAdministrativo, obterPropriosDadosPlataforma, type UpdateAdminUser } from '@/services/convites';
 import { AdminFeedback } from './console/AdminFeedback';
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Ban, Copy, KeyRound, Pencil, Plus, RotateCcw, UsersRound, X } from 'lucide-react';
+import { ArrowLeft, Ban, Copy, KeyRound, Pencil, Plus, RotateCcw, ShieldAlert, UsersRound, X } from 'lucide-react';
+import { MfaRecoveryDialog } from './MfaRecoveryDialog';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
@@ -19,6 +20,7 @@ import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 import { AdminRecordCard } from '@/components/admin/console/AdminRecordCard';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 interface UserManagementTabProps { empresaId?: number; consoleMode?: boolean; usuarioId?: number; }
 const emptyResult: UsuariosPaginados = { items: [], page: 1, pageSize: 25, total: 0, totalPages: 0 };
@@ -53,6 +55,9 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const [statusChange, setStatusChange] = useState<{ usuario: UsuarioEmpresa; action: 'inativar' | 'reativar'; empresaId?: number } | null>(null);
   const [reason, setReason] = useState('');
   const [resetLink, setResetLink] = useState<{ userId: number; value: string } | null>(null);
+  const [mfaRecoveryOpen, setMfaRecoveryOpen] = useState(false);
+  // Recuperar MFA: só gestão da plataforma, para outra conta, ativa, com MFA ativo ou recuperação pendente.
+  const canRecoverMfa = Boolean(user?.role === 'platform_admin' && empresaId && detail.data && detail.data.id !== user.userId && detail.data.active && (detail.data.mfa_ativo || detail.data.mfa_recuperacao_pendente));
   const [draft, setDraft] = useState<{ name: string; email: string; nickname: string; level: number; role: string } | null>(null);
   const [baseline, setBaseline] = useState<typeof draft>(null);
   const [savingRecord, setSavingRecord] = useState(false);
@@ -236,8 +241,14 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           </div>
         </form>
       )}
+      {mfaRecoveryOpen && canRecoverMfa && empresaId && detail.data && <MfaRecoveryDialog
+        empresaId={empresaId}
+        usuario={detail.data}
+        onClose={() => setMfaRecoveryOpen(false)}
+        onDone={(message) => { setMfaRecoveryOpen(false); setFeedback(message); detail.refetch(); }}
+      />}
       {usuarioId ? <AdminRecordCard className="admin-user-editor" busy={detail.loading}>
-        {detail.loading ? <p role="status">Carregando usuário…</p> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
+        {detail.loading ? <LoadingIndicator label="Carregando usuário" /> : detail.error || !detail.data ? <div role="alert"><p>Não foi possível carregar este usuário na empresa.</p><AppButton onClick={detail.refetch}>Tentar novamente</AppButton></div> : <>
           <header><h2>{detail.data.name}</h2><span className={`admin-user-status ${detail.data.active ? 'is-active' : 'is-inactive'}`}>{detail.data.active ? 'Ativo' : 'Inativo'}</span></header>
           {draft && <form ref={formRef} className="admin-user-edit-form" onSubmit={event => { event.preventDefault(); void saveRecord(); }}>
             <fieldset className="admin-form-grid" disabled={!canEditRecord || savingRecord}>
@@ -245,13 +256,13 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
               <label className="admin-console-setting-field"><span>Usuário de acesso</span><AppInput readOnly value={detail.data.username ?? ''} placeholder="Não definido" /></label>
               <label className="admin-console-setting-field"><span>Telefone</span><AppInput readOnly value={detail.data.phone ?? ''} placeholder="Não informado" /></label>
               <label className="admin-console-setting-field"><span>E-mail</span><AppInput type="email" value={draft.email} maxLength={100} required={detail.data.login_method === 'email' || Boolean(detail.data.username && detail.data.email)} onChange={event => setDraft({ ...draft, email: event.target.value })} /></label>
-              <label className="admin-console-setting-field"><span>Apelido</span><AppInput value={draft.nickname} minLength={2} maxLength={24} onChange={event => setDraft({ ...draft, nickname: event.target.value })} /></label>
+              <label className="admin-console-setting-field"><span>Apelido</span><AppInput value={draft.nickname} minLength={2} maxLength={24} pattern="[\p{L}\p{N} _\-]+" title="Use letras, números, espaço, _ ou -" onChange={event => setDraft({ ...draft, nickname: event.target.value })} /></label>
               <label className="admin-console-setting-field"><span>Perfil</span><AppSelect aria-label="Perfil" value={draft.role} disabled={!canEditRecord || savingRecord || draft.role === 'platform_admin'} onChange={event => setDraft({ ...draft, role: event.target.value })}><option value="user">Aluno</option><option value="teacher">Professor</option><option value="admin">Administrador</option>{draft.role === 'platform_admin' && <option value="platform_admin">Administrador da plataforma</option>}</AppSelect></label>
               <label className="admin-console-setting-field"><span>Nível</span><input className="app-text-input" type="number" value={draft.level} min={0} max={100000} required onChange={event => setDraft({ ...draft, level: Number(event.target.value) })} /></label>
             </fieldset>
             {!canEditRecord && <p role="status">Somente o administrador da plataforma pode editar os próprios dados. Contas da plataforma são editadas pelo próprio titular.</p>}
             <div className="admin-user-editor-footer">
-              <div className="admin-user-access-actions">{columns.find((column) => column.key === 'actions')?.render(detail.data)}</div>
+              <div className="admin-user-access-actions">{columns.find((column) => column.key === 'actions')?.render(detail.data)}{canRecoverMfa && <AppButton type="button" variant="ghost" size="sm" icon={<ShieldAlert size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => { setFeedback(null); setMfaRecoveryOpen(true); }}>{detail.data.mfa_recuperacao_pendente ? 'Reenviar recuperação de MFA' : 'Recuperar MFA'}</AppButton>}</div>
               <div className="admin-console-setting-actions"><AppButton variant="ghost" disabled={!recordDirty || savingRecord} onClick={() => setDraft(baseline)}>Cancelar</AppButton><AppButton type="submit" disabled={!canEditRecord || !recordDirty || savingRecord}>{savingRecord ? 'Salvando…' : 'Salvar'}</AppButton></div>
             </div>
           </form>}

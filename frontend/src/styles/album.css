@@ -339,13 +339,7 @@
 .al-state-title { color: var(--al-heading); font-size: 24px; font-weight: 800; line-height: 1.15; }
 .al-state-copy p { color: var(--al-muted); font-size: 15px; font-weight: 600; }
 
-.al-loading { display: flex; flex-direction: column; gap: 22px; }
-.al-loading-band, .al-loading-card { border-radius: 26px; background: var(--al-soft); animation: al-pulse 1.4s ease-in-out infinite; }
-.al-loading-band { height: 200px; }
-.al-loading-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
-.al-loading-card { height: 300px; }
 
-@keyframes al-pulse { 50% { opacity: 0.55; } }
 @keyframes al-drawer-in { from { transform: translateX(32px); opacity: 0; } }
 @keyframes al-sheet-in { from { transform: translateY(40px); opacity: 0; } }
 
@@ -498,10 +492,6 @@
   /* Estados */
   .al-state { flex: none; padding: 20px 24px; }
   .al-state-pet { width: 80px; }
-  .al-loading { min-height: 0; flex: 1 1 auto; gap: 14px; overflow: hidden; }
-  .al-loading-band { height: clamp(120px, 20vh, 200px); }
-  .al-loading-grid { gap: 14px; }
-  .al-loading-card { height: clamp(180px, 30vh, 300px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -509,3 +499,6 @@
 }
 /* Espelha useReducedMotion (motion/react) quando a preferência vem do app. */
 .album-v.is-reduced-motion * { animation: none !important; transition: none !important; }
+
+/* Resumo e saldo ainda carregando: ocupam o lugar, mas não aparecem. */
+.al-lead.is-pending, .al-key.is-pending { visibility: hidden; }

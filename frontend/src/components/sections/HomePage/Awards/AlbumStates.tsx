@@ -3,18 +3,6 @@ import { RotateCcw } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { BrandCharacter, type BrandCharacterExpression } from '@/components/shared/BrandCharacter';
 
-/** Silhuetas do álbum durante a espera: sem dados fictícios nem controles ativos. */
-export function AlbumLoading() {
-  return (
-    <div className="al-loading" role="status" aria-label="Carregando álbum" aria-busy="true">
-      <div className="al-loading-band" aria-hidden="true" />
-      <div className="al-loading-grid" aria-hidden="true">
-        {[0, 1, 2].map((index) => <div key={index} className="al-loading-card" />)}
-      </div>
-    </div>
-  );
-}
-
 /** Estados explícitos com o personagem na pose do canvas (erro surpreso, vazio curioso, completo feliz). */
 export function AlbumState({ title, children, expression, kind = 'status', onRetry }: {
   title: string;

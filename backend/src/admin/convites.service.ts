@@ -27,6 +27,9 @@ import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history'
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 import { getLocalDateKey } from '../common/utils/date.utils';
+import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
+import { ACCOUNT_CHANGED_EVENT } from '../auth/session';
+import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 
 type ConviteFiltros = {
   page?: number;
@@ -112,6 +115,7 @@ export class ConvitesService {
       throw new ForbiddenException(
         'Somente o administrador da plataforma pode editar os próprios dados',
       );
+    let empresaDoApelido: number | null = null;
     try {
       const result = await this.dataSource.transaction(async (manager) => {
         if (
@@ -211,6 +215,7 @@ export class ConvitesService {
           target.nickname = dto.nickname?.trim() || null;
           target.nickname_pending = null;
           target.nickname_request_status = 'none';
+          empresaDoApelido = target.empresa_id;
           fields.push('nickname');
         }
         if (dto.level !== undefined) {
@@ -242,6 +247,13 @@ export class ConvitesService {
           });
         return this.toUsuarioResumo(target);
       });
+      // Papel ou e-mail mudou: o cache curto de conta deste processo não pode segurar o antigo.
+      this.eventEmitter.emit(ACCOUNT_CHANGED_EVENT, { userId: usuarioId });
+      // Apelido definido pela gestão encerra o pedido pendente: atualiza o resumo dos admins.
+      if (empresaDoApelido)
+        this.eventEmitter.emit(NOTIFICATION_EVENTS.apelidoSolicitado, {
+          empresaId: empresaDoApelido,
+        });
       return result;
     } catch (error) {
       if ((error as { code?: string }).code === 'ER_DUP_ENTRY')
@@ -285,8 +297,8 @@ export class ConvitesService {
 
     if (search) {
       query.andWhere(
-        '(usuario.name LIKE :search OR usuario.email LIKE :search OR usuario.nickname LIKE :search OR usuario.username LIKE :search)',
-        { search: `%${search}%` },
+        `(usuario.name LIKE :search ${CLAUSULA_ESCAPE_LIKE} OR usuario.email LIKE :search ${CLAUSULA_ESCAPE_LIKE} OR usuario.nickname LIKE :search ${CLAUSULA_ESCAPE_LIKE} OR usuario.username LIKE :search ${CLAUSULA_ESCAPE_LIKE})`,
+        { search: padraoLike(search) },
       );
     }
     filtrarPorTurma(query, filtros);
@@ -445,8 +457,8 @@ export class ConvitesService {
 
     if (search) {
       query.andWhere(
-        '(usuario.name LIKE :search OR usuario.email LIKE :search OR usuario.nickname_pending LIKE :search)',
-        { search: `%${search}%` },
+        `(usuario.name LIKE :search ${CLAUSULA_ESCAPE_LIKE} OR usuario.email LIKE :search ${CLAUSULA_ESCAPE_LIKE} OR usuario.nickname_pending LIKE :search ${CLAUSULA_ESCAPE_LIKE})`,
+        { search: padraoLike(search) },
       );
     }
 
@@ -603,7 +615,9 @@ export class ConvitesService {
       .createQueryBuilder('convite')
       .where('convite.empresa_id = :empresaId', { empresaId });
     if (search)
-      query.andWhere('convite.email LIKE :search', { search: `%${search}%` });
+      query.andWhere(`convite.email LIKE :search ${CLAUSULA_ESCAPE_LIKE}`, {
+        search: padraoLike(search),
+      });
     const [convites, total] = await query
       .orderBy('convite.created_at', direction)
       .addOrderBy('convite.id', direction)
@@ -707,6 +721,7 @@ export class ConvitesService {
         alvoId: usuario.id,
         detalhes: { apelido },
       });
+    this.notificarApelidoDecidido(empresaId, usuarioId, true, apelido);
     return this.toUsuarioResumo(usuario);
   }
 
@@ -746,7 +761,25 @@ export class ConvitesService {
         alvoId: usuario.id,
         detalhes: { apelido },
       });
+    this.notificarApelidoDecidido(empresaId, usuarioId, false, apelido);
     return this.toUsuarioResumo(usuario);
+  }
+
+  /** Avisa o aluno da decisão e atualiza o resumo de pendentes dos admins (best-effort, após salvar). */
+  private notificarApelidoDecidido(
+    empresaId: number,
+    usuarioId: number,
+    aprovado: boolean,
+    apelido: string,
+  ) {
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.apelidoDecidido, {
+      usuarioId,
+      aprovado,
+      apelido,
+    });
+    this.eventEmitter.emit(NOTIFICATION_EVENTS.apelidoSolicitado, {
+      empresaId,
+    });
   }
 
   async inativarUsuario(userId: number, usuarioId: number, motivo: string) {
@@ -761,7 +794,7 @@ export class ConvitesService {
 
   async emitirLinkRedefinicaoAluno(atorId: number, usuarioId: number) {
     const empresa = await this.getEmpresaDoAdministrador(atorId);
-    return this.dataSource.transaction(async (manager) => {
+    const link = await this.dataSource.transaction(async (manager) => {
       const usuario = await manager.findOne(Usuario, {
         where: { id: usuarioId, empresa_id: empresa.id, role: Role.USER },
         lock: { mode: 'pessimistic_write' },
@@ -793,6 +826,8 @@ export class ConvitesService {
         expires_at: usuario.password_reset_expires_at,
       };
     });
+    this.eventEmitter.emit(ACCOUNT_CHANGED_EVENT, { userId: usuarioId });
+    return link;
   }
 
   async inativarUsuarioDaEmpresa(
@@ -918,6 +953,8 @@ export class ConvitesService {
       nickname: usuario.nickname,
       nickname_pending: usuario.nickname_pending,
       nickname_request_status: usuario.nickname_request_status,
+      mfa_ativo: !!usuario.mfa_enabled_at,
+      mfa_recuperacao_pendente: !!usuario.mfa_reset_required,
     };
   }
 

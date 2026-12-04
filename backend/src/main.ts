@@ -1,4 +1,4 @@
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
   FastifyAdapter,
@@ -13,28 +13,30 @@ import {
   isDevEnvironment,
   isLocalOrigin,
 } from './config/origins';
-
-function getTrustProxy(): boolean | number {
-  const configuredHops = Number(process.env.TRUST_PROXY ?? 0);
-  return Number.isInteger(configuredHops) && configuredHops > 0
-    ? configuredHops
-    : false;
-}
+import { trustProxyFromEnv } from './config/trust-proxy';
+import { registerSecurityHeaders } from './common/security/security-headers';
+import { SafeExceptionFilter } from './common/filters/safe-exception.filter';
+import { serializeRequestForLog } from './common/security/request-log';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      trustProxy: getTrustProxy(),
+      trustProxy: trustProxyFromEnv(),
       logger: {
         redact: ['req.headers.authorization', 'req.body.token'],
+        serializers: { req: serializeRequestForLog },
       },
     }),
   );
 
   await app.register(fastifyCookie);
+  registerSecurityHeaders(app.getHttpAdapter().getInstance());
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalFilters(
+    new SafeExceptionFilter(app.get(HttpAdapterHost).httpAdapter),
+  );
 
   const allowedOrigins = getAllowedOrigins();
   const allowLocalDev = isDevEnvironment();

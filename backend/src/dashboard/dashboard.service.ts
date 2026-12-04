@@ -1,4 +1,4 @@
-import { Injectable, Inject, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Inject, Logger, NotFoundException, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
 import { Usuario } from '../usuario/usuario.entity';
@@ -15,12 +15,34 @@ import { CompanyFeaturesService } from '../common/features/company-features.serv
 import { Role } from '../auth/roles.enum';
 import { loadRankingWeek, unavailableRankingWeek } from './ranking-weekly';
 import { getRankingSeason, getSeasonXpByUser } from './ranking-season';
+import { rankDisplayName, rankKey } from './rank-key';
 import { Empresa } from '../empresa/empresa.entity';
 import { creditSeasonXp } from '../common/gamification/credit-season-xp';
+import { registrarEmissorTemporada } from './ranking-temporada-evento';
+import { NOTIFICATION_EVENTS } from '../notification/notification-events';
+import { loadLooks, type CharacterLook } from '../achievements/look';
+import { UsuarioCosmetic } from '../achievements/entities/usuario-cosmetic.entity';
+import { buildCategoryRanking } from './ranking-category-response';
+import type { CategoryBoardCache } from './ranking-category-context';
+import { TtlCache, globalEligibleCompanySql, type RankingCategory, type RankingUnit } from './ranking-category';
 import { closeRankingSeason, ensurePendingRankingSeasonsClosed, historicalSeason, loadSeasonPoints, rankingHistoryContext, RankingMode } from './ranking-history';
+/** Participantes do escopo e pontos usados para ordenar o ranking. */
+interface RankingDataset {
+  allStats: UsuarioStats[];
+  seasonPoints: Map<number, number>;
+  historicalCompanies: Map<number, string | null>;
+}
+const RANKING_DATASET_TTL_MS = 30_000;
+const RANKING_DATASET_MAX_KEYS = 500;
+
 @Injectable()
-export class DashboardService implements OnModuleInit, OnModuleDestroy {
+export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(DashboardService.name);
+  private readonly rankingDatasets = new Map<
+    string,
+    { expiresAt: number; data: Promise<RankingDataset> }
+  >();
+  private readonly categoryBoards: CategoryBoardCache = new TtlCache();
   private closeTimer: NodeJS.Timeout | null = null;
   private closeTask: Promise<void> | null = null;
   private shuttingDown = false;
@@ -36,8 +58,15 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
     private s3Service: S3Service,
     private moduloService: ModuloService,
     private readonly companyFeatures: CompanyFeaturesService,
-  ) {}
-  async onModuleInit(): Promise<void> {
+  ) {
+    registrarEmissorTemporada(this.dataSource, (payload) => {
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.temporadaFechada, payload);
+    });
+  }
+  // onApplicationBootstrap (e não onModuleInit): o EventEmitterModule é global e
+  // registra os @OnEvent no bootstrap, antes dos módulos comuns. Fechar a
+  // temporada no boot em onModuleInit emitiria o aviso sem ouvintes.
+  async onApplicationBootstrap(): Promise<void> {
     // Conclui temporadas pendentes antes que a aplicação aceite requests.
     await ensurePendingRankingSeasonsClosed(this.dataSource);
     this.scheduleNextClose();
@@ -70,16 +99,6 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
       this.scheduleNextClose(failed ? 60_000 : undefined);
     }
   }
-  private async resolveProfileImageUrl(
-    key: string | null | undefined,
-  ): Promise<string | null> {
-    if (!key) return null;
-    try {
-      return await this.s3Service.generatePresignedGetUrl(key);
-    } catch {
-      return null;
-    }
-  }
   private async getOrCreateStats(usuario_id: number): Promise<UsuarioStats> {
     let stats = await this.statsRepository.findOne({ where: { usuario_id } });
     if (!stats) {
@@ -105,11 +124,10 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
     usuario_id: number,
     requestedScope: 'global' | 'company' = 'global',
     includeWeekly = true,
-    options: { includeImages?: boolean; includeEntries?: boolean; companyId?: number; mode?: RankingMode; selectedSeason?: string | null; parameters?: CompanyParameters } = {},
+    options: { includeEntries?: boolean; companyId?: number; mode?: RankingMode; selectedSeason?: string | null; parameters?: CompanyParameters; category?: RankingCategory; unit?: RankingUnit } = {},
   ) {
     const mode = options.mode ?? 'current';
     const selectedSeason = options.selectedSeason ?? (mode === 'current' ? getRankingSeason().startsAt.slice(0, 7) : null);
-    const includeImages = options.includeImages ?? true;
     const includeEntries = options.includeEntries ?? true;
     // Etapa 1 em paralelo: cada ida ao banco custa a latência de rede.
     const [parameters, currentEntry] = await Promise.all([
@@ -153,51 +171,66 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
         query.andWhere(`EXISTS (
           SELECT 1 FROM empresa ranking_empresa
           WHERE ranking_empresa.id = u.empresa_id
-          AND JSON_UNQUOTE(JSON_EXTRACT(ranking_empresa.parametros_funcionalidades, '$.globalRankingEnabled')) = 'true'
-          AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ranking_empresa.parametros_funcionalidades, '$.rankingEnabled')), 'true') = 'true'
+          AND ${globalEligibleCompanySql('ranking_empresa')}
           AND u.trial_started_at IS NULL
         )`);
       }
       return query;
     };
     if (mode === 'season' && selectedSeason) await closeRankingSeason(this.dataSource, selectedSeason);
-    // Etapa 2 em paralelo: estatísticas do usuário, contexto histórico e, fora do modo temporada, a lista da classificação.
-    const [currentStats, history, scopedStats] = await Promise.all([
+    // Etapa 2 em paralelo: estatísticas do usuário e contexto histórico.
+    const [currentStats, history] = await Promise.all([
       isManagementUser ? Promise.resolve(null) : this.getOrCreateStats(usuario_id),
       rankingHistoryContext(this.dataSource, mode, selectedSeason),
-      mode === 'season'
-        ? Promise.resolve(null)
-        : applyScope(
-            this.statsRepository
-              .createQueryBuilder('s')
-              .leftJoinAndSelect('s.usuario', 'u')
-              .leftJoinAndSelect('u.empresa', 'e'),
-          ).getMany(),
     ]);
-    let allStats: UsuarioStats[];
-    let seasonPoints: Map<number, number>;
-    const historicalCompanies = new Map<number, string | null>();
-    if (mode === 'season') {
-      const rows = history.dataCompleteness === 'complete'
-        ? await this.dataSource.query(
-            `SELECT * FROM ranking_season_snapshot WHERE season_id = ? AND ${scope === 'company' ? 'empresa_id = ?' : 'global_eligible = 1'}`,
-            scope === 'company' ? [selectedSeason, company?.id ?? -1] : [selectedSeason],
-          ) as Array<{ usuario_id: number; points: number; total_points: number; display_name: string; profile_image_key: string | null; empresa_id: number | null; empresa_nome: string | null }>
-        : [];
-      allStats = rows.map((row) => ({
-        usuario_id: row.usuario_id,
-        total_points: row.total_points,
-        usuario: { nickname: row.display_name, name: row.display_name, profile_image_key: row.profile_image_key },
-      }) as UsuarioStats);
-      rows.forEach((row) => historicalCompanies.set(Number(row.usuario_id), row.empresa_nome));
-      seasonPoints = new Map(rows.map((row) => [Number(row.usuario_id), Number(row.points)]));
-    } else {
-      allStats = scopedStats ?? [];
-      seasonPoints = mode === 'total'
-        ? new Map(allStats.map((entry) => [entry.usuario_id, entry.total_points]))
-        : history.dataCompleteness === 'complete'
-          ? await loadSeasonPoints(this.dataSource, selectedSeason!, allStats.map((entry) => entry.usuario_id))
-          : await getSeasonXpByUser(this.redisService, allStats.map((entry) => entry.usuario_id));
+    // M1: o conjunto do escopo é compartilhado por 30 s entre requisições (inclusive as
+    // simultâneas) e descartado quando o progresso muda; a posição do aluno segue por requisição.
+    const datasetKey = [
+      mode,
+      scope,
+      scope === 'company' ? (company?.id ?? 0) : 0,
+      selectedSeason ?? '',
+      history.dataCompleteness,
+    ].join('|');
+    const { allStats, seasonPoints, historicalCompanies } =
+      await this.cachedRankingDataset(datasetKey, () =>
+        this.loadRankingDataset({
+          mode,
+          scope,
+          companyId: company?.id ?? -1,
+          selectedSeason,
+          complete: history.dataCompleteness === 'complete',
+          applyScope,
+        }),
+      );
+    if (options.category !== undefined || options.unit !== undefined) {
+      // Categoria/unidade pedidas: mesmo escopo e conjunto, métrica e unidade novas (ranking-category-response.ts).
+      // `as never` mantém o tipo de retorno legado para quem chama sem esses parâmetros.
+      return buildCategoryRanking({
+        viewerId: usuario_id,
+        isManagementUser,
+        scope,
+        companyAvailable,
+        company,
+        mode,
+        selectedSeason,
+        history,
+        category: options.category ?? 'xp',
+        unit: options.unit ?? 'students',
+        datasetKey,
+        allStats,
+        seasonPoints,
+        historicalCompanies,
+        viewerStats: currentEntry,
+        includeWeekly,
+        deps: {
+          dataSource: this.dataSource,
+          redis: this.redisService,
+          cache: this.categoryBoards,
+          looks: (ids, viewerId) => this.rankingLooks(ids, viewerId),
+          warn: (message, error) => this.logger.warn(message, error),
+        },
+      }) as never;
     }
     const leaderboardEntries = [...allStats]
       .sort(
@@ -207,6 +240,12 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
           a.usuario_id - b.usuario_id,
       )
       .slice(0, 50);
+    const looks = includeEntries
+      ? await this.rankingLooks(
+          leaderboardEntries.map((entry) => entry.usuario_id),
+          isManagementUser ? null : usuario_id,
+        )
+      : new Map<number, CharacterLook>();
     const historicalCurrentEntry = mode === 'season' ? allStats.find((entry) => entry.usuario_id === usuario_id) : null;
     let previousPoints: number | null = null;
     let previousPosition = 0;
@@ -219,26 +258,22 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
               previousPoints = points;
             }
             return {
-              id: entry.usuario_id,
+              usuarioId: entry.usuario_id,
+              rankKey: rankKey(entry.usuario_id),
               position: previousPosition,
               name:
                 mode === 'season'
-                  ? (entry.usuario?.nickname ?? `Aventureiro ${entry.usuario_id}`)
+                  ? rankDisplayName(entry.usuario?.nickname, entry.usuario_id)
                   : entry.usuario_id === usuario_id
                   ? (currentEntry?.usuario?.nickname ??
                     currentEntry?.usuario?.name ??
                     'Você')
-                  : (entry.usuario?.nickname ??
-                    `Aventureiro ${entry.usuario_id}`),
+                  : rankDisplayName(entry.usuario?.nickname, entry.usuario_id),
               points,
               level: calcLevel(entry.total_points),
               companyName: mode === 'season' ? historicalCompanies.get(entry.usuario_id) ?? null : null,
               isCurrentUser: entry.usuario_id === usuario_id,
-              profileImageUrl: includeImages
-                ? await this.resolveProfileImageUrl(
-                    entry.usuario?.profile_image_key,
-                  )
-                : null,
+              look: looks.get(entry.usuario_id) ?? {},
             };
           }),
         )
@@ -268,7 +303,7 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
             ),
           );
     const currentUser = isManagementUser || (mode === 'season' && !viewerInRanking) ? null : {
-      id: usuario_id,
+      rankKey: rankKey(usuario_id),
       position: currentPosition,
       name: mode === 'season' ? historicalCurrentEntry?.usuario?.nickname ?? 'Você' :
         currentEntry?.usuario?.nickname ?? currentEntry?.usuario?.name ?? 'Você',
@@ -276,11 +311,7 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
       level: calcLevel(mode === 'season' ? historicalCurrentEntry?.total_points ?? 0 : currentStats!.total_points),
       companyName: mode === 'season' ? historicalCompanies.get(usuario_id) ?? null : company?.nome ?? null,
       isCurrentUser: true,
-      profileImageUrl: includeImages
-        ? await this.resolveProfileImageUrl(
-            mode === 'season' ? historicalCurrentEntry?.usuario?.profile_image_key : currentEntry?.usuario?.profile_image_key,
-          )
-        : null,
+      look: looks.get(usuario_id),
     };
     let weekly = unavailableRankingWeek();
     if (includeWeekly && mode === 'current') {
@@ -290,7 +321,7 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
           getScopedStats: () => Promise.resolve(allStats),
           seasonPoints,
       currentUserId: isManagementUser ? 0 : usuario_id,
-          resolveProfileImageUrl: (key) => this.resolveProfileImageUrl(key),
+          looks: (ids) => this.rankingLooks(ids, null),
         });
       } catch (error) {
         this.logger.warn(
@@ -310,13 +341,13 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
       selectedSeason,
       availableSeasons: history.availableSeasons,
       dataCompleteness: history.dataCompleteness,
-      top: top.map((entry) => ({
+      top: top.map(({ usuarioId, ...entry }) => ({
         ...entry,
-        weeklyChange: weekly.changes?.get(entry.id) ?? null,
+        weeklyChange: weekly.changes?.get(usuarioId) ?? null,
       })),
-      leaderboard: leaderboard.map((entry) => ({
+      leaderboard: leaderboard.map(({ usuarioId, ...entry }) => ({
         ...entry,
-        weeklyChange: weekly.changes?.get(entry.id) ?? null,
+        weeklyChange: weekly.changes?.get(usuarioId) ?? null,
       })),
       currentUser,
       viewerParticipates: !isManagementUser && (mode !== 'season' || viewerInRanking),
@@ -330,6 +361,117 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
         percentile,
       },
     };
+  }
+
+  /** Visual equipado dos alunos da página (uma consulta por requisição; falha não derruba o ranking). */
+  private async rankingLooks(ids: number[], viewerId: number | null) {
+    try {
+      return await loadLooks(
+        {
+          userItems: this.dataSource.getRepository(UsuarioCosmetic),
+          users: this.dataSource.getRepository(Usuario),
+          s3: this.s3Service,
+          logger: this.logger,
+        },
+        viewerId === null ? ids : [...ids, viewerId],
+      );
+    } catch (error) {
+      this.logger.warn('Não foi possível carregar o visual do ranking', error);
+      return new Map<number, CharacterLook>();
+    }
+  }
+
+  /** Participantes do escopo e pontos de cada um, no modo pedido (carga sem cache). */
+  private async loadRankingDataset(options: {
+    mode: RankingMode;
+    scope: 'global' | 'company';
+    companyId: number;
+    selectedSeason: string | null;
+    complete: boolean;
+    applyScope: (
+      query: SelectQueryBuilder<UsuarioStats>,
+    ) => SelectQueryBuilder<UsuarioStats>;
+  }): Promise<RankingDataset> {
+    if (options.mode === 'season') {
+      const rows = options.complete
+        ? ((await this.dataSource.query(
+            `SELECT * FROM ranking_season_snapshot WHERE season_id = ? AND ${options.scope === 'company' ? 'empresa_id = ?' : 'global_eligible = 1'}`,
+            options.scope === 'company'
+              ? [options.selectedSeason, options.companyId]
+              : [options.selectedSeason],
+          )) as Array<{
+            usuario_id: number;
+            points: number;
+            total_points: number;
+            display_name: string;
+            profile_image_key: string | null;
+            empresa_id: number | null;
+            empresa_nome: string | null;
+          }>)
+        : [];
+      return {
+        allStats: rows.map(
+          (row) =>
+            ({
+              usuario_id: row.usuario_id,
+              total_points: row.total_points,
+              usuario: {
+                nickname: row.display_name,
+                name: row.display_name,
+                profile_image_key: row.profile_image_key,
+                empresa_id: row.empresa_id,
+              },
+            }) as UsuarioStats,
+        ),
+        seasonPoints: new Map(
+          rows.map((row) => [Number(row.usuario_id), Number(row.points)]),
+        ),
+        historicalCompanies: new Map(
+          rows.map((row) => [Number(row.usuario_id), row.empresa_nome]),
+        ),
+      };
+    }
+    const allStats = await options
+      .applyScope(
+        this.statsRepository
+          .createQueryBuilder('s')
+          .leftJoinAndSelect('s.usuario', 'u')
+          .leftJoinAndSelect('u.empresa', 'e'),
+      )
+      .getMany();
+    const ids = allStats.map((entry) => entry.usuario_id);
+    const seasonPoints =
+      options.mode === 'total'
+        ? new Map(
+            allStats.map((entry) => [entry.usuario_id, entry.total_points]),
+          )
+        : options.complete
+          ? await loadSeasonPoints(
+              this.dataSource,
+              options.selectedSeason!,
+              ids,
+            )
+          : await getSeasonXpByUser(this.redisService, ids);
+    return { allStats, seasonPoints, historicalCompanies: new Map() };
+  }
+
+  /** Conjunto do ranking por modo/escopo/escola/temporada, com cache curto e requisições somadas. */
+  private cachedRankingDataset(
+    key: string,
+    load: () => Promise<RankingDataset>,
+  ): Promise<RankingDataset> {
+    const now = Date.now();
+    const hit = this.rankingDatasets.get(key);
+    if (hit && hit.expiresAt > now) return hit.data;
+    if (this.rankingDatasets.size >= RANKING_DATASET_MAX_KEYS)
+      this.rankingDatasets.clear();
+    const data = load();
+    this.rankingDatasets.set(key, {
+      expiresAt: now + RANKING_DATASET_TTL_MS,
+      data,
+    });
+    data.catch(() => this.rankingDatasets.delete(key));
+    return data;
   }
 
   private requireRankingParameters(parameters: CompanyParameters) {
@@ -352,7 +494,6 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
       ReturnType<typeof this.getRanking>
     > | null> = globalRankingEnabled
       ? this.getRanking(usuario_id, 'global', false, {
-          includeImages: false,
           includeEntries: false,
           parameters,
         }).catch((error: unknown) => {
@@ -400,6 +541,9 @@ export class DashboardService implements OnModuleInit, OnModuleDestroy {
     skipCheckin?: boolean;
     checkinDay?: string;
   }): Promise<void> {
+    // XP mudou: o próximo ranking deste processo é recalculado.
+    this.rankingDatasets.clear();
+    this.categoryBoards.clear();
     if (payload.skipCheckin) return;
     if (payload.checkinDay) {
       await this.checkins.registerForDay(payload.usuarioId, payload.checkinDay);

@@ -1,3 +1,4 @@
+import { GhostLoading } from '@/components/shared/GhostLoading';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useDailyChallenge } from '@/hooks/useDashboard';
 import { Modal } from '@/components/ui/modal';
@@ -89,7 +90,16 @@ export function DailyChallenge() {
   };
 
   if (loading) {
-    return <section className="hv-card hv-daily is-loading" aria-busy="true" aria-label="Carregando a missão do dia"><span className="hv-skeleton is-title" /><span className="hv-skeleton" /></section>;
+    // Silhueta com a mesma estrutura do card carregado (título, linha da missão e botão).
+    return (
+      <GhostLoading label="Carregando a missão do dia">
+        <section className="hv-card hv-daily">
+          <div><p className="hv-eyebrow">Vale o check-in de hoje</p><h2 className="hv-display">Missão do dia</h2></div>
+          <div className="hv-daily-row"><span className="hv-daily-art" /><div><strong>Missão do dia</strong><small>3 perguntas · cerca de 5 min</small></div></div>
+          <AppButton variant="chunky" tone="yellow" size="md" className="hv-daily-cta">Fazer a missão</AppButton>
+        </section>
+      </GhostLoading>
+    );
   }
 
   if (!challenge) {
@@ -150,6 +160,9 @@ export function DailyChallenge() {
         onClose={handleCloseModal}
         returnFocusRef={titleRef}
         title={challenge.title}
+        eyebrow="Missão do dia"
+        variant="card"
+        maxWidth="max-w-2xl"
       >
         <QuizContent
           challengeId={challenge.id}

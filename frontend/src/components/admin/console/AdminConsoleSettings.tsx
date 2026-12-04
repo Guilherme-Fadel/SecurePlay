@@ -16,6 +16,7 @@ import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 import { getCompanyParameters, getTema, presignLogo, updateCompanyParameters, updateTema, type TemaEmpresa } from '@/services/admin';
 import type { EmpresaPaleta } from '@/services/me';
 import type { CompanyParameters } from '@/config/features';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 export type AdminConsoleSettingsKind = 'data' | 'appearance' | 'features';
 
@@ -85,7 +86,7 @@ function AppearanceSettings({ empresaId }: { empresaId?: number }) {
   const reset = () => { setPalette(theme?.paleta ?? DEFAULT_PALETTES[0].paleta); setLogoKey(theme?.logo_url ?? null); setLogoPreview(theme?.logo_preview_url ?? null); if (objectUrl.current) { URL.revokeObjectURL(objectUrl.current); objectUrl.current = null; } };
   const { prompt: unsavedPrompt } = useAdminUnsavedChanges(dirty || uploading, save, saving || uploading);
   return <>{unsavedPrompt}<section className="admin-console-settings"><AdminPageHeader action={<div className="admin-console-setting-actions"><AppButton className="admin-console-secondary-action" aria-label="Restaurar" variant="ghost" disabled={!dirty || saving || uploading} icon={<RotateCcw size={15} />} onClick={reset}>Restaurar</AppButton><AppButton disabled={!dirty || saving || uploading || loading} onClick={() => void save()}>{saving ? 'Salvando…' : uploading ? 'Enviando…' : 'Salvar'}</AppButton></div>} title="Aparência" description="Personalize o logo e as cores da experiência da empresa." />
-    {loading ? <p role="status">Carregando aparência…</p> : query.error && !dirty ? null : <CompanyAppearanceFields theme={theme} palette={palette} setPalette={setPalette} logoKey={logoKey} logoPreview={logoPreview} failedPreview={failedPreview} setFailedPreview={setFailedPreview} saving={saving} uploading={uploading} uploadLogo={uploadLogo} removeLogo={() => { setLogoKey(null); setLogoPreview(null); if (objectUrl.current) { URL.revokeObjectURL(objectUrl.current); objectUrl.current = null; } }} user={user} />}
+    {loading ? <LoadingIndicator label="Carregando aparência" /> : query.error && !dirty ? null : <CompanyAppearanceFields theme={theme} palette={palette} setPalette={setPalette} logoKey={logoKey} logoPreview={logoPreview} failedPreview={failedPreview} setFailedPreview={setFailedPreview} saving={saving} uploading={uploading} uploadLogo={uploadLogo} removeLogo={() => { setLogoKey(null); setLogoPreview(null); if (objectUrl.current) { URL.revokeObjectURL(objectUrl.current); objectUrl.current = null; } }} user={user} />}
     {query.error && <p role="alert">Não foi possível carregar os dados. <button type="button" onClick={query.refetch}>Tentar novamente</button></p>}{message && <p role="status">{message}</p>}
 
   </section></>;

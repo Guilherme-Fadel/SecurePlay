@@ -1,0 +1,192 @@
+/* Formulário de colecionáveis no console: reutiliza admin-form-grid e os tokens do console (admin-console.css). */
+.collectible-form-page { overflow: hidden; }
+.collectible-form-feedback { flex-shrink: 0; }
+.collectible-form-feedback:empty { display: none; }
+.collectible-danger-button { border-color: var(--danger); background: transparent; color: var(--danger); }
+.collectible-danger-button:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.collectible-danger-button--solid, .collectible-danger-button--solid:hover:not(:disabled) { background: var(--danger); color: var(--sp-black); }
+.collectible-danger-button--solid:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, #FFFFFF); }
+:root[data-theme='light'] .collectible-danger-button--solid, :root[data-theme='light'] .collectible-danger-button--solid:hover:not(:disabled) { color: #FFFFFF; }
+.collectible-form-delete { margin-inline-end: 8px; }
+.collectible-delete-dialog { display: flex; flex-direction: column; gap: 14px; }
+.collectible-delete-dialog p { margin: 0; line-height: 1.5; }
+.collectible-form-scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: 20px; scrollbar-gutter: stable; }
+
+/* Formulário (até 900 px) e prévia ao lado no desktop; a prévia desce abaixo no celular. */
+.collectible-form-layout { display: grid; grid-template-columns: minmax(0, 900px) minmax(240px, 320px); gap: 20px; align-items: start; }
+.collectible-form-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.collectible-form-main { display: grid; gap: 20px; min-width: 0; }
+.collectible-form-side { position: sticky; top: 0; min-width: 0; }
+@media (max-width: 1100px) {
+  .collectible-form-layout { grid-template-columns: minmax(0, 900px); }
+  .collectible-form-side { position: static; }
+}
+
+.collectible-form-section .admin-heading-title { margin: 0; }
+.collectible-form-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.collectible-form-kind-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.collectible-form-grid .is-wide { grid-column: 1 / -1; }
+.collectible-form-grid small, .collectible-form-section small { color: var(--admin-console-muted); font-size: 12px; font-weight: 500; line-height: 1.4; }
+.collectible-form-grid .collectible-field-error, .collectible-field-error { color: var(--danger); font-size: 12px; font-weight: 600; }
+.collectible-textarea { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }
+.collectible-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.collectible-period > label { min-width: 0; max-width: none; }
+.collectible-period input[type='date'] { width: 100%; }
+.collectible-period > .is-wide { grid-column: 1 / -1; }
+@media (max-width: 600px) { .collectible-period { grid-template-columns: minmax(0, 1fr); } }
+
+/* Exigências: modo, linhas em grade fixa e resumo. */
+.collectible-req-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.collectible-req-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) var(--app-control-height); gap: 10px; align-items: center; }
+.collectible-req-row > .collectible-req-fixed { grid-column: 1 / 4; color: var(--admin-console-text); font-size: var(--font-label, 13px); font-weight: 600; overflow-wrap: anywhere; }
+.collectible-req-row > .collectible-field-error { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .collectible-req-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--app-control-height); }
+  .collectible-req-row > :first-child { grid-column: 1 / -1; }
+  .collectible-req-row > .collectible-req-fixed { grid-column: 1 / 3; }
+}
+.collectible-legacy-note { margin: 0; color: var(--admin-console-muted); font-size: 12px; line-height: 1.4; }
+.collectible-rule-summary { margin: 0; padding: 10px 12px; border-radius: var(--app-control-radius); background: var(--admin-console-soft); color: var(--admin-console-text); font-size: var(--font-label, 13px); font-weight: 600; line-height: 1.4; }
+
+/* Botões só com ícone: sempre 40 x 40, centralizados. */
+.app-button.collectible-icon-button { display: inline-grid; flex: 0 0 auto; width: var(--app-control-height); min-width: var(--app-control-height); height: var(--app-control-height); padding: 0; place-items: center; }
+.app-button.collectible-icon-button > span { display: grid; place-items: center; }
+
+/* Arte e peças: uma linha por encaixe, controles da mesma altura. */
+.collectible-art-row, .collectible-piece-row { display: grid; align-items: center; gap: 10px; }
+.collectible-art-row { grid-template-columns: auto minmax(0, 1fr) var(--app-control-height); }
+.collectible-piece-grid { display: grid; gap: 10px; }
+.collectible-piece-row { grid-template-columns: 120px minmax(0, 1fr) 140px minmax(96px, 128px) var(--app-control-height); }
+.collectible-piece-row > .app-button:not(.collectible-icon-button) { width: 100%; }
+.collectible-piece-row.is-head { min-height: 0; color: var(--admin-console-text); font-size: var(--font-label, 13px); font-weight: 600; }
+.collectible-piece-row.is-head > span { font-size: inherit; }
+.collectible-piece-on { display: inline-flex; align-items: center; gap: 8px; min-height: var(--app-control-height); font-size: var(--font-label, 13px); font-weight: 600; }
+.collectible-piece-on input { width: 18px; height: 18px; accent-color: var(--primary); }
+.collectible-piece-row > .collectible-field-error, .collectible-piece-row > .collectible-piece-note, .collectible-piece-row > .collectible-adjust-slot { grid-column: 1 / -1; }
+.collectible-piece-note { margin: 0; color: var(--admin-console-muted); font-size: 12px; line-height: 1.4; }
+.collectible-art-state { display: grid; gap: 4px; min-width: 0; }
+.collectible-art-status { display: inline-flex; align-items: center; gap: 8px; min-height: var(--app-control-height); color: var(--admin-console-muted); font-size: var(--font-label, 13px); }
+.collectible-art-status img { width: var(--app-control-height); height: var(--app-control-height); object-fit: contain; border: 1px solid var(--admin-console-border); border-radius: 8px; background: var(--admin-console-soft); }
+.collectible-art-file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+@media (max-width: 720px) {
+  .collectible-piece-row.is-head { display: none; }
+  .collectible-piece-row { grid-template-columns: auto minmax(0, 1fr) var(--app-control-height); padding: 12px; border: 1px solid var(--admin-console-border); border-radius: 10px; }
+  .collectible-piece-row > .collectible-piece-on { grid-column: 1 / -1; }
+  .collectible-piece-row > .app-text-input { grid-column: 1 / -1; }
+  .collectible-art-row { grid-template-columns: auto minmax(0, 1fr) var(--app-control-height); }
+}
+
+/* Ajuste fino: bloco expandido sob a linha. */
+.collectible-adjust { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-soft); }
+.collectible-adjust-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; align-items: end; }
+.collectible-adjust-fields > label { min-width: 0; max-width: none; }
+.collectible-adjust-fields input[type='number'] { width: 100%; }
+.collectible-adjust-actions { display: flex; justify-content: flex-end; }
+
+/* Prévia do personagem. */
+.collectible-preview { display: grid; gap: 14px; }
+.collectible-preview-stage { display: grid; place-items: center; aspect-ratio: 239 / 270; padding: 16px; border: 1px solid var(--admin-console-border); border-radius: 12px; background-color: var(--admin-console-soft); }
+/* Fundo enviado: cobre o palco como no provador do aluno (o `background` abreviado zerava o `cover`). */
+.collectible-preview-stage.chr-art { background-position: center; background-size: cover; background-repeat: no-repeat; }
+.collectible-preview-stage .character-avatar { width: min(200px, 100%); }
+.collectible-preview-mini { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--admin-console-muted); font-size: 12px; }
+.collectible-preview-mini .character-avatar { width: 52px; }
+.collectible-preview-mini.has-card { padding: 8px 12px; border-radius: 12px; }
+.collectible-preview-note { margin: 0; color: var(--admin-console-muted); font-size: 12px; line-height: 1.4; text-align: center; }
+
+/* Listagem em cartões, no padrão dos colecionáveis do aluno (borda, sombra dura e cor de raridade). */
+/* Barra em linha (busca, encaixe, estado), grudada no topo da área que rola; fundo sólido cobre os cartões que passam por baixo. */
+.collectible-list { display: grid; gap: 8px; min-width: 0; }
+.collectible-bar { position: sticky; top: -16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; padding: 8px 0; background: var(--dashboard-bg); }
+.collectible-bar > .app-search-control { flex: 1 1 240px; max-width: 340px; min-width: 0; background: var(--admin-console-surface); }
+.collectible-bar > .collectible-status-select { flex: 0 0 170px; width: 170px; min-width: 0; }
+.collectible-board { container-type: inline-size; min-width: 0; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); }
+@media (max-width: 720px) {
+  .collectible-bar { position: static; }
+  .collectible-bar > .app-search-control, .collectible-bar > .collectible-status-select { flex: 1 1 100%; width: 100%; max-width: none; }
+}
+.collectible-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.collectible-chip { min-height: 32px; padding: 0 12px; border: 2px solid var(--admin-console-border); border-radius: 999px; background: var(--admin-console-surface); color: var(--admin-console-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.collectible-chip:hover { border-color: var(--admin-console-text); }
+.collectible-chip.is-active { border-color: var(--admin-console-text); background: var(--admin-console-text); color: var(--admin-console-surface); }
+.collectible-chip:focus-visible, .collectible-card:focus-visible, .collectible-card-toggle:focus-visible { outline: var(--app-focus-ring, 3px solid var(--sp-blue)); outline-offset: 3px; }
+
+.collectible-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px; margin: 0; padding: 14px; list-style: none; }
+.collectible-card-cell { position: relative; display: flex; min-width: 0; }
+/* Tema do card: a faixa 8:1 inteira pede mais largura; com espaço para duas colunas o cartão ocupa duas, senão uma. */
+@container (min-width: 460px) { .collectible-card-cell.is-strip { grid-column: span 2; } }
+.collectible-card { --collectible-rarity: var(--admin-console-border); display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; border: 2px solid var(--collectible-rarity); border-radius: 20px; background: var(--admin-console-surface); box-shadow: var(--app-shadow-hard, 0 4px 0 var(--sp-black)); color: var(--admin-console-text); font: inherit; text-align: left; cursor: pointer; transition: transform .12s ease; }
+.collectible-card:hover { transform: translateY(-2px); }
+.collectible-card.is-rare { --collectible-rarity: var(--sp-blue); }
+.collectible-card.is-epic { --collectible-rarity: var(--sp-blue); }
+.collectible-card.is-legendary { --collectible-rarity: var(--sp-yellow); }
+.collectible-card.is-festive { --collectible-rarity: var(--sp-pink); }
+.collectible-card.is-draft .collectible-card-art { opacity: .7; }
+.collectible-card.is-new { align-items: center; justify-content: center; min-height: 220px; border-style: dashed; box-shadow: none; color: var(--admin-console-muted); text-align: center; }
+.collectible-card.is-new:hover { color: var(--admin-console-text); border-color: var(--admin-console-text); }
+.collectible-card.is-skeleton { min-height: 280px; cursor: default; box-shadow: none; }
+.collectible-card.is-skeleton:hover { transform: none; }
+.collectible-card.is-skeleton i { display: block; border-radius: 12px; background: var(--admin-console-soft); animation: collectible-pulse 1.4s ease-in-out infinite; }
+.collectible-card.is-skeleton i:nth-child(1) { height: 130px; }
+.collectible-card.is-skeleton i:nth-child(2) { height: 18px; width: 70%; }
+.collectible-card.is-skeleton i:nth-child(3) { height: 14px; width: 45%; }
+@keyframes collectible-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .collectible-card { transition: none; } .collectible-card.is-skeleton i { animation: none; } }
+
+.collectible-card-art { display: grid; place-items: center; height: 130px; border-radius: 14px; background: var(--admin-console-soft); overflow: hidden; }
+.collectible-card-art .chr-thumb { width: 100%; height: 100%; }
+.collectible-card-art.is-strip { display: block; height: auto; border-radius: 0; background: none; overflow: visible; }
+.collectible-card-art.is-strip .chr-thumb { height: auto; }
+/* No tema do card o nome sobe para a linha do botão de publicar/arquivar: o botão não cobre a decoração da faixa. */
+.collectible-card-cell.is-strip .collectible-card-name { order: -1; display: flex; min-height: 36px; align-items: center; padding-right: 46px; }
+.collectible-card-art.is-kit { padding: 6px 0; }
+.collectible-card-art.is-kit .character-avatar { width: auto; height: 100%; }
+.collectible-card-name { padding-right: 44px; font-size: 16px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.collectible-card-info { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.collectible-card-tags, .collectible-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.collectible-card-slot { color: var(--admin-console-muted); font-size: 12px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.collectible-card-price { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; }
+.collectible-card-price .digital-key-icon { image-rendering: pixelated; }
+.collectible-card-toggle { position: absolute; top: 10px; right: 10px; display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 2px solid var(--admin-console-border); border-radius: 12px; background: var(--admin-console-surface); color: var(--admin-console-text); cursor: pointer; }
+.collectible-card-toggle:hover:not(:disabled) { border-color: var(--admin-console-text); }
+.collectible-card-toggle:disabled { opacity: .5; cursor: not-allowed; }
+
+.collectible-rarity, .collectible-state, .collectible-badge { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.collectible-rarity--common, .collectible-rarity--uncommon { background: var(--admin-console-soft); color: var(--admin-console-text); box-shadow: inset 0 0 0 1.5px var(--admin-console-border); }
+.collectible-rarity--rare { background: rgba(38, 98, 231, .22); color: #9DB8FF; }
+:root[data-theme='light'] .collectible-rarity--rare { background: #E7EEFF; color: #1D50C2; }
+.collectible-rarity--epic { background: var(--sp-blue); color: #fff; }
+.collectible-rarity--legendary { background: var(--sp-yellow); color: var(--sp-black); }
+.collectible-rarity--festive { background: var(--sp-pink); color: var(--sp-black); }
+.collectible-state.is-published { background: var(--sp-yellow); color: var(--sp-black); }
+.collectible-state.is-draft { background: var(--admin-console-soft); color: var(--admin-console-muted); box-shadow: inset 0 0 0 1.5px var(--admin-console-border); }
+.collectible-badge { background: var(--admin-console-soft); color: var(--admin-console-text); white-space: normal; }
+.collectible-empty { margin: 0; padding: 4px 14px 18px; color: var(--admin-console-muted); font-size: 13px; text-align: center; }
+
+/* Fim da listagem: contagem, "Carregar mais" e aviso de erro de um lote seguinte. */
+.collectible-feed-footer { display: grid; justify-items: center; gap: 10px; padding: 4px 14px 16px; }
+.collectible-feed-footer > .collectible-grid { width: 100%; padding: 0 0 6px; }
+.collectible-feed-count { margin: 0; color: var(--admin-console-muted); font-size: 12px; font-weight: 600; }
+.collectible-feed-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; color: var(--danger); font-size: 13px; font-weight: 600; }
+.collectible-feed-sentinel { width: 100%; height: 1px; }
+.collectible-import-button { margin-left: auto; }
+.collectible-bar-notice { flex: 1 1 100%; min-width: 0; }
+.collectible-import { display: grid; gap: 12px; min-width: 0; max-height: calc(100dvh - 160px); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.collectible-import-intro, .collectible-import-progress { margin: 0; color: var(--admin-console-muted); font-size: var(--font-label, 13px); }
+.collectible-import-progress:empty { display: none; }
+.collectible-import-scroll { min-height: 0; overflow: auto; border: 1px solid var(--admin-console-border); border-radius: 10px; }
+.collectible-import-table td { vertical-align: middle; }
+.collectible-import-table td[data-label='Preço'] { white-space: nowrap; }
+.collectible-import-table tr.is-invalid .collectible-import-thumb, .collectible-import-table tr.is-invalid strong { opacity: .7; }
+.collectible-import-check { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+.collectible-import-check:disabled { cursor: not-allowed; }
+.collectible-import-check:focus-visible { outline: var(--app-focus-ring, 3px solid var(--sp-blue)); outline-offset: 2px; }
+.collectible-import-thumb { display: block; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--admin-console-border); border-radius: 8px; background: var(--admin-console-soft); }
+.collectible-import-whole { display: block; width: 100%; height: 100%; object-fit: contain; }
+.collectible-import-noart { color: var(--admin-console-muted); font-size: 12px; }
+.collectible-import-status { font-size: 12px; font-weight: 700; line-height: 1.35; }
+.collectible-import-status.is-ok { color: var(--success); }
+.collectible-import-status.is-warn { color: var(--warning); }
+.collectible-import-status.is-error { color: var(--danger); }
+.collectible-import-status.is-idle { color: var(--admin-console-muted); }
+.collectible-import-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

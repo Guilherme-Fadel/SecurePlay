@@ -41,14 +41,28 @@ services:
         value: "true"
       - key: REDIS_URL
         sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
       - key: COOKIE_SAME_SITE
         value: lax
       - key: TRUST_PROXY
         value: "1"
+      - key: PROXY_SHARED_SECRET
+        sync: false
+      - key: CLIENT_IP_HEADER
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: EMAIL_PUBLIC_DAILY_LIMIT
+        sync: false
+      - key: EMAIL_RECOVERY_DAILY_LIMIT
+        sync: false
+      - key: LOGOUT_REVOKES_ALL_SESSIONS
+        sync: false
       - key: S3_BUCKET_NAME
         sync: false
       - key: AWS_REGION
-        value: auto
+        sync: false
       - key: AWS_ACCESS_KEY_ID
         sync: false
       - key: AWS_SECRET_ACCESS_KEY

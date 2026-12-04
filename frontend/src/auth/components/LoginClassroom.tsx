@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { ForgotPasswordDialog } from './ForgotPasswordDialog';
 import { LoginCrew } from './LoginCrew';
+import { LoginMfaStep } from './LoginMfaStep';
 import { IdentifierField, PasswordField } from './LoginFields';
 import { HELP_PANEL_ID, LoginFeedbackRegions, LoginHelpPanel } from './LoginNotices';
 import { useLoginClassroom, type LoginClassroomState } from './useLoginClassroom';
@@ -79,8 +80,36 @@ function LoginForm({ state }: { state: LoginClassroomState }) {
   );
 }
 
-export function LoginClassroom() {
-  const state = useLoginClassroom();
+/** Cabeçalho, avisos e formulário de entrada (a etapa de MFA toma o lugar deste bloco). */
+function LoginSignInPane({ state, recovery }: { state: LoginClassroomState; recovery: boolean }) {
+  return (
+    <>
+      <div className="lgc-heading">
+        {recovery ? (
+          <>
+            <h1 id="login-title" className="sp-display lgc-title">Proteja sua conta <em>de novo</em></h1>
+            <p className="lgc-lead">A verificação em duas etapas da sua conta foi redefinida. Entre com seu e-mail e sua senha para cadastrar o app autenticador outra vez.</p>
+          </>
+        ) : (
+          <>
+            <h1 id="login-title" className="sp-display lgc-title">Que bom te ver <em>de novo!</em></h1>
+            <p className="lgc-lead">Entre com os dados da sua escola ou organização para continuar.</p>
+          </>
+        )}
+      </div>
+      <LoginFeedbackRegions feedback={state.feedback} />
+      <LoginForm state={state} />
+      {!recovery && <div className="lgc-invite">
+        <strong>Ainda não tem convite?</strong>
+        <span>Peça ajuda a um responsável, educador ou administrador da sua turma.</span>
+      </div>}
+    </>
+  );
+}
+
+/** `recoveryToken`: aberta pelo link de recuperação do MFA; o envio usa o link em vez do login. */
+export function LoginClassroom({ recoveryToken }: { recoveryToken?: string } = {}) {
+  const state = useLoginClassroom(recoveryToken);
   return (
     <div className="login-page lgc">
       <LoginBackdrop />
@@ -92,16 +121,16 @@ export function LoginClassroom() {
       <main className="lgc-stage">
         <section className="lgc-panel" aria-labelledby="login-title">
           <div className="lgc-form-col">
-            <div className="lgc-heading">
-              <h1 id="login-title" className="sp-display lgc-title">Que bom te ver <em>de novo!</em></h1>
-              <p className="lgc-lead">Entre com os dados da sua escola ou organização para continuar.</p>
-            </div>
-            <LoginFeedbackRegions feedback={state.feedback} />
-            <LoginForm state={state} />
-            <div className="lgc-invite">
-              <strong>Ainda não tem convite?</strong>
-              <span>Peça ajuda a um responsável, educador ou administrador da sua turma.</span>
-            </div>
+            {state.mfa ? (
+              <LoginMfaStep
+                stage={state.mfa}
+                feedback={state.feedback}
+                onVerified={state.completeMfa}
+                onBack={state.leaveMfa}
+              />
+            ) : (
+              <LoginSignInPane state={state} recovery={Boolean(recoveryToken)} />
+            )}
           </div>
           <LoginCrew feedback={state.feedback} submitting={state.submitting} startled={state.startled} focus={state.focus} />
         </section>

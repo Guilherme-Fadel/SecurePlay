@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { EmailContent, renderEmailHtml } from './email-layout';
+import { currentPublicEmailGate } from './public-email-budget';
 
 const EMAIL_ASSETS_VERSION = '2';
 
@@ -84,6 +85,31 @@ export class EmailService {
       actionLabel: 'Criar nova senha',
       safety:
         'Não pediu para trocar a senha? Ignore este e-mail: sua senha atual continua valendo.',
+    });
+  }
+
+  async sendMfaRecovery(
+    to: string,
+    token: string,
+    minutes: number,
+  ): Promise<void> {
+    return this.sendLink(to, token, {
+      subject: 'Cadastre de novo a verificação em duas etapas na SecurePlay',
+      introduction:
+        'A gestão da plataforma redefiniu a verificação em duas etapas da sua conta. Abra o link para cadastrar o app autenticador de novo: ',
+      path: '/recuperar-mfa',
+      expiry: `O link expira em ${minutes} minutos e só pode ser usado para um cadastro.`,
+      preheader: `Cadastre o app autenticador de novo. O link vale por ${minutes} minutos.`,
+      eyebrow: 'Recuperação da verificação em duas etapas',
+      title: 'Vamos proteger sua conta de novo e voltar ao',
+      highlight: 'jogo.',
+      paragraphs: [
+        'A gestão da plataforma redefiniu a verificação em duas etapas da sua conta. O app autenticador e os códigos de recuperação antigos não valem mais, e as sessões abertas foram encerradas.',
+        'Abra o link, entre com seu e-mail e sua senha e cadastre o app autenticador de novo. Até lá, não é possível entrar só com a senha.',
+      ],
+      actionLabel: 'Cadastrar o app autenticador',
+      safety:
+        'Não pediu esta recuperação? Não abra o link e avise a gestão da plataforma imediatamente.',
     });
   }
 
@@ -195,6 +221,13 @@ export class EmailService {
     const from = process.env.EMAIL_FROM?.trim();
     if (!apiKey || !from)
       throw new ServiceUnavailableException('Envio de e-mail indisponível');
+    const publicGate = currentPublicEmailGate();
+    if (publicGate && !(await publicGate())) {
+      this.logger.warn(
+        'Orçamento diário de e-mails públicos esgotado; envio não realizado.',
+      );
+      throw new ServiceUnavailableException('Envio de e-mail indisponível');
+    }
     try {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',

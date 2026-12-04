@@ -12,6 +12,7 @@ import { TurmaJornadaTab } from './TurmaJornadaTab';
 import { TurmaAlunosTab } from './TurmaAlunosTab';
 import { TurmaProfessoresTab } from './TurmaProfessoresTab';
 import { rotaTurma, statusDoErro, type EscopoTurmas } from './turmaUi';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import './turmas.css';
 
 const ABAS: Array<{ id: TurmaTab; label: string; gestao: boolean }> = [
@@ -33,7 +34,7 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
   const jornada = local ?? query.data;
   const abas = ABAS.filter((item) => escopo.gestao || !item.gestao);
   if (!abas.some((item) => item.id === aba)) return <Indisponivel titulo="Acesso indisponível" texto="Esta seção da turma é da gestão da escola." voltar={rotaTurma(escopo, turmaId, 'jornada')} />;
-  if (query.loading && !jornada) return <section className="admin-console-unavailable" role="status">Carregando turma…</section>;
+  if (query.loading && !jornada) return <LoadingIndicator layout="page" label="Carregando turma" />;
   if (!jornada) {
     const naoEncontrada = statusDoErro(query.error) === 404;
     return <section className="admin-console-unavailable" role="alert"><h1>{naoEncontrada ? 'Turma indisponível' : 'Não foi possível carregar a turma'}</h1>{!naoEncontrada && <AppButton variant="ghost" onClick={query.refetch}>Tentar novamente</AppButton>}<Link to={rotaTurma(escopo)}>Voltar às turmas</Link></section>;
@@ -53,7 +54,7 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
         {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined} className={item.id === aba ? 'is-active' : undefined}>{item.label}</Link>)}
       </nav>
       {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} onAtualizada={setLocal} />}
-      {aba === 'alunos' && <TurmaAlunosTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
+      {aba === 'alunos' && <TurmaAlunosTab escopo={escopo} turmaId={turmaId} turmaNome={turma.nome} ativa={turma.ativa} />}
       {aba === 'professores' && <TurmaProfessoresTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'dados' && <TurmaFormPage key={`${turma.id}:${turma.nome}:${turma.ano_letivo}:${turma.ativa}`} escopo={escopo} turma={turma} onSalvo={query.refetch} />}
     </div>

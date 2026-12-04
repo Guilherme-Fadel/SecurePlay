@@ -40,6 +40,7 @@ import { AdminThemePreview } from "@/components/admin/AdminThemePreview";
 import { AdminHelpTip } from "@/components/admin/AdminHelpTip";
 import { derivePalette } from "@/lib/palette";
 import { optimizeImageUpload } from "@/lib/optimizeImageUpload";
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import {
   ArrowLeft,
   BarChart3,
@@ -488,7 +489,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
                     disabled={saving || uploading}
                   />
                   {empresaMenuOpen && <div id="admin-company-options" className="admin-company-options" role="listbox" aria-label="Empresas">
-                    {empresasLoading || empresaQueryPending ? <span role="status">Buscando empresas...</span> : empresasError ? <span role="alert">Não foi possível buscar empresas.</span> : empresas.length === 0 ? <span>Nenhuma empresa encontrada.</span> : empresas.map((empresa, index) => (
+                    {empresasLoading || empresaQueryPending ? <LoadingIndicator size="sm" label="Buscando empresas" /> : empresasError ? <span role="alert">Não foi possível buscar empresas.</span> : empresas.length === 0 ? <span>Nenhuma empresa encontrada.</span> : empresas.map((empresa, index) => (
                       <button
                         key={empresa.id}
                         id={`admin-company-option-${empresa.id}`}

@@ -1,7 +1,9 @@
+import type { CharacterLook } from '../achievements/look';
 import type { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
 import type { RedisService } from '../redis/redis.service';
 import { calcLevel } from '../common/utils/xp.utils';
 import { getRankingWeekStart } from './ranking-season';
+import { defaultRankName, rankKey } from './rank-key';
 
 export interface WeeklyRankingCandidate {
   id: number;
@@ -20,14 +22,14 @@ export interface RankingWeekData {
     kind: 'streak' | 'xp' | 'challenges';
     label: string;
     user: {
-      id: number;
+      rankKey: string;
       position: number;
       name: string;
       points: number;
       level: number;
       companyName: string | null;
       isCurrentUser: boolean;
-      profileImageUrl: string | null;
+      look: CharacterLook;
     };
     value: number;
     unit: string;
@@ -102,9 +104,8 @@ export async function loadRankingWeek(options: {
   getScopedStats: () => Promise<UsuarioStats[]>;
   currentUserId: number;
   seasonPoints: Map<number, number>;
-  resolveProfileImageUrl: (
-    key: string | null | undefined,
-  ) => Promise<string | null>;
+  /** Visual dos ids pedidos (uma consulta só); falha deve cair em mapa vazio. */
+  looks: (ids: number[]) => Promise<Map<number, CharacterLook>>;
 }): Promise<RankingWeekData> {
   const week = getRankingWeekStart();
 
@@ -128,6 +129,7 @@ export async function loadRankingWeek(options: {
   }));
   const summary = summarizeRankingWeek(candidates, week);
   const highlights: RankingWeekData['highlights'] = [];
+  const userIdByRankKey = new Map<string, number>();
   for (const [kind, winner, unit, label, value] of [
     [
       'streak',
@@ -148,13 +150,14 @@ export async function loadRankingWeek(options: {
     if (!winner || !value) continue;
     const entry = allStats.find((item) => item.usuario_id === winner.id);
     if (!entry) continue;
+    userIdByRankKey.set(rankKey(entry.usuario_id), entry.usuario_id);
     highlights.push({
       kind,
       label,
       value,
       unit,
       user: {
-        id: entry.usuario_id,
+        rankKey: rankKey(entry.usuario_id),
         position:
           allStats.filter(
             (item) =>
@@ -165,16 +168,23 @@ export async function loadRankingWeek(options: {
           entry.usuario?.nickname ??
           (entry.usuario_id === options.currentUserId
             ? (entry.usuario?.name ?? 'Você')
-            : `Aventureiro ${entry.usuario_id}`),
+            : defaultRankName(entry.usuario_id)),
         points: options.seasonPoints.get(entry.usuario_id) ?? 0,
         level: calcLevel(entry.total_points),
         companyName: entry.usuario?.empresa?.nome ?? null,
         isCurrentUser: entry.usuario_id === options.currentUserId,
-        profileImageUrl: await options.resolveProfileImageUrl(
-          entry.usuario?.profile_image_key,
-        ),
+        look: {},
       },
     });
+  }
+  if (highlights.length) {
+    const looks = await options
+      .looks(
+        [...new Set(highlights.map((item) => userIdByRankKey.get(item.user.rankKey)!))],
+      )
+      .catch(() => new Map<number, CharacterLook>());
+    for (const item of highlights)
+      item.user.look = looks.get(userIdByRankKey.get(item.user.rankKey)!) ?? {};
   }
   return { changes: summary.changes, available: true, highlights };
 }

@@ -82,6 +82,44 @@
   background: var(--admin-console-surface);
 }
 .turma-modulo-header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.turma-modulo-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.turma-modulo-toggle:focus-visible, .turma-modulo-alca:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
+.turma-modulo-chevron { flex: 0 0 auto; color: var(--admin-console-muted); transform: rotate(-90deg); transition: transform .18s ease; }
+.turma-modulo.is-aberto .turma-modulo-chevron { transform: none; }
+.turma-modulo-contagem { flex: 0 0 auto; color: var(--admin-console-muted); font-size: var(--admin-copy-size); white-space: nowrap; }
+.turma-modulo-corpo { display: grid; gap: 8px; }
+.turma-modulos-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.turma-modulos-toolbar .turma-hint { flex: 1 1 220px; }
+.turma-modulos-toolbar svg { margin-right: 4px; }
+.turma-modulo.is-editando { position: relative; border-style: dashed; user-select: none; }
+.turma-modulo-alca {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--admin-console-soft);
+  color: var(--admin-console-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.turma-modulo-alca:active { cursor: grabbing; }
 .turma-modulo-header h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .turma-modulo-pos {
   display: inline-grid;
@@ -95,7 +133,11 @@
   font-weight: 800;
   font-size: 13px;
 }
-.turma-modulo-acoes { display: flex; flex: 0 0 auto; gap: 2px; }
+.turma-modulo-acoes { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
+.turma-modulo-abrir { gap: 6px; }
+/* Vence a regra global `span { font-size: var(--font-lg) }`: o texto segue o 12px do botão sm. */
+.turma-modulo-abrir span { font-size: inherit; }
+@media (max-width: 520px) { .turma-modulo-abrir span { display: none; } .turma-modulo-contagem { display: none; } }
 
 .turma-aula {
   display: flex;
@@ -147,3 +189,8 @@
   .turma-aula-acoes .app-button { flex: 1 1 auto; min-height: 40px; }
   .turma-add-toolbar { grid-template-columns: 1fr; }
 }
+
+.turma-aviso-field { max-width: none; }
+.turma-aviso-field small { color: var(--admin-console-muted); }
+.turma-aviso-field small.turma-aviso-erro { color: var(--danger); font-weight: 600; }
+.turma-aviso-texto { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }

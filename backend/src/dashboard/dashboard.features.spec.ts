@@ -1,4 +1,5 @@
 import { DashboardService } from './dashboard.service';
+import { rankKey } from './rank-key';
 import { NotFoundException } from '@nestjs/common';
 import { Role } from '../auth/roles.enum';
 import { getRankingWeekStart } from './ranking-season';
@@ -56,7 +57,7 @@ describe('DashboardService company parameters', () => {
       get: jest.fn().mockResolvedValue(null),
       mget: jest.fn((keys: string[]) => Promise.resolve(keys.map(() => null))),
     };
-    const dataSource = { getRepository: jest.fn(), query: jest.fn().mockResolvedValue([]), transaction: jest.fn() };
+    const dataSource = { getRepository: jest.fn().mockReturnValue({ find: jest.fn().mockResolvedValue([]) }), query: jest.fn().mockResolvedValue([]), transaction: jest.fn() };
     const service = new DashboardService(
       repository as never,
       dataSource as never,
@@ -196,9 +197,13 @@ describe('DashboardService company parameters', () => {
     );
 
     const ranking = await service.getRanking(7, 'company');
-    expect(ranking.top[0]).toMatchObject({ id: 7, position: 1, points: 100 });
+    expect(ranking.top[0]).toMatchObject({
+      rankKey: rankKey(7),
+      position: 1,
+      points: 100,
+    });
     expect(ranking.currentUser.points).toBe(100);
-    expect(ranking.top[1]).toMatchObject({ id: 1, points: 0 });
+    expect(ranking.top[1]).toMatchObject({ rankKey: rankKey(1), points: 0 });
   });
 
   it('orders total mode by lifetime XP', async () => {
@@ -209,7 +214,11 @@ describe('DashboardService company parameters', () => {
     ]);
     const ranking = await service.getRanking(7, 'company', false, { mode: 'total' });
     expect(ranking).toMatchObject({ mode: 'total', metric: 'totalXp', selectedSeason: null, dataCompleteness: 'complete' });
-    expect(ranking.top[0]).toMatchObject({ id: 1, position: 1, points: 5000 });
+    expect(ranking.top[0]).toMatchObject({
+      rankKey: rankKey(1),
+      position: 1,
+      points: 5000,
+    });
     expect(ranking.currentUser?.points).toBe(100);
   });
 
@@ -239,7 +248,8 @@ describe('DashboardService company parameters', () => {
 
     const ranking = await service.getRanking(7, 'global', false, { mode: 'season', selectedSeason: '2026-09' });
     expect(ranking).toMatchObject({ mode: 'season', scope: 'global', dataCompleteness: 'complete', totalParticipants: 3 });
-    expect(ranking.top.map((entry) => [entry.id, entry.position])).toEqual([[1, 1], [2, 1], [7, 3]]);
+    const keys = ranking.top.map((entry) => [entry.rankKey, entry.position]);
+    expect(keys).toEqual([[rankKey(1), 1], [rankKey(2), 1], [rankKey(7), 3]]);
     expect(ranking.currentUser).toMatchObject({ name: 'Eu antes', companyName: 'Escola antiga', position: 3 });
     expect(ranking.top[0]).toMatchObject({ name: 'Nome antigo 1', companyName: 'Escola antiga' });
     expect(dataSource.query).toHaveBeenCalledWith(expect.stringContaining('global_eligible = 1'), ['2026-09']);
@@ -275,5 +285,58 @@ describe('DashboardService company parameters', () => {
       NotFoundException,
     );
     expect(repository.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it('ranking não recarrega todos os alunos a cada requisição (M1)', async () => {
+    const { service, query } = buildService({ id: 3, nome: 'Escola' });
+    await service.getRanking(7, 'company');
+    await service.getRanking(7, 'company');
+    expect(query.getMany).toHaveBeenCalledTimes(1);
+    // XP mudou: o processo descarta o conjunto e recalcula na próxima leitura.
+    await service.handleProgressChanged({ usuarioId: 7, skipCheckin: true });
+    await service.getRanking(7, 'company');
+    expect(query.getMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('requisições simultâneas somam uma única carga do ranking', async () => {
+    const { service, query } = buildService({ id: 3, nome: 'Escola' });
+    await Promise.all(
+      Array.from({ length: 5 }, () => service.getRanking(7, 'company')),
+    );
+    expect(query.getMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('ranking global não expõe foto nem usuario_id (B8)', async () => {
+    const school = { id: 3, nome: 'Escola' };
+    const parameters = { globalRankingEnabled: true };
+    const { service, query } = buildService(school, parameters);
+    query.getMany.mockResolvedValue([
+      {
+        usuario_id: 1,
+        total_points: 900,
+        usuario: {
+          nickname: 'Outra',
+          empresa_id: 4,
+          profile_image_key: 'fotos/1.png', // dado antigo preservado, nunca exposto
+        },
+      },
+      {
+        usuario_id: 2,
+        total_points: 800,
+        usuario: {
+          nickname: 'Colega',
+          empresa_id: 3,
+          profile_image_key: 'fotos/2.png',
+        },
+      },
+    ]);
+    const ranking = await service.getRanking(7, 'global', false);
+    const outra = ranking.leaderboard.find((entry) => entry.name === 'Outra');
+    const colega = ranking.leaderboard.find((entry) => entry.name === 'Colega');
+    expect(outra).not.toHaveProperty('id');
+    expect(outra?.rankKey).toMatch(/^[0-9a-f]{16}$/);
+    for (const entry of ranking.leaderboard)
+      expect(entry).not.toHaveProperty('profileImageUrl');
+    expect(JSON.stringify(ranking)).not.toContain('fotos/');
   });
 });

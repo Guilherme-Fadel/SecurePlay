@@ -3,8 +3,10 @@ import {
   Injectable,
   Inject,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Repository } from 'typeorm';
 import { Usuario } from './usuario.entity';
 import { UsuarioCadastrarDto } from './dto/usuario.cadastrar.dto';
@@ -12,14 +14,12 @@ import { ResultadoDto } from 'src/resultado.dto';
 import * as bcrypt from 'bcrypt';
 import { ChangePasswordDto } from '../auth/dto/change-password.dto';
 import { S3Service } from '../conteudo/s3/s3.service';
-import {
-  extensionForLogo,
-  MAX_UPLOAD_BYTES,
-} from '../conteudo/s3/upload-policy';
-import { randomUUID } from 'crypto';
 import { Role } from '../auth/roles.enum';
+import { resolveCharacterColor } from '../achievements/character-color';
+import { rankKey } from '../dashboard/rank-key';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { activeAccountSession } from '../auth/session';
+import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 import {
   noCompanyParameters,
   platformAdminParameters,
@@ -31,6 +31,7 @@ export class UsuarioService {
     @Inject('USUARIO_REPOSITORY')
     private usuarioRepository: Repository<Usuario>,
     private readonly s3Service: S3Service,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
   async getUsuarioDados(id: number) {
     let usuario: Usuario | null = null;
@@ -84,9 +85,10 @@ export class UsuarioService {
       nickname_pending: usuario.nickname_pending,
       nickname_request_status: usuario.nickname_request_status,
       nickname_onboarding_pending: Boolean(usuario.nickname_onboarding_pending),
-      profile_image_url: await this.resolveProfileImageUrl(
-        usuario.profile_image_key,
-      ),
+      character_color: resolveCharacterColor(
+        usuario.character_color,
+        rankKey(usuario.id),
+      ).color,
     };
   }
   async getUsuarioByEmail(email: string): Promise<Usuario | undefined> {
@@ -123,6 +125,16 @@ export class UsuarioService {
     }
     return usuario ?? undefined;
   }
+  /** Encerra todas as sessões da conta (o JWT carrega a versão); devolve a versão nova. */
+  async revokeAllSessions(id: number): Promise<number | null> {
+    await this.usuarioRepository.increment({ id }, 'session_version', 1);
+    const user = await this.usuarioRepository.findOne({
+      where: { id },
+      select: ['id', 'session_version'],
+    });
+    return user?.session_version ?? null;
+  }
+
   async getUsuarioById(id: number): Promise<Usuario | undefined> {
     const usuario = await this.usuarioRepository.findOne({ where: { id } });
     return usuario ?? undefined;
@@ -213,6 +225,9 @@ export class UsuarioService {
       nickname_request_status: usuario.nickname_request_status,
       nickname_onboarding_pending: false,
     });
+    this.events?.emit(NOTIFICATION_EVENTS.apelidoSolicitado, {
+      empresaId: usuario.empresa_id,
+    });
 
     return {
       nickname: usuario.nickname,
@@ -239,37 +254,6 @@ export class UsuarioService {
     return { nickname_onboarding_pending: false };
   }
 
-  async presignProfileImage(userId: number, contentType: string) {
-    const extension = extensionForLogo(contentType);
-    const key = `profiles/${userId}/avatar-${randomUUID()}.${extension}`;
-    const { url: uploadUrl, fields } =
-      await this.s3Service.generatePresignedUploadPost(
-        key,
-        contentType,
-        MAX_UPLOAD_BYTES.logo,
-      );
-    return { uploadUrl, fields, key };
-  }
-
-  async saveProfileImage(userId: number, key: string) {
-    const validPrefix = `profiles/${userId}/`;
-    if (!key.startsWith(validPrefix)) {
-      throw new BadRequestException('Arquivo de perfil inválido');
-    }
-
-    const usuario = await this.getUsuarioById(userId);
-    if (!usuario) throw new NotFoundException('Usuário não encontrado');
-    await ensurePendingRankingSeasonsClosed(
-      this.usuarioRepository.manager.connection,
-    );
-    usuario.profile_image_key = key;
-    await this.usuarioRepository.update(userId, { profile_image_key: key });
-
-    return {
-      profile_image_url: await this.resolveProfileImageUrl(key),
-      message: 'Foto do perfil atualizada com sucesso.',
-    };
-  }
   async insertUsuario(data: UsuarioCadastrarDto): Promise<ResultadoDto> {
     const usuarioExistente = await this.getUsuarioByEmail(data.email);
     if (usuarioExistente) {
@@ -309,17 +293,6 @@ export class UsuarioService {
         sucesso: false,
         mensagem: 'Erro ao criar usuário',
       };
-    }
-  }
-
-  private async resolveProfileImageUrl(
-    key: string | null,
-  ): Promise<string | null> {
-    if (!key) return null;
-    try {
-      return await this.s3Service.generatePresignedGetUrl(key);
-    } catch {
-      return null;
     }
   }
 }

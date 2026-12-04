@@ -1,4 +1,4 @@
-import { ContentLoading } from '@/components/shared/ContentLoading';
+import { LessonLoading } from './LessonLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -15,6 +15,8 @@ import { LessonStepper } from './LessonStepper';
 import { NEXT_LABEL, lessonNextAction, pagedStepItems, readerPercent } from './lessonStepItems';
 import { useLessonStepFocus } from './lessonFocus';
 import { ProgressSaveStatus } from './ProgressSaveStatus';
+import { useCanonicalLearnPath } from './useCanonicalLearnPath';
+import { useReadingGate } from './useReadingGate';
 
 interface AulaQuadrinhoProps {
   aulaId: number;
@@ -26,6 +28,7 @@ interface AulaQuadrinhoProps {
 export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQuadrinhoProps) {
   const { aula, setAula, loading, error: aulaError, errorKind, refetch } = useAula(aulaId);
   const { modulo, refetch: refetchModulo } = useModulo(moduloId);
+  useCanonicalLearnPath(modulo, aula && { id: aula.id, title: aula.title, moduloId: aula.modulo_id });
   const { concluir, salvarProgresso, retryProgress, saveStatus, loading: concluding, error: progressError } = useAulaProgress();
   const [showQuiz, setShowQuiz] = useState(false);
   const [xpGanho, setXpGanho] = useState<number | null>(null);
@@ -36,7 +39,10 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
   const pages = aula?.pages?.filter((page) => typeof page === 'string' && page.trim() !== '') ?? [];
   const hasQuiz = (aula?.quiz?.length ?? 0) > 0;
   const completed = aula?.completed ?? false;
-  const openQuiz = useCallback(() => setShowQuiz(true), []);
+  const loadedId = aula?.id;
+  // O servidor só aceita concluir (ou o quiz) depois de registrar a última página (A2).
+  const { readingNotice, confirmRead } = useReadingGate({ lessonId: loadedId, pageCount: pages.length, save: salvarProgresso });
+  const openQuiz = useCallback(() => { void confirmRead().then((accepted) => { if (accepted) setShowQuiz(true); }); }, [confirmRead]);
   const { currentPage, isLastPage, goNext, goPrev, goTo, handleTouchStart, handleTouchEnd } =
     usePageNavigation({
       totalPages: pages.length,
@@ -72,6 +78,7 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
   };
 
   const handleCompleteWithoutQuiz = async () => {
+    if (!(await confirmRead())) return;
     const result = await concluir(aulaId);
     if (!result) return;
     setXpGanho(result.xp_ganho);
@@ -79,7 +86,7 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
   };
 
   if (loading || !aula) {
-    if (!aulaError) return <ContentLoading variant="reader" />;
+    if (!aulaError) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
     return <LessonState message={aulaError} kind={errorKind} onRetry={refetch} onBack={onBack} />;
   }
 
@@ -146,6 +153,7 @@ export function AulaQuadrinho({ aulaId, moduloId, onBack, onSelectAula }: AulaQu
           )}
 
           <nav className="lesson-nav" aria-label="Navegação do quadrinho">
+            {readingNotice && <p className="lesson-hint" role="status">{readingNotice}</p>}
             <AppButton variant="chunky" tone="ghost" size="sm" onClick={goPrev} disabled={currentPage === 0}>Página anterior</AppButton>
             <span aria-live="polite">{pages.length ? `Página ${currentPage + 1} de ${pages.length}` : 'Sem páginas'}</span>
             {xpGanho === null && (

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSectionContext } from '@/contexts/SectionContext';
-import type { AchievementTrail } from '@/services/achievements';
+import type { AchievementCategory, AchievementNode, AchievementTrail } from '@/services/achievements';
 import { AlbumHub } from './AlbumHub';
 import { AlbumCollection } from './AlbumCollection';
 import { AlbumDetail } from './AlbumDetail';
-import { AlbumLoading, AlbumState } from './AlbumStates';
+import { AlbumState } from './AlbumStates';
+import { GhostLoading } from '@/components/shared/GhostLoading';
 import {
   almostThere,
   buildAlbum,
@@ -15,6 +16,15 @@ import {
   type AlbumFeatures,
   type AlbumSticker,
 } from './albumModel';
+
+const GHOST_CATEGORIES: AchievementCategory[] = ['sentinel', 'specialist', 'investigator', 'consistency', 'elite'];
+
+/** Figurinhas de exemplo do carregamento: as cinco coleções do catálogo, com quatro figurinhas cada. */
+const GHOST_ALBUM = buildAlbum(GHOST_CATEGORIES.flatMap((category, c) => [0, 1, 2, 3].map((i): AchievementNode => ({
+  id: -(c * 10 + i + 1), slug: `ghost-${category}-${i}`, name: 'Figurinha', description: 'Descrição da figurinha.', category,
+  rarity: 'common', tier: i + 1, icon: 'shield', iconName: 'shield', artworkUrl: null, rewardPrestige: 10, prerequisiteSlug: null,
+  position: { x: i, y: c }, progress: 0, target: 1, progressPercent: 0, status: i === 0 ? 'unlocked' : 'locked', unlockedAt: null, secret: false,
+}))));
 
 interface AlbumViewProps {
   trail: AchievementTrail | null;
@@ -30,6 +40,10 @@ interface AlbumViewProps {
 
 export function AlbumView({ trail, loading, error, refetch, enabled, features, collection, onCollectionChange }: AlbumViewProps) {
   const album = useMemo(() => buildAlbum(trail?.nodes ?? []), [trail]);
+  // Primeira carga: o próprio álbum em silhueta (mesmas coleções e cartões), sem salto quando os dados chegam.
+  if (enabled && trail === null && !(error && !loading)) {
+    return <GhostLoading label="Carregando álbum"><AlbumContent album={GHOST_ALBUM} features={features} collection={collection} onCollectionChange={() => {}} /></GhostLoading>;
+  }
   const status = albumStatus({ enabled, loading, error, trail, album, refetch });
   if (status) return status;
   return <AlbumContent album={album} features={features} collection={collection} onCollectionChange={onCollectionChange} />;
@@ -58,7 +72,6 @@ function albumStatus({ enabled, loading, error, trail, album, refetch }: {
       </AlbumState>
     );
   }
-  if (trail === null) return <AlbumLoading />;
   if (album.total === 0) {
     return (
       <AlbumState title="Álbum aguardando figurinhas" expression="curious">

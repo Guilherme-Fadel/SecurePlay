@@ -3,6 +3,7 @@ import { api } from './api';
 
 export interface TurmaResumo {
   id: number;
+  empresa_id: number;
   nome: string;
   ano_letivo: number;
   ativa: boolean;
@@ -74,6 +75,12 @@ export async function listarTurmas(filtros: FiltrosTurmas, empresaId?: number): 
   return (await api.get(turmaAdminPath(empresaId), { params: filtros })).data;
 }
 
+/** Plataforma: turmas de todas as escolas, ou só da escolhida em `empresa_id`, com o nome da escola. */
+export type TurmaDaPlataforma = TurmaResumo & { empresa_nome: string };
+export async function listarTurmasPlataforma(filtros: FiltrosTurmas & { empresa_id?: number }): Promise<Paginado<TurmaDaPlataforma>> {
+  return (await api.get('/platform/admin/turmas', { params: filtros })).data;
+}
+
 export async function criarTurma(data: DadosTurma, empresaId?: number): Promise<TurmaResumo> {
   const result = await api.post(turmaAdminPath(empresaId), data);
   mudou(empresaId);
@@ -125,6 +132,11 @@ export async function adicionarAlunosTurma(turmaId: number, usuarioIds: number[]
 export async function removerAlunoTurma(turmaId: number, usuarioId: number, empresaId?: number): Promise<void> {
   await api.delete(`${turmaAdminPath(empresaId)}/${turmaId}/alunos/${usuarioId}`);
   mudou(empresaId);
+}
+
+/** Aviso manual da gestão para os alunos ativos da turma; o link do sino é fixado pelo servidor. */
+export async function enviarAvisoTurma(turmaId: number, aviso: { title: string; message: string }, empresaId?: number): Promise<{ enviados: number }> {
+  return (await api.post(`${turmaAdminPath(empresaId)}/${turmaId}/avisos`, aviso)).data;
 }
 
 export async function minhasTurmas(): Promise<TurmaResumo[]> {

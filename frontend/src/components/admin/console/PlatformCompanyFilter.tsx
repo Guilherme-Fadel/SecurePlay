@@ -6,6 +6,7 @@ import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { getTema, listarEmpresasPaginadas, type EmpresaAdministravel } from '@/services/admin';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
 export function PlatformCompanyFilter({ empresaId, onChange, allowAll = true, compact = false, fieldLabel, disabled = false }: { empresaId?: number; onChange: (id?: number) => void; allowAll?: boolean; compact?: boolean; fieldLabel?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -64,7 +65,7 @@ export function PlatformCompanyFilter({ empresaId, onChange, allowAll = true, co
         }
       }}>
         {companies.map((company) => <button type="button" key={company.id} className={company.id === empresaId ? 'is-active' : ''} onClick={() => choose(company.id)}>{company.nome}</button>)}
-        {query.loading && <p role="status">Carregando empresas…</p>}
+        {query.loading && <LoadingIndicator size="sm" label="Carregando empresas" />}
         {query.error && <div role="alert"><p>Não foi possível carregar as empresas.</p><AppButton size="sm" onClick={query.refetch}>Tentar novamente</AppButton></div>}
         {!query.loading && !query.error && !companies.length && <p>Nenhuma empresa encontrada.</p>}
       </div>

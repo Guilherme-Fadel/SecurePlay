@@ -9,14 +9,14 @@ import { useAchievementShop, useAchievementTrail } from '@/hooks/useAchievements
 import type { AchievementTrail } from '@/services/achievements';
 import { AlbumView } from './AlbumView';
 import { CollectiblesView } from './CollectiblesView';
-// Cosméticos (`cosmetic-*`, molduras e fundos) usados pelo menu da conta no trilho.
+// Fundos antigos do catálogo (`cosmetic-background-host` + `background-*`), usados pelo menu da conta e pelo palco do Personagem.
 import '@/styles/cosmetics.css';
 import '@/styles/album.css';
 
 type AwardsView = 'album' | 'collectibles';
 
 /**
- * A aba vem da URL (`/home/conquistas?aba=colecionaveis`), para o "Você" do
+ * A aba vem da URL (`/conquistas?aba=colecionaveis`), para o "Você" do
  * trilho abrir Colecionáveis direto. Sem o parâmetro, fica no Álbum.
  * A coleção aberta também fica na URL (`?colecao=<categoria>`).
  */
@@ -111,21 +111,20 @@ function AwardsHeader({ view, onViewChange, trail, prestigeBalance }: {
     <header className="al-header">
       <div>
         <h1 className="al-display al-title">{view === 'album' ? 'Meu álbum' : 'Colecionáveis'}</h1>
-        {view === 'album' && trail && (
+        {/* Carregando, a linha e o saldo ficam reservados (invisíveis): o cabeçalho não cresce quando os dados chegam. */}
+        {view === 'album' && (trail ? (
           <p className="al-lead">
             <strong>{trail.summary.unlocked} de {trail.summary.total}</strong> figurinhas coladas · Nível {trail.summary.level}
           </p>
-        )}
+        ) : <p className="al-lead is-pending" aria-hidden="true"><strong>0 de 0</strong> figurinhas coladas · Nível 0</p>)}
       </div>
       <div className="al-header-side">
         <AwardsTabs view={view} onChange={onViewChange} />
-        {prestigeBalance !== undefined && (
-          <p className="al-key">
-            <DigitalKeyIcon size={32} />
-            <strong>{prestigeBalance}</strong>
-            <span className="al-key-label">{prestigeBalance === 1 ? 'Chave Digital' : 'Chaves Digitais'}</span>
-          </p>
-        )}
+        <p className={`al-key${prestigeBalance === undefined ? ' is-pending' : ''}`} aria-hidden={prestigeBalance === undefined || undefined}>
+          <DigitalKeyIcon size={32} />
+          <strong>{prestigeBalance ?? 0}</strong>
+          <span className="al-key-label">{prestigeBalance === 1 ? 'Chave Digital' : 'Chaves Digitais'}</span>
+        </p>
       </div>
     </header>
   );

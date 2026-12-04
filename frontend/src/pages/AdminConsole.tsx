@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, ChevronRight, LogOut, Moon, Sun, Users, Settings, Plus, ArrowLeft, Menu, X, GraduationCap } from 'lucide-react';
+import { NotificationsMenu } from '@/components/shared/layout/header/NotificationsMenu';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -20,13 +21,17 @@ import { SchoolPilotManagementTab } from '@/components/admin/SchoolPilotManageme
 import { AdminConsoleSettings, type AdminConsoleSettingsKind } from '@/components/admin/console/AdminConsoleSettings';
 import { hasAdminConsoleAccess, resolveAdminConsoleScope, adminConsolePath, resolveConsolePage, initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
 import { TurmasPage } from '@/components/admin/turmas/TurmasPage';
+import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
+import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
 import { CompanyRegistryTab } from '@/components/admin/console/CompanyRegistryTab';
 import { CompanyEditorTabs } from '@/components/admin/console/CompanyEditorTabs';
 import { AdminConsoleSidebar } from '@/components/admin/console/AdminConsoleSidebar';
 import { adminBreadcrumbs } from '@/components/admin/console/adminBreadcrumbs';
+import { paths } from '@/lib/appPaths';
 import { platformPageCompanyId, platformResources, platformSectionPath } from '@/components/admin/console/platformNavigation';
+import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import './admin-users.css';
 import '@/styles/app-ui.css';
 import '@/components/admin/admin-shared.css';
@@ -36,9 +41,9 @@ export default function AdminConsole() {
   const { user, clearSession } = useCurrentUser();
   const location = useLocation();
 
-  if (!hasAdminConsoleAccess(user)) return <Navigate to="/home" replace state={{ from: location }} />;
+  if (!hasAdminConsoleAccess(user)) return <Navigate to={paths.inicio()} replace state={{ from: location }} />;
   const scope = user ? resolveAdminConsoleScope(user) : null;
-  if (!scope) return <Navigate to="/home" replace />;
+  if (!scope) return <Navigate to={paths.inicio()} replace />;
   if (location.pathname === '/admin' || location.pathname === '/admin/') {
     return <Navigate to={initialAuthenticatedPath(user)} replace />;
   }
@@ -130,8 +135,10 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   const turmaPage = ['classes', 'new-class', 'class-detail'].includes(resolveConsolePage(location.pathname).id);
   // Professor: só as próprias turmas; qualquer outra rota volta para elas.
   if (scope.kind === 'teacher') return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: false }} /> : <Navigate to="/admin/turmas" replace />;
+  // Colecionáveis são da plataforma; o backend também exige platform_admin. A própria página abre os formulários de item e de kit.
+  if (resolveConsolePage(location.pathname).id === 'collectibles') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <CollectiblesPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Colecionáveis são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   if (turmaPage && scope.kind === 'company' && !location.pathname.startsWith('/admin/empresas')) return <TurmasPage escopo={{ base: '/admin', gestao: true }} />;
-  if (turmaPage && isPlatform && companyId === null) return <PlatformTurmasPicker />;
+  if (turmaPage && isPlatform && companyId === null) return <PlatformTurmas />;
   if (isOverview) return scope.kind === 'company' ? <AdminOverviewTab empresaId={undefined} onNavigate={(tab) => navigate(`/admin/pessoas/${tab === 'usuarios' ? 'usuarios' : tab}`)} /> : <AdminOverviewTab platform onNavigate={(tab) => navigate(`/admin/pessoas/${tab}`)} headerActions={<Link className="admin-console-back-link" to="/admin/empresas"><Building2 size={16} />Instituições</Link>} />;
   if (resolveConsolePage(location.pathname).id === 'companies' && isPlatform) return <CompanyRegistryTab />;
   if (resolveConsolePage(location.pathname).id === 'new-company' && isPlatform) return <CompanyManagementTab headerActions={<ConsoleBackLink to="/admin/empresas" label="Cadastro" />} mode="new" consoleMode storageKey="admin-console:platform:companies-new" onEmpresaCriada={() => undefined} onAdministrar={(empresa) => navigate(`/admin/empresas/${empresa.id}/editar`)} />;
@@ -144,16 +151,22 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   return <section className="admin-console-unavailable" role="status"><h1>Esta área ainda não está disponível</h1><p>A navegação será habilitada quando a etapa correspondente for iniciada.</p><Link to={adminConsolePath('overview')}>Voltar</Link></section>;
 }
 
-/** Plataforma em /admin/turmas: escolhe a escola e segue para as turmas dela. */
-function PlatformTurmasPicker() {
+/** Plataforma em /admin/turmas: grade com as turmas de todas as escolas e o filtro de empresa (?empresa=), como em Usuários. */
+function PlatformTurmas() {
+  const location = useLocation();
   const navigate = useNavigate();
-  return <section className="admin-console-unavailable"><h1>Turmas</h1><p>Escolha a escola para ver e organizar as turmas.</p><PlatformCompanyFilter empresaId={undefined} onChange={(id) => { if (id) navigate(`/admin/empresas/${id}/turmas`); }} allowAll={false} /></section>;
+  const bruto = Number(new URLSearchParams(location.search).get('empresa'));
+  const empresaId = Number.isSafeInteger(bruto) && bruto > 0 ? bruto : undefined;
+  // Sem escola na rota não há turma ou formulário para abrir: volta para a grade.
+  if (resolveConsolePage(location.pathname).id !== 'classes') return <Navigate to="/admin/turmas" replace />;
+  const filtroEmpresa = <PlatformCompanyFilter empresaId={empresaId} onChange={(id) => navigate(`/admin/turmas${id ? `?empresa=${id}` : ''}`)} compact />;
+  return <TurmasListPage key={empresaId ?? 'all'} escopo={{ base: '/admin', gestao: true }} plataforma={{ empresaId, filtroEmpresa }} />;
 }
 
 function ResolvedCompany({ companyId }: { companyId: number }) {
   const { data: theme, loading, error, refetch } = useCachedQuery(adminQueryKey('theme', companyId), () => getTema(companyId), { keepPreviousDataOnInvalidate: true });
   const company = theme ? { ...theme, id: companyId } : null;
-  if (loading) return <section className="admin-console-unavailable" role="status">Carregando empresa…</section>;
+  if (loading) return <LoadingIndicator layout="page" label="Carregando empresa" />;
   if (!company) return <section className="admin-console-unavailable" role="alert"><h1>Empresa indisponível</h1><p>{error ? 'Não foi possível carregar as empresas.' : 'Esta empresa não está disponível no contexto atual.'}</p>{error && <button type="button" onClick={refetch}>Tentar novamente</button>}<Link to="/admin/empresas">Voltar</Link></section>;
   return <>{error && <p role="alert">Não foi possível atualizar os dados da empresa. <button type="button" onClick={refetch}>Tentar novamente</button></p>}<ConsoleCompanyPage key={companyId} empresa={company} /></>;
 }
@@ -194,7 +207,7 @@ function PlatformWorkspace({ companyId }: { companyId: number | null }) {
   else if (!empresaId && ['appearance', 'features', 'data'].includes(page.id)) content = <Navigate to="/admin/empresas" replace />;
   else if (!empresaId) content = <section className="admin-console-unavailable"><h1>{page.title}</h1><p>Selecione uma empresa no filtro acima para {page.id.startsWith('new-') ? 'criar o registro' : 'abrir as configurações'}.</p></section>;
   else if (['data', 'edit-company', 'appearance', 'features'].includes(page.id)) content = <CompanySettingsPage empresaId={empresaId} />;
-  else if (company.loading) content = <p role="status">Carregando empresa…</p>;
+  else if (company.loading) content = <LoadingIndicator layout="page" label="Carregando empresa" />;
   else if (company.error || !company.data) content = <section className="admin-console-unavailable" role="alert"><h1>Empresa indisponível</h1><button type="button" onClick={company.refetch}>Tentar novamente</button></section>;
   else if (page.id === 'edit-user') content = <CompanyPeoplePage empresaId={empresaId} />;
   else if (page.id === 'edit-pilot') content = <SchoolPilotManagementTab key={empresaId} empresaId={empresaId} empresaNome={company.data.nome} headerActions={<ConsoleBackLink to={returnUrl} label="Pilotos escolares" />} />;
@@ -244,10 +257,13 @@ function CompanyPeoplePage({ empresaId }: { empresaId?: number }) {
 function AdminConsoleAccount({ name, onSignOut }: { name: string; onSignOut: () => Promise<void> }) {
   const { theme, toggleTheme } = useTheme();
   const requestAction = useAdminGuardedAction();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
   return (
     <div className="admin-console-account">
       <span className="admin-console-account-name">{name}</span>
-      <Link className="admin-console-learning-link" to="/home" aria-label="Abrir ambiente de aprendizagem" title="Abrir ambiente de aprendizagem"><GraduationCap size={17} aria-hidden="true" /><span>Home do aluno</span></Link>
+      <Link className="admin-console-learning-link" to={paths.inicio()} aria-label="Abrir ambiente de aprendizagem" title="Abrir ambiente de aprendizagem"><GraduationCap size={17} aria-hidden="true" /><span>Home do aluno</span></Link>
+      <NotificationsMenu variant="console" open={notificationsOpen} onToggle={() => setNotificationsOpen((value) => !value)} onClose={closeNotifications} />
       <button type="button" className="admin-console-icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}>
         {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
       </button>

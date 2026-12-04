@@ -1,3 +1,5 @@
+import { GhostLoading } from '@/components/shared/GhostLoading';
+import { GHOST_RANKING } from './ghostData';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useDashboardRanking } from '@/hooks/useDashboard';
@@ -43,22 +45,22 @@ export function rankingRows(ranking: RankingData): { rows: BoardRow[]; neighbor:
   const me = ranking.viewerParticipates ? ranking.currentUser : null;
   const top = ranking.top.slice(0, 3);
   if (!me) {
-    const rows = ranking.leaderboard.slice(0, 5).map((entry) => ({ kind: 'row' as const, key: `r${entry.id}`, entry, me: false }));
+    const rows = ranking.leaderboard.slice(0, 5).map((entry) => ({ kind: 'row' as const, key: `r${entry.rankKey}`, entry, me: false }));
     return { rows, neighbor: null };
   }
-  const isMe = (entry: RankingEntry) => entry.id === me.id || !!entry.isCurrentUser;
-  const rows: BoardRow[] = top.map((entry) => ({ kind: 'row', key: `r${entry.id}`, entry, me: isMe(entry) }));
+  const isMe = (entry: RankingEntry) => entry.rankKey === me.rankKey || !!entry.isCurrentUser;
+  const rows: BoardRow[] = top.map((entry) => ({ kind: 'row', key: `r${entry.rankKey}`, entry, me: isMe(entry) }));
   const neighbor = neighborAbove(ranking, me, isMe);
   if (top.some(isMe)) return { rows, neighbor };
-  const shownIds = new Set(top.map((entry) => entry.id));
+  const shownIds = new Set(top.map((entry) => entry.rankKey));
   const tail: RankingEntry[] = [];
-  if (neighbor && !shownIds.has(neighbor.id)) tail.push(neighbor);
+  if (neighbor && !shownIds.has(neighbor.rankKey)) tail.push(neighbor);
   tail.push(ranking.leaderboard.find(isMe) ?? me);
   let previousPosition = top[top.length - 1]?.position ?? 0;
   tail.forEach((entry) => {
     // Separador sempre que houver posições omitidas entre duas linhas.
-    if (entry.position > previousPosition + 1) rows.push({ kind: 'gap', key: `gap-${entry.id}` });
-    rows.push({ kind: 'row', key: `r${entry.id}`, entry, me: isMe(entry) });
+    if (entry.position > previousPosition + 1) rows.push({ kind: 'gap', key: `gap-${entry.rankKey}` });
+    rows.push({ kind: 'row', key: `r${entry.rankKey}`, entry, me: isMe(entry) });
     previousPosition = entry.position;
   });
   return { rows, neighbor };
@@ -83,8 +85,11 @@ function ChaseLine({ ranking, neighbor }: { ranking: RankingData; neighbor: Rank
   return <p>Faltam <strong>{formatNumber(gap)} XP</strong> para você subir uma posição.</p>;
 }
 
+const noop = () => {};
+
+/** O próprio card com dados de exemplo, em silhueta: mesmo tamanho do card carregado. */
 function RankingLoading() {
-  return <section className="hv-card hv-rank is-loading" aria-busy="true" aria-label="Carregando o ranking"><span className="hv-skeleton is-title" /><span className="hv-skeleton" /><span className="hv-skeleton" /><span className="hv-skeleton" /></section>;
+  return <GhostLoading label="Carregando o ranking"><RankingCard ranking={GHOST_RANKING} onContinue={noop} onPractice={noop} onOpenRanking={noop} showPractice /></GhostLoading>;
 }
 
 function RankingError({ onRetry }: { onRetry: () => void }) {
@@ -154,7 +159,10 @@ export function HomeRanking({ onContinue, onPractice, onOpenRanking, showPractic
   const { ranking, loading, error, refetch } = useDashboardRanking('company');
   // Falha passageira num recarregamento mantém a tabela já carregada.
   if (!ranking) return error && !loading ? <RankingError onRetry={() => refetch()} /> : <RankingLoading />;
+  return <RankingCard ranking={ranking} onContinue={onContinue} onPractice={onPractice} onOpenRanking={onOpenRanking} showPractice={showPractice} />;
+}
 
+function RankingCard({ ranking, onContinue, onPractice, onOpenRanking, showPractice }: HomeRankingProps & { ranking: RankingData }) {
   const { rows, neighbor } = rankingRows(ranking);
   const season = seasonLine(ranking);
   const audience = `${formatNumber(ranking.totalParticipants)} ${ranking.totalParticipants === 1 ? 'aluno' : 'alunos'} · ${ranking.company?.name ?? 'sua escola'}`;

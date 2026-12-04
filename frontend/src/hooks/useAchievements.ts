@@ -4,12 +4,15 @@ import { invalidate, setCache } from '@/lib/queryCache';
 import { useCurrentUser } from './useCurrentUser';
 import { useCompanyFeatures } from './useCompanyFeatures';
 import { companyCacheKey } from '@/config/features';
+import type { CharacterColor } from '@/components/shared/Character/characterColor';
 import {
+  chooseCharacterColor,
   equipCosmetic,
   getAchievementShop,
   getAchievementTrail,
   getRecentAchievements,
   purchaseCosmetic,
+  purchaseCosmeticKit,
   unequipCosmetic,
   type AchievementShop,
   type CosmeticType,
@@ -34,6 +37,7 @@ export function useAchievementShop(enabled = true) {
   const shopCacheKey = companyCacheKey(SHOP_KEY, user);
   const query = useCachedQuery(SHOP_KEY, getAchievementShop, { staleTime: 15_000, refetchInterval: 120_000, enabled: enabled && features.achievements });
   const [changingItem, setChangingItem] = useState<number | null>(null);
+  const [changingKit, setChangingKit] = useState<number | null>(null);
 
   const purchase = async (itemId: number) => {
     setChangingItem(itemId);
@@ -47,14 +51,38 @@ export function useAchievementShop(enabled = true) {
     }
   };
 
-  const equip = async (itemId: number) => {
+  const purchaseKit = async (kitId: number) => {
+    setChangingKit(kitId);
+    try {
+      const updated = await purchaseCosmeticKit(kitId);
+      setCache<AchievementShop>(shopCacheKey, updated);
+      invalidate(TRAIL_KEY);
+      return updated;
+    } finally {
+      setChangingKit(null);
+    }
+  };
+
+  const equip = async (itemId: number, color?: string) => {
     setChangingItem(itemId);
     try {
-      const updated = await equipCosmetic(itemId);
+      const updated = await equipCosmetic(itemId, color);
       setCache<AchievementShop>(shopCacheKey, updated);
       return updated;
     } finally {
       setChangingItem(null);
+    }
+  };
+
+  const [changingColor, setChangingColor] = useState<CharacterColor | null>(null);
+  const chooseColor = async (color: CharacterColor) => {
+    setChangingColor(color);
+    try {
+      const updated = await chooseCharacterColor(color);
+      setCache<AchievementShop>(shopCacheKey, updated);
+      return updated;
+    } finally {
+      setChangingColor(null);
     }
   };
 
@@ -69,5 +97,5 @@ export function useAchievementShop(enabled = true) {
     }
   };
 
-  return { ...query, changingItem, purchase, equip, unequip };
+  return { ...query, changingItem, changingKit, changingColor, purchase, purchaseKit, equip, unequip, chooseColor };
 }

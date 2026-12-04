@@ -387,7 +387,9 @@
 
 @container home-v (max-width: 640px) {
   .home-v-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: 22px; }
-  .home-v-grid > * { grid-area: auto; }
+  .home-v-grid > *, .home-v-grid > .sp-ghost > .sp-ghost-body > * { grid-area: auto; }
+  /* A dica da semana tem duas versões (curta e longa); na tela estreita a longa quebra em 2 linhas: o espaço fica reservado. */
+  .hv-hint { min-height: 2lh; }
   .hv-hero { gap: 18px; padding: 22px 18px 26px; border-radius: 28px; }
   .hv-hero h2.hv-display { font-size: 44px; }
   .hv-hero-art { order: -1; width: 140px; margin: 0 40px 10px 0; }
@@ -423,3 +425,6 @@
 @media (prefers-reduced-motion: reduce) {
   .hv-skeleton { animation: none; }
 }
+
+/* Fantasma de carregamento (GhostLoading) sobre o azul do card principal: barras claras. */
+.sp-ghost-body > .hv-hero { --ghost-bar: rgba(255, 255, 255, 0.24); }

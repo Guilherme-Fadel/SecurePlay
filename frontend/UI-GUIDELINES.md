@@ -12,7 +12,7 @@ Referência metodológica: [Geist Design System](https://vercel.com/geist/introd
 
 - `src/styles/theme.css` define marca, fontes e cores base. `src/styles/app-ui.css` define cores de superfície e texto dos temas claro/escuro e as primitivas de controle. As paletas da empresa continuam chegando por `useEmpresaTema`.
 - **Camadas de cor.** Marca fixa: `--sp-*` (azul, amarelo, laranja, creme, papel, rosa, vermelho, preto e grafite `--sp-ink-900/800/700/600`); não sofre override da escola e é usada em trilho, territórios, personagem, `Pebble` e no tom amarelo do botão chunky. Marca da escola: `--primary`, `--secondary`, `--accent` e derivados, sobrescritos por `useEmpresaTema`; valem para CTAs, card principal e progresso. A secundária padrão é o laranja `#FF7101` (cor de preenchimento: texto preto sobre ela; como texto em fundo claro use `--secondary-dark`). Superfícies e texto mudam com o tema; semânticas `--success`, `--danger`, `--warning` (e `-soft` para fundos) têm valores por tema com texto AA sobre as superfícies.
-- **Temas.** Claro (`:root[data-theme='light']`): fundo creme `#F9EEDC`, superfícies `#FFFFFF`/`#FFFCF7`, texto preto, apoio `#5A534A`, bordas areia `#D8C9AF`, filete `#E6D9C2`. Escuro (sem atributo): fundo `#0E0E11`, superfícies `#1C1C21`/`#16161A`/`#24242A`, texto creme `#F9EEDC`, apoio `#B4AC9F`, bordas `#45454E`, filete `#2D2D34`. Não usar azul-marinho nem texto navy na área logada.
+- **Temas.** Claro (`:root[data-theme='light']`): fundo creme `#F9EEDC`, superfícies `#FFFFFF`/`#FFFCF7`, texto preto, apoio `#5A534A`, bordas areia `#D8C9AF`, filete `#E6D9C2`. Escuro (sem atributo): fundo `#0E0E11`, superfícies `#1C1C21`/`#16161A`/`#24242A`, texto creme `#F9EEDC`, apoio `#B4AC9F`, bordas `#45454E`, filete `#2D2D34`. Não usar azul-marinho nem texto navy na área logada. Exceção: o console administrativo no tema claro usa fundo cinza-claro neutro `#F3F5F8` (papel `#F8FAFC`, bordas `#C6CFDD`, filete `#E3E8EF`), coerente com seus cinzas frios; o creme fica para a área do aluno (`pages/admin-console.css`).
 - **Tokens da área logada.** `--dashboard-bg`, `--dashboard-surface`, `--dashboard-surface-soft`, `--dashboard-surface-raised` (menus e popovers), `--dashboard-text`, `--dashboard-muted`, `--dashboard-border`, `--app-rule` (filete) e `--app-control-border` (≥ 3:1). Identidade, no `:root` para valer também em portais: `--app-line` (`--app-line-width` 3px + `--app-line-color`, preto no claro e creme no escuro), `--app-shadow-hard` (sombra dura preta), `--app-heading` (`#2662E7` / `#8DAEFF`), `--app-eyebrow` (azul `#1D50C2` no claro, amarelo no escuro) e `--app-focus-ring`/`--app-focus-color` (azul no claro, amarelo no escuro).
 - **Contraste.** Texto pequeno amarelo sobre azul reprova AA (≈ 3,7:1): sobretítulo sobre azul usa `--app-eyebrow-on-primary` (papel). `--primary` como texto no escuro fica em ≈ 3,7:1; para texto pequeno sobre grafite prefira `--app-heading`.
 - **Fonte.** Bricolage Grotesque no texto corrido e na interface (`--font-family-base/inter/ui` apontam para `--font-family-brand`); JetBrains Mono continua em `--font-family-mono`. Títulos condensados usam peso 800, `font-stretch: 75%` e caixa alta (`.sp-display` nas telas públicas).
@@ -24,7 +24,7 @@ Referência metodológica: [Geist Design System](https://vercel.com/geist/introd
 - `BrandCharacter` (`components/shared/BrandCharacter.tsx`) é o personagem da marca: corpo, rosto e olhos por token, expressões (`open`, `happy`, `wink`, `sleepy`, `closed`, `surprised`, `curious`, `startled`, `playful`), piscar e flutuar com movimento reduzido. Use para estados (vazio, erro, conquista), pets do Ranking (cor fixa pelo id do aluno) e anfitriões; não dê nome próprio a ele.
 - `JourneyMap` (`components/shared/JourneyMap/`) desenha a trilha de módulos para N paradas, horizontal ou vertical (container query), com nós como botões. Início e Aprender usam o mesmo componente; props opcionais (`orientation`, `interaction`, `activeStage`, `flagLabel`) mudam o uso sem mudar o padrão. Ao esmaecer um território, esmaeça só a pedra: o rótulo do botão fica opaco para manter AA.
 - `Modal` (`components/ui/modal`) é `role="dialog"` com `aria-modal`, nome pelo título, foco inicial no primeiro campo, Tab preso, Esc fecha e o foco volta a quem abriu. Detalhes que pedem gaveta/bottom sheet (figurinha do álbum) usam `<dialog>` com `showModal`.
-- **Cosméticos.** Molduras e fundos equipáveis vêm de `styles/cosmetics.css` (`cosmetic-avatar` + `frame-*`, `cosmetic-background-host` + `background-*`; nomes vêm do backend). Todo avatar do aluno que mostra cosmético (menu da conta, provador, Perfil) usa essas classes para ficar coerente.
+- **Cosméticos.** Molduras, títulos e emblemas foram descontinuados: Colecionáveis tem só o Personagem (encaixes, fundo do palco e tema do card). Os fundos antigos do catálogo vêm de `styles/cosmetics.css` (`cosmetic-background-host` + `background-*`; nomes vêm do backend) e valem no quadro da conta (menu) e no palco do Personagem. No console, itens antigos desses tipos aparecem como "Legado" e não podem ser salvos.
 
 ## Telas do aluno (redesign)
 
@@ -32,6 +32,16 @@ Referência metodológica: [Geist Design System](https://vercel.com/geist/introd
 - Linguagem comum: cartões com `--app-line` e `--app-shadow-hard`, títulos condensados, um card principal em `--primary` por tela (texto pequeno sobre ele em creme/branco), um único chunky amarelo/azul como ação principal por bloco. Aprender vem antes de Jogos em ordem e chamadas.
 - O backend é a autoridade de progresso, XP, bloqueio, posição, fichas e chaves: a tela só exibe e deriva o que vem pronto (ex.: vizinhos do Ranking a partir do top 50, "faltam N" a partir de preço e saldo). Gestão (`admin`, `platform_admin`) vê sem participar onde houver disputa.
 - Movimento: toda animação respeita `useReducedMotion` e a media query; efeitos de ponteiro só com `(pointer: fine)` e sem listeners globais.
+
+## Personagem montável
+
+- Use `CharacterAvatar` (`components/shared/Character`) e nunca redesenhe o personagem. `BrandCharacter` fica para a marca e o mascote; a geometria vem dos exports dele.
+- Camadas, de trás para frente: efeito de fundo, skin, rosto, pescoço, cabeça, efeito da frente. Fundo e tema do card pertencem ao contêiner (palco, card), não ao avatar.
+- Variantes: `full` no palco, no Perfil e no provador; `compact` no placar e em listas, sem efeitos e sem fundo.
+- Arte enviada é sempre `<image>` sobre a prancheta (modelo em `design/personagem/`), nunca SVG inline. Recolorir só vale para arte da biblioteca; o ajuste fino (x, y, escala) é opcional.
+- Sem `label` o avatar é decorativo (`aria-hidden`); com `label` ele é `role="img"`. Efeitos param com movimento reduzido. Os ids internos são únicos por instância, então vários avatares na mesma página são seguros.
+- Tela de Colecionáveis: um botão chunky por bloco; o kit é comprado inteiro, sem "provar conjunto". Exigências (`unlock`) vêm do backend e o cliente nunca as decide.
+- Paletas de ilustração: o metal dos pedestais do Hall da Fama (ouro, prata, bronze, em `styles/hall-stage.css`, classes `.hall-tier--*`) e as cores de raridade dos colecionáveis (`components/admin/collectibles/collectibles.css`, `.collectible-rarity--*`) são arte e podem usar valores fora dos tokens `--sp-*`; não são cores de interface e não seguem a marca da escola. Mantenha o contraste do texto sobre elas nos dois temas.
 
 ## Carregamento de navegação e aprendizagem
 
@@ -99,6 +109,7 @@ Ao criar uma listagem: escolha primeiro as primitivas existentes; use a estrutur
 - **Interação:** busca, filtros, ordenação e ações mantêm o comportamento esperado; estados loading/vazio/erro/acesso negado são exclusivos e não exibem dados obsoletos.
 - **Acessibilidade:** labels e nomes acessíveis, navegação por teclado, foco visível, semântica de tabela/lista, anúncios de estado e contraste coerente com o tema.
 - **Visual:** conferir tema claro/escuro e tema de empresa, desktop e mobile estreito (incluindo 320 px), conteúdo longo e ausência de overflow horizontal.
+- **Personagem:** avatar sempre via `CharacterAvatar` (nada de SVG do personagem copiado); arte enviada como `<image>`, com `label` quando não for decorativo.
 - **Entrega:** remover estilos/JSX órfãos, executar build e checks pertinentes e registrar se a validação foi fixture, navegador autenticado ou somente código.
 
 Este guia evolui junto com as primitivas reais. Atualize-o no mesmo trabalho que mudar um padrão compartilhado; evite documentar componentes ou estados que ainda não existem.

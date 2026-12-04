@@ -104,8 +104,40 @@ export class Usuario {
   @Column({ type: 'int', default: 0 })
   session_version: number;
 
+  /** Cor base do personagem escolhida pelo aluno; nula usa a padrão pela rankKey. */
+  @Column({ type: 'varchar', length: 16, nullable: true, default: null })
+  character_color: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'user' })
   role: Role;
+
+  /** Segredo TOTP cifrado (AES-256-GCM). Nunca sai nas respostas da API. */
+  @Column({
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    select: false,
+  })
+  mfa_secret_encrypted: string | null;
+
+  /** Preenchido quando o cadastro do MFA é confirmado; nulo = ainda não cadastrado. */
+  @Column({ type: 'datetime', precision: 6, nullable: true })
+  mfa_enabled_at: Date | null;
+
+  /** Hashes SHA-256 hex dos códigos de recuperação ainda válidos. */
+  @Column({ type: 'json', nullable: true, select: false })
+  mfa_recovery_codes: string[] | null;
+
+  /** MFA redefinido pela gestão da plataforma: login só pelo link de recuperação. */
+  @Column({ default: false })
+  mfa_reset_required: boolean;
+
+  /** SHA-256 hex do token do link de recuperação do MFA (uso único). */
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  mfa_reset_token_hash: string | null;
+
+  @Column({ type: 'datetime', nullable: true, select: false })
+  mfa_reset_expires_at: Date | null;
 
   @Column({ nullable: true })
   empresa_id: number;

@@ -1,4 +1,4 @@
-import { ContentLoading } from '@/components/shared/ContentLoading';
+import { LessonLoading } from './LessonLoading';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -17,6 +17,8 @@ import { useLessonStepFocus } from './lessonFocus';
 import { buildLessonSteps } from './lessonSteps';
 import { NEXT_LABEL, lessonNextAction, pagedStepItems, readerPercent } from './lessonStepItems';
 import { ProgressSaveStatus } from './ProgressSaveStatus';
+import { useCanonicalLearnPath } from './useCanonicalLearnPath';
+import { useReadingGate } from './useReadingGate';
 
 interface AulaTextoProps {
   aulaId: number;
@@ -28,6 +30,7 @@ interface AulaTextoProps {
 export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoProps) {
   const { aula, setAula, loading, error: aulaError, errorKind, refetch } = useAula(aulaId);
   const { modulo, refetch: refetchModulo } = useModulo(moduloId);
+  useCanonicalLearnPath(modulo, aula && { id: aula.id, title: aula.title, moduloId: aula.modulo_id });
   const { concluir, salvarProgresso, retryProgress, saveStatus, loading: concluding, error: progressError } = useAulaProgress();
   const [showQuiz, setShowQuiz] = useState(false);
   const [xpGanho, setXpGanho] = useState<number | null>(null);
@@ -36,7 +39,10 @@ export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoP
   const pages = aula?.pages ?? [];
   const lesson = useMemo(() => buildLessonSteps(aula?.pages), [aula?.pages]);
   const hasQuiz = (aula?.quiz?.length ?? 0) > 0;
-  const openQuiz = useCallback(() => setShowQuiz(true), []);
+  const loadedId = aula?.id;
+  // O servidor só aceita concluir (ou o quiz) depois de registrar a última página (A2).
+  const { readingNotice, confirmRead } = useReadingGate({ lessonId: loadedId, pageCount: pages.length, save: salvarProgresso });
+  const openQuiz = useCallback(() => { void confirmRead().then((accepted) => { if (accepted) setShowQuiz(true); }); }, [confirmRead]);
   const { currentPage, isLastPage, goNext, goPrev, goTo } = usePageNavigation({
     totalPages: pages.length,
     enabled: !showQuiz,
@@ -71,6 +77,7 @@ export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoP
   };
 
   const handleComplete = async () => {
+    if (!(await confirmRead())) return;
     const result = await concluir(aulaId);
     if (!result) return;
     setXpGanho(result.xp_ganho);
@@ -78,7 +85,7 @@ export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoP
   };
 
   if (loading || !aula) {
-    if (!aulaError) return <ContentLoading variant="reader" />;
+    if (!aulaError) return <LessonLoading aulaId={aulaId} modulo={modulo} />;
     return <LessonState message={aulaError} kind={errorKind} onRetry={refetch} onBack={onBack} />;
   }
 
@@ -136,6 +143,7 @@ export function AulaTexto({ aulaId, moduloId, onBack, onSelectAula }: AulaTextoP
 
           {(pages.length > 0 || hasQuiz) && (
             <nav className="lesson-nav" aria-label="Navegação da aula">
+              {readingNotice && <p className="lesson-hint" role="status">{readingNotice}</p>}
               <AppButton variant="chunky" tone="ghost" size="sm" onClick={goPrev} disabled={currentPage === 0}>Voltar</AppButton>
               <span aria-live="polite">{pages.length ? `Etapa ${currentPage + 1} de ${pages.length}` : 'Sem páginas'}</span>
               {xpGanho === null && (

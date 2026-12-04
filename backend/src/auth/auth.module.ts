@@ -10,6 +10,15 @@ import { ConfigService } from '@nestjs/config';
 import { RedisModule } from 'src/redis/redis.module';
 import { RegistrationModule } from '../registration/registration.module';
 import { SocketSessionService } from './socket-session.service';
+import { LoginAttemptsService } from './login-attempts.service';
+import { MfaController } from './mfa/mfa.controller';
+import { MfaService } from './mfa/mfa.service';
+import { MfaStore } from './mfa/mfa.store';
+import {
+  MfaRecoveryAdminController,
+  MfaRecoveryController,
+} from './mfa/mfa-recovery.controller';
+import { MfaRecoveryService } from './mfa/mfa-recovery.service';
 
 @Module({
   imports: [
@@ -35,8 +44,22 @@ import { SocketSessionService } from './socket-session.service';
       },
     }),
   ],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard, SocketSessionService],
-  controllers: [AuthController],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    JwtAuthGuard,
+    SocketSessionService,
+    LoginAttemptsService,
+    MfaStore,
+    MfaService,
+    MfaRecoveryService,
+  ],
+  controllers: [
+    AuthController,
+    MfaController,
+    MfaRecoveryController,
+    MfaRecoveryAdminController,
+  ],
   exports: [AuthService, JwtAuthGuard, JwtModule, SocketSessionService],
 })
 export class AuthModule {}
