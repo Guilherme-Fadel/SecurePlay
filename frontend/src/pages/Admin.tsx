@@ -657,7 +657,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
                   saving={saving}
                 />
               ) : activeTab === "visao-geral" ? (
-                <AdminOverviewTab empresaId={empresaAlvoId} empresaNome={platformMode ? empresaSelecionada?.nome : undefined} onNavigate={(tab) => setActiveTab(tab)} />
+                <AdminOverviewTab empresaId={empresaAlvoId} empresaNome={platformMode ? empresaSelecionada?.nome : undefined} />
               ) : activeTab === "usuarios" ? (
                 <UserManagementTab empresaId={empresaAlvoId} />
               ) : activeTab === "apelidos" ? (
