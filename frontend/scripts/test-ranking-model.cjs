@@ -1,3 +1,6 @@
+// O prazo da temporada sem data usa o mês civil local; fixa o fuso do produto (Brasília) para o teste
+// dar o mesmo resultado em qualquer máquina ou CI.
+process.env.TZ = 'America/Sao_Paulo';
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { load } = require('./helpers/react-hooks.cjs');
