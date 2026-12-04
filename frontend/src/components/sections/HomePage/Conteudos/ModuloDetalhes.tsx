@@ -10,7 +10,7 @@ import { ModulePageChapters } from './ModulePageChapters';
 import { ModulePageState } from './ModulePageState';
 import '@/styles/module-page.css';
 
-/** Módulo de exemplo do carregamento; usa o que o mapa já sabe (título e total de aulas) quando houver. */
+/** Módulo de exemplo do carregamento; usa o que a lista já sabe (título e total de aulas) quando houver. */
 function ghostModulo(id: number, known: Modulo | undefined): ModuloComAulas {
   const base: Modulo = {
     id, title: 'Módulo da jornada', description: 'Descrição do módulo.', thumbnail: null, artworkUrl: null, type: 'misto', category: '',
@@ -31,16 +31,16 @@ function ghostModulo(id: number, known: Modulo | undefined): ModuloComAulas {
 
 interface ModuloDetalhesProps { moduloId: number; onBack: () => void; onSelectAula: (aulaId: number) => void; }
 
-/** Página do módulo no Aprender: voltar ao mapa, card do módulo e capítulos em abas com as aulas. */
+/** Página do módulo no Aprender: voltar aos módulos, card do módulo e capítulos em abas com as aulas. */
 export function ModuloDetalhes({ moduloId, onBack, onSelectAula }: ModuloDetalhesProps) {
   const { modulo, loading, error, errorKind, refetch } = useModulo(moduloId);
-  // Lista em cache compartilhada com o mapa: dá o "Módulo N" sem depender de `order`.
+  // Lista em cache compartilhada com o Aprender: dá o "Módulo N" sem depender de `order`.
   const { modulos } = useConteudos();
   // Antes dos retornos antecipados: a URL ganha o texto do módulo quando ele carrega.
   useCanonicalLearnPath(modulo);
 
   if (loading) {
-    // A própria página em silhueta. Com o módulo já na lista do mapa, o fantasma tem o mesmo número de aulas.
+    // A própria página em silhueta. Com o módulo já na lista do Aprender, o fantasma tem o mesmo número de aulas.
     const ghost = ghostModulo(moduloId, modulos?.find((item) => item.id === moduloId));
     const ghostPage = buildModulePage(ghost);
     return (

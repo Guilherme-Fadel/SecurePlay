@@ -6,12 +6,12 @@ import { getModuleArtwork } from '@/lib/staticArtwork';
 import type { ModuloDetalhes } from '@/services/conteudo';
 import { formatModuleNumber, type ModulePageData } from './ModulePageModel';
 
-/** Volta um nível na hierarquia: módulo → mapa do Aprender. */
+/** Volta um nível na hierarquia: módulo → lista do Aprender. */
 export function ModuleBackLink({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="mv-back" onClick={onBack}>
       <ArrowLeft size={16} strokeWidth={2.6} aria-hidden="true" />
-      Voltar para o mapa
+      Voltar para os módulos
     </button>
   );
 }
@@ -19,7 +19,7 @@ export function ModuleBackLink({ onBack }: { onBack: () => void }) {
 interface ModulePageHeroProps {
   modulo: ModuloDetalhes;
   page: ModulePageData;
-  /** Posição na trilha (mesma fonte do mapa); null enquanto a lista não chegou. */
+  /** Posição na trilha (mesma fonte da lista do Aprender); null enquanto a lista não chegou. */
   number: number | null;
   onSelectAula: (aulaId: number) => void;
 }
