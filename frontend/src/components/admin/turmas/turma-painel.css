@@ -53,6 +53,7 @@
  * várias folhas quando for longo.
  */
 @media print {
+  html:has(body.imprimindo-painel, body.imprimindo-folha), body:is(.imprimindo-painel, .imprimindo-folha) { overflow: visible !important; height: auto !important; }
   body:is(.imprimindo-painel, .imprimindo-folha) { background: #fff !important; }
   body.imprimindo-painel :has(.turma-painel), body.imprimindo-folha :has(.folha-acesso) {
     position: static !important; display: block !important; overflow: visible !important;

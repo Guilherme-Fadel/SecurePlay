@@ -8,6 +8,9 @@ import { baixarCsv } from '@/services/exportacao';
 type Tipo = 'usuarios' | 'auditoria';
 const CAMINHO: Record<Tipo, string> = { usuarios: 'usuarios/exportar', auditoria: 'auditoria/eventos/exportar' };
 
+/** Uma página pode repetir empresas da anterior se a lista mudar entre as buscas. */
+const semRepetir = (empresas: EmpresaAdministravel[]) => [...new Map(empresas.map((empresa) => [empresa.id, empresa])).values()];
+
 /** Lista de empresas dentro da própria janela (sem painel flutuante, que ficaria atrás do modal). */
 function EscolherEmpresa({ empresaId, onChange }: { empresaId?: number; onChange: (id?: number) => void }) {
   const [busca, setBusca] = useState('');
@@ -16,6 +19,7 @@ function EscolherEmpresa({ empresaId, onChange }: { empresaId?: number; onChange
   const [total, setTotal] = useState(1);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => { setPagina(1); }, [busca]);
   useEffect(() => {
     let ativo = true;
@@ -23,19 +27,20 @@ function EscolherEmpresa({ empresaId, onChange }: { empresaId?: number; onChange
       setCarregando(true);
       setErro(false);
       listarEmpresasPaginadas({ page: pagina, pageSize: 25, search: busca, sort: 'asc' })
-        .then((dados) => { if (!ativo) return; setTotal(dados.totalPages); setItens((atuais) => (pagina === 1 ? dados.items : [...atuais, ...dados.items])); })
+        .then((dados) => { if (!ativo) return; setTotal(dados.totalPages); setItens((atuais) => semRepetir(pagina === 1 ? dados.items : [...atuais, ...dados.items])); })
         .catch(() => { if (ativo) setErro(true); })
         .finally(() => { if (ativo) setCarregando(false); });
     }, 250);
     return () => { ativo = false; clearTimeout(timer); };
-  }, [busca, pagina]);
-  return <div className="exportar-plataforma-empresas" role="radiogroup" aria-label="Empresa">
+  }, [busca, pagina, tentativa]);
+  return <div className="exportar-plataforma-empresas" role="group" aria-label="Empresa">
     <AppSearchInput label="Buscar empresa" placeholder="Buscar empresa pelo nome" value={busca} onChange={(event) => setBusca(event.target.value)} />
     <div className="exportar-plataforma-lista">
-      <button type="button" role="radio" aria-checked={!empresaId} className={!empresaId ? 'is-active' : ''} onClick={() => onChange(undefined)}>Todas as empresas</button>
-      {itens.map((empresa) => <button type="button" role="radio" aria-checked={empresa.id === empresaId} key={empresa.id} className={empresa.id === empresaId ? 'is-active' : ''} onClick={() => onChange(empresa.id)}>{empresa.nome}</button>)}
+      <button type="button" aria-pressed={!empresaId} className={!empresaId ? 'is-active' : ''} onClick={() => onChange(undefined)}>Todas as empresas</button>
+      {itens.map((empresa) => <button type="button" aria-pressed={empresa.id === empresaId} key={empresa.id} className={empresa.id === empresaId ? 'is-active' : ''} onClick={() => onChange(empresa.id)}>{empresa.nome}</button>)}
       {carregando && <small role="status">Carregando empresas…</small>}
-      {erro && <small role="alert">Não foi possível carregar as empresas.</small>}
+      {!carregando && !erro && !itens.length && <small>Nenhuma empresa encontrada.</small>}
+      {erro && <><small role="alert">Não foi possível carregar as empresas.</small><button type="button" className="exportar-plataforma-mais" onClick={() => setTentativa((atual) => atual + 1)}>Tentar novamente</button></>}
       {!carregando && !erro && pagina < total && <button type="button" className="exportar-plataforma-mais" onClick={() => setPagina((atual) => atual + 1)}>Carregar mais</button>}
     </div>
   </div>;

@@ -218,4 +218,73 @@ describe('PhishingHandler.difficultiesFor', () => {
     ]);
     expect(PhishingHandler.difficultiesFor(9)).toContain('avancado');
   });
+
+  describe('pickSamples', () => {
+    class Exposto extends PhishingHandler {
+      escolher(count: number) {
+        return this.pickSamples(count);
+      }
+    }
+    /** Repositório falso: cada chamada a getMany devolve o próximo lote e guarda os filtros usados. */
+    function repositorio(lotes: PhishingSample[][]) {
+      const chamadas: Array<{
+        filtros: Record<string, unknown>;
+        limite?: number;
+      }> = [];
+      const createQueryBuilder = () => {
+        const atual: { filtros: Record<string, unknown>; limite?: number } = {
+          filtros: {},
+        };
+        const builder = {
+          where: () => builder,
+          andWhere: (_sql: string, params: Record<string, unknown>) => {
+            Object.assign(atual.filtros, params);
+            return builder;
+          },
+          orderBy: () => builder,
+          limit: (n: number) => {
+            atual.limite = n;
+            return builder;
+          },
+          getMany: () => {
+            chamadas.push(atual);
+            return Promise.resolve(lotes.shift() ?? []);
+          },
+        };
+        return builder;
+      };
+      return {
+        repo: { createQueryBuilder } as unknown as Repository<PhishingSample>,
+        chamadas,
+      };
+    }
+    it('usa só o nível liberado quando há amostras suficientes', async () => {
+      const { repo, chamadas } = repositorio([
+        [sample(1, true, []), sample(2, false, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(2);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 2]);
+      expect(chamadas).toHaveLength(1);
+    });
+    it('completa com o restante do banco sem repetir as já escolhidas', async () => {
+      const { repo, chamadas } = repositorio([
+        [sample(1, true, [])],
+        [sample(5, false, []), sample(6, true, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(3);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 5, 6]);
+      expect(chamadas[1]).toEqual({
+        filtros: { excluir: [1] },
+        limite: 2,
+      });
+    });
+    it('devolve o que houver quando o banco tem menos que o pedido', async () => {
+      const { repo } = repositorio([
+        [sample(1, true, [])],
+        [sample(2, false, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(10);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 2]);
+    });
+  });
 });

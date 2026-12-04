@@ -49,7 +49,11 @@ export class PhishingHandler implements GameHandler {
     const allowed = PhishingHandler.difficultiesFor(
       await this.studentLevel(usuarioId),
     );
-    const query = (difficulties?: PhishingDifficulty[]) => {
+    const query = (
+      limite: number,
+      difficulties?: PhishingDifficulty[],
+      excluir: number[] = [],
+    ) => {
       const builder = this.sampleRepository
         .createQueryBuilder('s')
         .where('s.active = :active', { active: true });
@@ -57,14 +61,16 @@ export class PhishingHandler implements GameHandler {
         builder.andWhere('s.difficulty IN (:...difficulties)', {
           difficulties,
         });
-      return builder.orderBy('RAND()').limit(count).getMany();
+      if (excluir.length)
+        builder.andWhere('s.id NOT IN (:...excluir)', { excluir });
+      return builder.orderBy('RAND()').limit(limite).getMany();
     };
-    const filtered = await query(allowed);
+    const filtered = await query(count, allowed);
     if (filtered.length >= count) return filtered;
     // Pouco conteúdo no nível liberado: mantém os liberados e completa com o restante.
-    const escolhidos = new Set(filtered.map((s) => s.id));
-    const resto = (await query()).filter((s) => !escolhidos.has(s.id));
-    return [...filtered, ...resto].slice(0, count);
+    const escolhidos = filtered.map((s) => s.id);
+    const resto = await query(count - filtered.length, undefined, escolhidos);
+    return [...filtered, ...resto.filter((s) => !escolhidos.includes(s.id))];
   }
   async buildRun(usuarioId?: number): Promise<GameRun> {
     const samples = await this.pickSamples(this.roundSize, usuarioId);

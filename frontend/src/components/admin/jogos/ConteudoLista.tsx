@@ -16,7 +16,7 @@ interface Props<T> {
   onPagina: (page: number) => void;
   onNovo: () => void;
   /** Linha principal (negrito) e linha de apoio da coluna Conteúdo. */
-  titulo: (item: T) => ReactNode;
+  titulo: (item: T) => string;
   detalhe: (item: T) => ReactNode;
   onEditar: (item: T) => void;
   /** Coluna Situação, para conteúdos que podem ser desativados. */
@@ -30,11 +30,11 @@ interface Props<T> {
 export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, titulo, detalhe, onEditar, ativo, onRemover, extra }: Props<T>) {
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const columns: AdminDataGridColumn<T>[] = [
-    { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label="Editar" title="Editar" onClick={() => onEditar(item)}><Pencil size={16} aria-hidden="true" /></button> },
+    { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label={`Editar ${titulo(item)}`} title="Editar" onClick={() => onEditar(item)}><Pencil size={16} aria-hidden="true" /></button> },
     { key: 'item', label: 'Conteúdo', render: (item) => <><strong>{titulo(item)}</strong><small>{detalhe(item)}</small></> },
   ];
   if (ativo) columns.push({ key: 'status', label: 'Situação', render: (item) => <span className={`admin-user-status ${ativo(item) ? 'is-active' : 'is-inactive'}`}>{ativo(item) ? 'Ativo' : 'Desativado'}</span> });
-  if (onRemover) columns.push({ key: 'remove', label: 'Remover', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label="Remover" title="Remover" onClick={() => onRemover(item)}><Trash2 size={16} aria-hidden="true" /></button> });
+  if (onRemover) columns.push({ key: 'remove', label: 'Remover', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label={`Remover ${titulo(item)}`} title="Remover" onClick={() => onRemover(item)}><Trash2 size={16} aria-hidden="true" /></button> });
   return <AdminDataGrid
     className="jogos-grid"
     columns={columns}
