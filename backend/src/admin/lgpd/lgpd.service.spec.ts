@@ -1,0 +1,57 @@
+import { BadRequestException } from '@nestjs/common';
+import type { DataSource } from 'typeorm';
+import { idadeEm } from '../../common/legal/termos';
+import { LgpdService } from './lgpd.service';
+
+const semBanco = {
+  transaction: () => {
+    throw new Error('não deveria abrir transação');
+  },
+} as unknown as DataSource;
+const servico = () => new LgpdService(semBanco, { emit: jest.fn() } as never);
+
+describe('LgpdService (validações antes de tocar no banco)', () => {
+  it('exige motivo entre 5 e 300 caracteres para anonimizar', async () => {
+    await expect(
+      servico().anonimizar({ atorId: 1, empresaId: 1 }, 2, ' '),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      servico().anonimizar({ atorId: 1, empresaId: 1 }, 2, 'x'.repeat(301)),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('não deixa anonimizar a própria conta', async () => {
+    await expect(
+      servico().anonimizar({ atorId: 7, empresaId: 1 }, 7, 'pedido do titular'),
+    ).rejects.toThrow('própria conta');
+  });
+
+  it('rejeita situação de consentimento desconhecida', async () => {
+    await expect(
+      servico().registrarConsentimento(
+        { atorId: 1, empresaId: 1 },
+        2,
+        'talvez',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('exige descrição ao confirmar o consentimento', async () => {
+    await expect(
+      servico().registrarConsentimento(
+        { atorId: 1, empresaId: 1 },
+        2,
+        'confirmado',
+      ),
+    ).rejects.toThrow('como o consentimento foi obtido');
+  });
+});
+
+describe('idadeEm', () => {
+  const ref = new Date('2026-12-04T12:00:00Z');
+  it('conta anos completos', () => {
+    expect(idadeEm('2013-12-04', ref)).toBe(13);
+    expect(idadeEm('2013-12-05', ref)).toBe(12);
+    expect(idadeEm(null, ref)).toBeNull();
+  });
+});

@@ -7,14 +7,53 @@ import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
 export class LgpdUsuario1794787200000 implements MigrationInterface {
   private colunas(): TableColumn[] {
     return [
-      new TableColumn({ name: 'termos_versao', type: 'varchar', length: '20', isNullable: true }),
-      new TableColumn({ name: 'termos_aceitos_em', type: 'datetime', precision: 6, isNullable: true }),
-      new TableColumn({ name: 'consentimento_status', type: 'varchar', length: '16', default: "'nao_exigido'" }),
-      new TableColumn({ name: 'consentimento_origem', type: 'varchar', length: '24', isNullable: true }),
-      new TableColumn({ name: 'consentimento_registrado_em', type: 'datetime', precision: 6, isNullable: true }),
-      new TableColumn({ name: 'consentimento_registrado_por', type: 'int', isNullable: true }),
-      new TableColumn({ name: 'consentimento_observacao', type: 'varchar', length: '255', isNullable: true }),
-      new TableColumn({ name: 'anonimizado_em', type: 'datetime', precision: 6, isNullable: true }),
+      new TableColumn({
+        name: 'termos_versao',
+        type: 'varchar',
+        length: '20',
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'termos_aceitos_em',
+        type: 'datetime',
+        precision: 6,
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'consentimento_status',
+        type: 'varchar',
+        length: '16',
+        default: "'nao_exigido'",
+      }),
+      new TableColumn({
+        name: 'consentimento_origem',
+        type: 'varchar',
+        length: '24',
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'consentimento_registrado_em',
+        type: 'datetime',
+        precision: 6,
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'consentimento_registrado_por',
+        type: 'int',
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'consentimento_observacao',
+        type: 'varchar',
+        length: '255',
+        isNullable: true,
+      }),
+      new TableColumn({
+        name: 'anonimizado_em',
+        type: 'datetime',
+        precision: 6,
+        isNullable: true,
+      }),
     ];
   }
 

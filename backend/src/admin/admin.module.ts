@@ -20,6 +20,8 @@ import { usuarioProviders } from '../usuario/usuario.providers';
 import { DatabaseModule } from '../database/database.molule';
 import { S3Service } from '../conteudo/s3/s3.service';
 import { RegistrationModule } from '../registration/registration.module';
+import { LgpdService } from './lgpd/lgpd.service';
+import { AdminLgpdController, PlatformLgpdController } from './lgpd/lgpd.controller';
 import { AdminAuditService } from './admin-audit.service';
 import { SchoolPilotService } from './school-pilot.service';
 import { PlatformRecordsService } from './platform-records.service';
@@ -38,6 +40,8 @@ import {
     PlatformAdminPainelController,
     AdminUsuarioAtividadeController,
     PlatformUsuarioAtividadeController,
+    AdminLgpdController,
+    PlatformLgpdController,
     ConvitesController,
     PlatformAdminController,
     PlatformRecordsController,
@@ -51,6 +55,7 @@ import {
     AdminService,
     AdminPainelService,
     UsuarioAtividadeService,
+    LgpdService,
     ConvitesService,
     AdminAuditService,
     SchoolPilotService,
