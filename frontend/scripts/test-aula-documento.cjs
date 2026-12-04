@@ -58,3 +58,24 @@ test("entrada que não é texto vira vazio", () => {
   assert.deepEqual(plain(texto.lerTextoRico(null)), []);
   assert.deepEqual(plain(texto.lerTextoRico({ toString: () => "<b>" })), []);
 });
+
+const { urlSegura } = load("src/lib/aulaDocumento/urlSegura.ts", {}, { URL });
+
+test("urlSegura só deixa passar https (e http local)", () => {
+  assert.equal(urlSegura("https://bucket.s3.amazonaws.com/a.mp4?X-Amz=1"), "https://bucket.s3.amazonaws.com/a.mp4?X-Amz=1");
+  assert.equal(urlSegura("http://localhost:9000/a.png"), "http://localhost:9000/a.png");
+  for (const ruim of ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>", "http://evil.example/a.png", "//evil.example/a.png", "/relativo.png", "", null, undefined, 42]) {
+    assert.equal(urlSegura(ruim), null, String(ruim));
+  }
+});
+
+test("vídeo conta só o que foi tocado, não o pulo", () => {
+  const { fracaoAssistida } = load("src/components/sections/HomePage/Conteudos/blocos/BlocoVideoAula.tsx", {
+    react: React,
+    "@/lib/aulaDocumento/urlSegura": { urlSegura },
+  });
+  const faixas = (trechos) => ({ length: trechos.length, start: (i) => trechos[i][0], end: (i) => trechos[i][1] });
+  assert.equal(fracaoAssistida({ duration: 100, played: faixas([[0, 10], [95, 100]]) }), 0.15);
+  assert.equal(fracaoAssistida({ duration: 100, played: faixas([[0, 91]]) }), 0.91);
+  assert.equal(fracaoAssistida({ duration: NaN, played: faixas([]) }), 0);
+});

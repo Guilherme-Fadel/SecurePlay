@@ -5,6 +5,7 @@ import { ModuloDetalhes } from './ModuloDetalhes';
 import { AulaVideo } from './AulaVideo';
 import { AulaQuadrinho } from './AulaQuadrinho';
 import { AulaTexto } from './AulaTexto';
+import { AulaBlocos } from './AulaBlocos';
 import { useSectionContext } from '@/contexts/SectionContext';
 
 type View =
@@ -58,7 +59,11 @@ export function Conteudos() {
 }
 
 function AulaView({ aulaId, moduloId, onBack, onSelectAula }: { aulaId: number; moduloId: number; onBack: () => void; onSelectAula: (aulaId: number) => void }) {
-  const [aulaType, setAulaType] = useState<'video' | 'quadrinho' | 'texto' | null>(null);
+  const [aulaType, setAulaType] = useState<'video' | 'quadrinho' | 'texto' | 'blocos' | null>(null);
+
+  if (aulaType === 'blocos') {
+    return <AulaBlocos aulaId={aulaId} moduloId={moduloId} onBack={onBack} onSelectAula={onSelectAula} />;
+  }
 
   if (aulaType === 'quadrinho') {
     return <AulaQuadrinho aulaId={aulaId} moduloId={moduloId} onBack={onBack} onSelectAula={onSelectAula} />;
