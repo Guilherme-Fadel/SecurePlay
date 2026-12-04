@@ -15,28 +15,38 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   const platform = scope.kind === 'platform';
   const turmas = ['classes', 'new-class', 'class-detail'].includes(page);
   // Professor só gerencia as próprias turmas; o restante do console é da gestão.
-  const groups: { label: string; items: Item[] }[] = scope.kind === 'teacher' ? [
+  const companies = ['companies', 'new-company', 'edit-company', 'data', 'summary', 'appearance', 'features'].includes(page);
+  // Ordem pensada pela frequência de uso: painel, pessoas, ensino; cadastro e auditoria ficam no fim.
+  // Professor só gerencia as próprias turmas; o restante do console é da gestão.
+  const groups: { label?: string; items: Item[] }[] = scope.kind === 'teacher' ? [
     { label: 'TURMAS', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
   ] : [
-    { label: 'PAINEL', items: [{ label: 'Visão geral', to: '/admin/inicio', icon: LayoutDashboard, active: page === 'overview' }] },
+    { items: [{ label: 'Visão geral', to: '/admin/inicio', icon: LayoutDashboard, active: page === 'overview' }] },
     { label: 'PESSOAS', items: [
       { label: 'Usuários', to: '/admin/pessoas/usuarios', icon: Users, active: page === 'users' || page === 'edit-user' },
-      { label: 'Apelidos pendentes', to: '/admin/pessoas/apelidos', icon: UserRoundPen, active: page === 'nicknames' },
       { label: 'Convites', to: '/admin/pessoas/convites', icon: MailPlus, active: page === 'invitations' || page === 'new-invitation' },
+      { label: 'Apelidos pendentes', to: '/admin/pessoas/apelidos', icon: UserRoundPen, active: page === 'nicknames' },
     ] },
-    { label: 'ENSINO', items: [{ label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
-    { label: 'EMPRESA', items: [
-      platform ? { label: 'Cadastro', to: '/admin/empresas', icon: Building2, active: ['companies', 'new-company', 'edit-company', 'data', 'summary', 'appearance', 'features'].includes(page) } : { label: 'Dados da empresa', to: '/admin/configuracoes/dados', icon: FileText, active: page === 'data' },
-      ...(!platform ? [{ label: 'Aparência', to: '/admin/configuracoes/aparencia', icon: Palette, active: page === 'appearance' }] : []),
+    // ENSINO reúne o que o aluno usa: turmas e, na plataforma, o conteúdo (Aulas entra entre Turmas e Colecionáveis).
+    { label: 'ENSINO', items: [
+      { label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas },
+      ...(platform ? [{ label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' }] : []),
     ] },
     ...(platform ? [
-      { label: 'CATÁLOGO', items: [{ label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' }] },
-      { label: 'AUDITORIA', items: [
-        { label: 'Configurações', to: '/admin/auditoria/configuracoes', icon: History, active: page === 'audit-settings' },
-        { label: 'Eventos administrativos', to: '/admin/auditoria/eventos', icon: ScrollText, active: page === 'audit-events' },
+      { label: 'EMPRESAS', items: [
+        { label: 'Cadastro de empresas', to: '/admin/empresas', icon: Building2, active: companies },
+        { label: 'Pilotos escolares', to: '/admin/operacao/pilotos', icon: School, active: ['pilots', 'new-pilot', 'edit-pilot'].includes(page) },
       ] },
-      { label: 'OPERAÇÃO', items: [{ label: 'Pilotos escolares', to: '/admin/operacao/pilotos', icon: School, active: ['pilots', 'new-pilot', 'edit-pilot'].includes(page) }] },
-    ] : []),
+      { label: 'AUDITORIA', items: [
+        { label: 'Eventos administrativos', to: '/admin/auditoria/eventos', icon: ScrollText, active: page === 'audit-events' },
+        { label: 'Configurações alteradas', to: '/admin/auditoria/configuracoes', icon: History, active: page === 'audit-settings' },
+      ] },
+    ] : [
+      { label: 'MINHA EMPRESA', items: [
+        { label: 'Dados da empresa', to: '/admin/configuracoes/dados', icon: FileText, active: page === 'data' },
+        { label: 'Aparência', to: '/admin/configuracoes/aparencia', icon: Palette, active: page === 'appearance' },
+      ] },
+    ]),
   ];
   const showTooltip = (element: HTMLElement, item: Item) => {
     if (!collapsed) return;
@@ -49,8 +59,8 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
       {onToggle && <button type="button" className="admin-console-icon-button admin-console-collapse-menu" aria-controls={navId} aria-expanded={!collapsed} aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} onClick={() => { setTooltip(null); onToggle(); }}>{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>}
     </div>
     <nav id={navId} className="admin-console-nav" aria-label="Menu principal" onScroll={() => setTooltip(null)}>
-      {groups.map((group) => <div className="admin-console-nav-group" role="group" aria-label={group.label} key={group.label}>
-        <span className="admin-console-nav-label" aria-hidden="true">{group.label}</span>
+      {groups.map((group, index) => <div className={`admin-console-nav-group${group.label ? '' : ' is-unlabeled'}`} role="group" aria-label={group.label ?? 'Início'} key={group.label ?? index}>
+        {group.label && <span className="admin-console-nav-label" aria-hidden="true">{group.label}</span>}
         {group.items.map((item) => <Link key={item.to} className={`admin-console-nav-link${item.active ? ' is-active' : ''}`} to={item.to} aria-label={item.label} aria-current={item.active ? 'page' : undefined} aria-describedby={collapsed && tooltip?.to === item.to ? tooltipId : undefined} onMouseEnter={(event) => showTooltip(event.currentTarget, item)} onMouseLeave={() => setTooltip(null)} onFocus={(event) => showTooltip(event.currentTarget, item)} onBlur={() => setTooltip(null)} onClick={() => setTooltip(null)}><item.icon size={17} aria-hidden="true" /><span className="admin-console-nav-text">{item.label}</span></Link>)}
       </div>)}
     </nav>
