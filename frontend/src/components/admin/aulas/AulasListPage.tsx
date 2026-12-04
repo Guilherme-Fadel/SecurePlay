@@ -14,8 +14,9 @@ import { aulaPath } from './aulasRotas';
 
 function situacao(aula: AulaResumoAdmin): { texto: string; tom: string } {
   if (aula.formato_conteudo === 'legado') return { texto: 'Formato antigo', tom: 'antigo' };
+  if (!aula.publicada) return { texto: aula.active ? 'Sem versão no ar' : 'Nunca publicada', tom: 'oculta' };
   if (aula.active) return { texto: aula.rascunho_atualizado_em ? 'No ar · rascunho aberto' : 'No ar', tom: 'ar' };
-  return { texto: aula.publicada ? 'Oculta' : 'Nunca publicada', tom: 'oculta' };
+  return { texto: 'Oculta', tom: 'oculta' };
 }
 
 function NovaAula({ modulo, onCriada }: { modulo: ModuloAdmin; onCriada: (id: number) => void }) {
