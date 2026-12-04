@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
+import { AdminListToolbar } from '@/components/admin/AdminListLayout';
+import { AdminDataGrid } from '@/components/admin/console/AdminDataGrid';
+import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import type { Pagina } from '@/services/jogosAdmin';
 
 interface Props<T> {
@@ -15,22 +18,20 @@ interface Props<T> {
   extra?: ReactNode;
 }
 
-/** Cartela de busca, lista e paginação comum às três abas. */
+/** Busca, lista e paginação comuns às três abas, no mesmo grid das demais telas do console. */
 export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, linha, extra }: Props<T>) {
-  return <section className="jogos-lista" aria-label={rotulo}>
-    <div className="jogos-barra">
+  return <AdminDataGrid
+    className="jogos-grid"
+    columns={[{ key: 'item', label: 'Conteúdo', render: (item: T) => <div className="jogos-linha">{linha(item)}</div> }]}
+    rows={dados?.items ?? []}
+    rowKey={(item) => item.id}
+    loading={!erro && !dados}
+    error={erro ? 'Não foi possível carregar. Tente novamente.' : undefined}
+    empty={busca ? 'Nada encontrado para a busca.' : 'Nada cadastrado ainda.'}
+    toolbar={<AdminListToolbar actions={<AppButton size="sm" onClick={onNovo}>Novo</AppButton>}>
       <AppSearchInput label={`Buscar em ${rotulo}`} value={busca} onChange={(event) => onBusca(event.target.value)} placeholder="Buscar" />
       {extra}
-      <AppButton size="sm" onClick={onNovo}>Novo</AppButton>
-    </div>
-    {erro && <p role="alert">Não foi possível carregar. Tente novamente.</p>}
-    {!erro && !dados && <p role="status">Carregando...</p>}
-    {dados && dados.items.length === 0 && <p>Nada encontrado.</p>}
-    {dados && dados.items.length > 0 && <ul className="jogos-itens">{dados.items.map((item) => <li key={item.id}>{linha(item)}</li>)}</ul>}
-    {dados && dados.totalPages > 1 && <nav className="jogos-paginas" aria-label="Páginas">
-      <AppButton variant="ghost" size="sm" disabled={dados.page <= 1} onClick={() => onPagina(dados.page - 1)}>Anterior</AppButton>
-      <span>{dados.page} de {dados.totalPages} · {dados.total} itens</span>
-      <AppButton variant="ghost" size="sm" disabled={dados.page >= dados.totalPages} onClick={() => onPagina(dados.page + 1)}>Próxima</AppButton>
-    </nav>}
-  </section>;
+    </AdminListToolbar>}
+    footer={dados && !erro ? <AdminGridPagination page={dados.page} total={dados.total} totalPages={dados.totalPages} ariaLabel={`Paginação de ${rotulo}`} onPageChange={onPagina} /> : null}
+  />;
 }

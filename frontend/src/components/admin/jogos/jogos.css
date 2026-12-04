@@ -1,14 +1,9 @@
 /* Conteúdo dos jogos no console: lista simples e formulário; só texto, sem ícones decorativos. */
-.jogos-lista { display: grid; gap: 12px; color: var(--admin-console-text, var(--dashboard-text)); }
-.jogos-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.jogos-itens { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--admin-console-border, var(--dashboard-border)); border-radius: 10px; }
-.jogos-itens li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 14px; border-top: 1px solid var(--admin-console-border, var(--dashboard-border)); }
-.jogos-itens li:first-child { border-top: 0; }
-.jogos-itens li > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 280px; }
-.jogos-itens strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.jogos-itens small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; overflow-wrap: anywhere; }
+.jogos-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; width: 100%; }
+.jogos-linha > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 280px; }
+.jogos-linha strong { font-weight: 600; overflow-wrap: anywhere; }
+.jogos-linha small { color: var(--admin-console-muted, var(--dashboard-muted)); overflow-wrap: anywhere; }
 .jogos-acoes { display: flex; flex-wrap: wrap; gap: 4px; }
-.jogos-paginas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-size: 12px; color: var(--admin-console-muted, var(--dashboard-muted)); }
 .jogos-form { display: grid; gap: 14px; max-width: 900px; }
 .jogos-form h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .jogos-form .is-wide { grid-column: 1 / -1; }
