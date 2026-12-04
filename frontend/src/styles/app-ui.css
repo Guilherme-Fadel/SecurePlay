@@ -1241,6 +1241,8 @@ textarea.app-text-input:read-only {
   stroke: #FFFFFF;
   stroke-width: 1.4;
   stroke-linecap: round;
+  /* Centro óptico: o corpo pesa mais que a alça, então sobe um pouco. */
+  transform: translateY(-7%);
 }
 
 .app-pebble-lock path { fill: none; }
