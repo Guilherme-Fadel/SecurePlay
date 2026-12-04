@@ -11,9 +11,9 @@ const CAMINHO: Record<Tipo, string> = { usuarios: 'usuarios/exportar', auditoria
  * Exportação da gestão da plataforma: abre uma janela para escolher a empresa (ou todas) antes de
  * gerar o CSV. Cada empresa com linhas no arquivo recebe o registro da exportação na própria auditoria.
  */
-export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV' }: { tipo: Tipo; params?: Record<string, string | undefined>; rotulo?: string }) {
+export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV', empresaInicial }: { tipo: Tipo; params?: Record<string, string | undefined>; rotulo?: string; empresaInicial?: number }) {
   const [aberto, setAberto] = useState(false);
-  const [empresaId, setEmpresaId] = useState<number | undefined>(undefined);
+  const [empresaId, setEmpresaId] = useState<number | undefined>(empresaInicial);
   const [incluir, setIncluir] = useState(false);
   const [baixando, setBaixando] = useState(false);
   const [erro, setErro] = useState(false);
@@ -30,7 +30,7 @@ export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV' }: { 
     }
   };
   return <>
-    <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setAberto(true); }}>{rotulo}</AppButton>
+    <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setEmpresaId(empresaInicial); setAberto(true); }}>{rotulo}</AppButton>
     <Modal open={aberto} onClose={() => { if (!baixando) setAberto(false); }} title={rotulo} maxWidth="520px">
       <div className="exportar-plataforma">
         <p>Escolha de qual empresa exportar. Em &quot;Todas as empresas&quot;, o arquivo traz uma coluna com o nome de cada uma.</p>
