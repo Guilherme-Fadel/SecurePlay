@@ -18,17 +18,39 @@ describe('Migração da Palavra Secreta conferida no servidor', () => {
     expect(update).toContain("`game_type` = 'client_only'");
   });
 
-  it('rollback devolve o termotech para client_only antes de tirar o valor do enum', async () => {
+  it('rollback encerra partidas palavra pendentes e devolve o termotech para client_only antes de tirar o valor do enum', async () => {
     const query = jest.fn().mockResolvedValue(undefined);
     const hasTable = jest.fn().mockResolvedValue(true);
     await new ArcadePalavraServidor1794960000000().down({
       query,
       hasTable,
     } as never);
-    const [update, alter] = query.mock.calls.map(([sql]) => sql as string);
+    const [encerra, update, alter] = query.mock.calls.map(
+      ([sql]) => sql as string,
+    );
+    expect(encerra).toMatch(/^UPDATE `arcade_run` SET `completed` = 1/);
+    expect(encerra).toContain('`expires_at` = LEAST(`expires_at`, NOW(6))');
+    expect(encerra).toContain(
+      "WHERE `game_type` = 'palavra' AND `completed` = 0",
+    );
+    expect(encerra).not.toContain('submitted_at');
     expect(update).toContain("SET `game_type` = 'client_only'");
     expect(alter).not.toContain("'palavra'");
     expect(alter).toContain("'client_only'");
+  });
+
+  it('rollback sem arcade_run só volta o catálogo', async () => {
+    const query = jest.fn().mockResolvedValue(undefined);
+    const hasTable = jest.fn((nome: string) =>
+      Promise.resolve(nome === 'arcade_game'),
+    );
+    await new ArcadePalavraServidor1794960000000().down({
+      query,
+      hasTable,
+    } as never);
+    expect(query).toHaveBeenCalledTimes(2);
+    const [primeira] = query.mock.calls[0] as [string];
+    expect(primeira).toContain('UPDATE `arcade_game`');
   });
 
   it('não faz nada sem a tabela do catálogo', async () => {

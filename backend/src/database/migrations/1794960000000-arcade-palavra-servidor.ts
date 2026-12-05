@@ -20,7 +20,17 @@ export class ArcadePalavraServidor1794960000000 implements MigrationInterface {
     );
   }
 
+  /**
+   * Antes de voltar o catálogo, encerra as partidas `palavra` ainda pendentes: o código
+   * antigo não tem handler para esse tipo e, ao reencontrá-las (mesmo slug `termotech`),
+   * ficaria logando erro. Ficam concluídas e vencidas, sem `submitted_at`: não entram
+   * em painéis nem geram recompensa.
+   */
   async down(queryRunner: QueryRunner): Promise<void> {
+    if (await queryRunner.hasTable('arcade_run'))
+      await queryRunner.query(
+        "UPDATE `arcade_run` SET `completed` = 1, `expires_at` = LEAST(`expires_at`, NOW(6)) WHERE `game_type` = 'palavra' AND `completed` = 0",
+      );
     if (!(await queryRunner.hasTable('arcade_game'))) return;
     await queryRunner.query(
       "UPDATE `arcade_game` SET `game_type` = 'client_only' WHERE `game_type` = 'palavra'",
