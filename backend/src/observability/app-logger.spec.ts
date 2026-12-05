@@ -70,7 +70,7 @@ describe('AppLogger', () => {
 });
 
 describe('fastifyObservabilityOptions', () => {
-  it('linhas do Fastify em JSON com requestId e sem query nem cabeçalhos', async () => {
+  it('linhas do Fastify em JSON com requestId próprio, clientRequestId e sem query nem cabeçalhos', async () => {
     const linhas: string[] = [];
     const opcoes = fastifyObservabilityOptions();
     const app = fastify({
@@ -94,11 +94,17 @@ describe('fastifyObservabilityOptions', () => {
     });
     await app.close();
 
-    expect(response.headers['x-request-id']).toBe('req-fastify-01');
+    const requestId = response.headers['x-request-id'];
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
     const eventos = linhas.map((l) => JSON.parse(l) as Record<string, unknown>);
+    expect(eventos).toHaveLength(2);
+    for (const evento of eventos)
+      expect(evento).toMatchObject({
+        requestId,
+        clientRequestId: 'req-fastify-01',
+      });
     expect(eventos[0]).toMatchObject({
       level: 'info',
-      requestId: 'req-fastify-01',
       message: 'incoming request',
       req: { method: 'GET', url: '/x' },
     });

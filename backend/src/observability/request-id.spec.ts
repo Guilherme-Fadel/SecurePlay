@@ -6,13 +6,18 @@ import {
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { SafeExceptionFilter } from '../common/filters/safe-exception.filter';
-import { AppLogger, fastifyObservabilityOptions } from './app-logger';
 import {
+  AppLogger,
+  childLoggerFactory,
+  fastifyObservabilityOptions,
+} from './app-logger';
+import {
+  clientRequestIdOf,
+  currentClientRequestId,
   currentRequestId,
   genReqId,
   registerRequestId,
   REQUEST_ID_HEADER,
-  resolveRequestId,
 } from './request-id';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -22,7 +27,10 @@ class RidController {
   @Get('eco')
   async eco() {
     await new Promise((resolve) => setTimeout(resolve, 1));
-    return { requestId: currentRequestId() };
+    return {
+      requestId: currentRequestId(),
+      clientRequestId: currentClientRequestId() ?? null,
+    };
   }
 
   @Get('falha')
@@ -32,10 +40,10 @@ class RidController {
   }
 }
 
-describe('resolveRequestId', () => {
-  it('aceita um id opaco recebido', () => {
-    expect(resolveRequestId('abc12345-XYZ_9.z')).toBe('abc12345-XYZ_9.z');
-    expect(resolveRequestId(['abcdefgh1', 'outro'])).toBe('abcdefgh1');
+describe('clientRequestIdOf e genReqId', () => {
+  it('aceita como id do cliente só um valor opaco', () => {
+    expect(clientRequestIdOf('abc12345-XYZ_9.z')).toBe('abc12345-XYZ_9.z');
+    expect(clientRequestIdOf(['abcdefgh1', 'outro'])).toBe('abcdefgh1');
   });
 
   it.each([
@@ -46,15 +54,41 @@ describe('resolveRequestId', () => {
     'quebra\nde-linha-1234',
     'maria@escola.com',
     'x'.repeat(129),
-  ])('gera UUID novo para %p', (valor) => {
-    expect(resolveRequestId(valor)).toMatch(UUID);
+  ])('descarta %p', (valor) => {
+    expect(clientRequestIdOf(valor)).toBeUndefined();
   });
 
-  it('genReqId lê o cabeçalho x-request-id', () => {
-    expect(genReqId({ headers: { [REQUEST_ID_HEADER]: 'req-12345678' } })).toBe(
-      'req-12345678',
+  it('genReqId sempre gera um UUID próprio', () => {
+    const a = genReqId();
+    const b = genReqId();
+    expect(a).toMatch(UUID);
+    expect(b).toMatch(UUID);
+    expect(a).not.toBe(b);
+  });
+
+  it('logger de cada requisição do Fastify ganha clientRequestId só se válido', () => {
+    const child = jest.fn((bindings: unknown) => bindings);
+    const logger = { child } as never;
+    childLoggerFactory(
+      logger,
+      { reqId: 'nosso' },
+      {},
+      {
+        headers: { [REQUEST_ID_HEADER]: 'pages-abc-12345' },
+      },
     );
-    expect(genReqId({ headers: {} })).toMatch(UUID);
+    childLoggerFactory(
+      logger,
+      { reqId: 'nosso' },
+      {},
+      {
+        headers: { [REQUEST_ID_HEADER]: 'maria@escola.com' },
+      },
+    );
+    expect(child.mock.calls.map(([bindings]) => bindings)).toEqual([
+      { reqId: 'nosso', clientRequestId: 'pages-abc-12345' },
+      { reqId: 'nosso' },
+    ]);
   });
 });
 
@@ -107,16 +141,33 @@ describe('request id no Fastify', () => {
     const response = await app.inject({ method: 'GET', url: '/rid/eco' });
     const id = response.headers[REQUEST_ID_HEADER];
     expect(id).toMatch(UUID);
-    expect(response.json()).toEqual({ requestId: id });
+    expect(response.json()).toEqual({ requestId: id, clientRequestId: null });
   });
 
-  it('propaga um id recebido válido', async () => {
+  it('id recebido não vira o id: só fica como clientRequestId', async () => {
     const response = await app.inject({
       method: 'GET',
       url: '/rid/eco',
       headers: { [REQUEST_ID_HEADER]: 'pages-abc-12345' },
     });
-    expect(response.headers[REQUEST_ID_HEADER]).toBe('pages-abc-12345');
+    const id = response.headers[REQUEST_ID_HEADER];
+    expect(id).toMatch(UUID);
+    expect(response.json()).toEqual({
+      requestId: id,
+      clientRequestId: 'pages-abc-12345',
+    });
+  });
+
+  it('id recebido inválido é ignorado', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/rid/eco',
+      headers: { [REQUEST_ID_HEADER]: 'texto livre' },
+    });
+    expect(response.json()).toEqual({
+      requestId: response.headers[REQUEST_ID_HEADER],
+      clientRequestId: null,
+    });
   });
 
   it('erro 5xx traz o requestId na resposta e nas linhas JSON do log', async () => {
@@ -126,10 +177,12 @@ describe('request id no Fastify', () => {
       headers: { [REQUEST_ID_HEADER]: 'req-falha-0001' },
     });
     expect(response.statusCode).toBe(500);
+    const requestId = response.headers[REQUEST_ID_HEADER] as string;
+    expect(requestId).toMatch(UUID);
     expect(response.json()).toEqual({
       statusCode: 500,
       message: 'Erro interno do servidor',
-      requestId: 'req-falha-0001',
+      requestId,
     });
     const linhas = saida.map((l) => JSON.parse(l) as Record<string, unknown>);
     expect(linhas).toEqual(
@@ -137,13 +190,15 @@ describe('request id no Fastify', () => {
         expect.objectContaining({
           level: 'error',
           context: 'Teste',
-          requestId: 'req-falha-0001',
+          requestId,
+          clientRequestId: 'req-falha-0001',
           message: 'falha interna',
         }),
         expect.objectContaining({
           level: 'error',
           context: 'ExceptionsHandler',
-          requestId: 'req-falha-0001',
+          requestId,
+          clientRequestId: 'req-falha-0001',
           message: 'Error 500 em GET /rid/falha',
         }),
       ]),

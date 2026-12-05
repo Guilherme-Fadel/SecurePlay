@@ -4,7 +4,14 @@ import {
   serializeRequestForLog,
   type LoggedRequest,
 } from '../common/security/request-log';
-import { currentRequestId, genReqId } from './request-id';
+import type { IncomingMessage } from 'node:http';
+import type { FastifyBaseLogger } from 'fastify';
+import {
+  clientRequestIdFromHeaders,
+  currentClientRequestId,
+  currentRequestId,
+  genReqId,
+} from './request-id';
 
 /** JSON em produção (ou LOG_FORMAT=json); texto colorido no desenvolvimento. */
 export function jsonLogsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -16,7 +23,8 @@ export function jsonLogsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 
 /**
  * Logger da aplicação. Em JSON, uma linha por evento com `time`, `level`, `context`,
- * `requestId` e `message`, no mesmo formato das linhas do Fastify (ver
+ * `requestId` (nosso), `clientRequestId` (x-request-id recebido, se válido) e
+ * `message`, no mesmo formato das linhas do Fastify (ver
  * fastifyLoggerOptions). Não recebe nem grava corpo de requisição: quem loga é
  * responsável por mandar só texto sem dado pessoal.
  */
@@ -35,11 +43,13 @@ export class AppLogger extends ConsoleLogger {
     },
   ): void {
     const requestId = currentRequestId();
+    const clientRequestId = currentClientRequestId();
     const evento = {
       time: new Date().toISOString(),
       level: options.logLevel,
       ...(options.context ? { context: options.context } : {}),
       ...(requestId ? { requestId } : {}),
+      ...(clientRequestId ? { clientRequestId } : {}),
       message: message instanceof Error ? message.message : message,
       ...(options.errorStack ? { stack: options.errorStack } : {}),
     };
@@ -60,16 +70,37 @@ export class AppLogger extends ConsoleLogger {
   }
 }
 
+type ChildArgs = Parameters<FastifyBaseLogger['child']>;
+
+/**
+ * Logger de cada requisição no Fastify: o x-request-id recebido, se opaco e curto,
+ * entra em todas as linhas dela como `clientRequestId` (o `requestId` é o nosso).
+ */
+export function childLoggerFactory(
+  logger: FastifyBaseLogger,
+  bindings: ChildArgs[0],
+  opts: ChildArgs[1],
+  rawReq: Pick<IncomingMessage, 'headers'>,
+): FastifyBaseLogger {
+  const clientRequestId = clientRequestIdFromHeaders(rawReq);
+  return logger.child(
+    clientRequestId ? { ...bindings, clientRequestId } : bindings,
+    opts,
+  );
+}
+
 /**
  * Opções do FastifyAdapter para log e request id. O pino (logger do Fastify) sai no
  * mesmo formato do AppLogger: nível por nome, hora ISO, `message` e `requestId`. O
- * serializador de `req` (request-log.ts) já tira query string e cabeçalhos. O id vem
- * de x-request-id só se for opaco e curto (genReqId); senão, UUID novo.
+ * serializador de `req` (request-log.ts) já tira query string e cabeçalhos. O id é
+ * sempre um UUID nosso (genReqId); o x-request-id recebido, se opaco e curto, entra
+ * nas linhas da requisição como `clientRequestId`.
  */
 export function fastifyObservabilityOptions() {
   return {
     requestIdHeader: false as const,
     genReqId,
+    childLoggerFactory,
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     logger: {
       messageKey: 'message',

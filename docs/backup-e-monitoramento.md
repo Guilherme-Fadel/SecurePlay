@@ -119,15 +119,16 @@ Localmente, o Sentry do backend inicia antes de o Nest ler o `.env`. Para testar
 
 ## 4. Logs e request id
 
-- Toda resposta traz `x-request-id`. Um valor recebido (proxy da Pages, cliente) só é aceito
-  se for opaco: de 8 a 128 caracteres entre `A-Z a-z 0-9 . _ : -`. Fora disso, a API gera
-  um UUID.
+- Toda resposta traz `x-request-id` com um UUID gerado pela API; o id nunca vem do
+  cliente. Um `x-request-id` recebido (proxy da Pages, cliente) só aparece nos logs, como
+  campo separado `clientRequestId`, e só se for opaco: de 8 a 128 caracteres entre
+  `A-Z a-z 0-9 . _ : -`. Fora disso, é ignorado.
 - Erros 5xx devolvem `{ statusCode, message, requestId }`. Peça esse id ao usuário ao
   investigar e procure por ele nos logs do Render e na tag `request_id` do Sentry.
 - Em produção (`NODE_ENV=production`) ou com `LOG_FORMAT=json`, cada evento é uma linha
   JSON. Os logs do Nest saem como
-  `{"time","level","context","requestId","message"}` e os do Fastify como
-  `{"level","time","requestId","req":{method,url sem query},"message"}`.
+  `{"time","level","context","requestId","clientRequestId"?,"message"}` e os do Fastify
+  como `{"level","time","requestId","clientRequestId"?,"req":{method,url sem query},"message"}`.
   Em desenvolvimento, saem em texto colorido, com os 8 primeiros caracteres do requestId.
 - Nunca é logado corpo de requisição, query string ou cabeçalho. O filtro global registra
   só o nome e o código do erro, o status e a rota.
