@@ -84,7 +84,7 @@
 .pv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "identity account" "identity security" "progress next";
+  grid-template-areas: "identity account" "identity security" "progress next" "certs certs";
   gap: 26px;
   align-items: start;
 }
@@ -97,6 +97,7 @@
 .pv-security { grid-area: security; }
 .pv-progress { grid-area: progress; align-self: stretch; }
 .pv-next { grid-area: next; align-self: stretch; }
+.pv-certs { grid-area: certs; }
 
 /* ---------- Cartões neutros ---------- */
 .pv-card {
@@ -395,9 +396,20 @@
 .pv-error { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px; }
 .pv-error > p { font-size: 15px; font-weight: 600; }
 
+/* ---------- Meus certificados ---------- */
+.pv-certs-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.pv-certs-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 12px 0; border-top: 3px dashed var(--pv-rule); }
+.pv-certs-list li:first-child { padding-top: 0; border-top: 0; }
+.pv-certs-list li > div { display: grid; gap: 2px; min-width: 0; }
+.pv-certs-list strong { color: var(--pv-heading); font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.pv-certs-list .pv-muted { font-size: 13px; }
+.pv-certs-link { color: var(--pv-heading); font-size: 14px; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.pv-certs-vazio { padding-top: 0; border-top: 0; }
+.pv-certs-erro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container profile-v (max-width: 900px) {
-  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "next" "account" "security"; gap: 22px; }
+  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "certs" "next" "account" "security"; gap: 22px; }
   .pv-page-title { font-size: 52px; }
   .pv-identity-name { font-size: 46px; }
 }

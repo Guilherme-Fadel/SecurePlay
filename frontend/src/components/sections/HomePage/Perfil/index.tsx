@@ -9,6 +9,7 @@ import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileAccount } from './ProfileAccount';
 import { ProfileSecurity } from './ProfileSecurity';
 import { ProfileNextStep, ProfileProgress } from './ProfileProgress';
+import { ProfileCertificates } from './ProfileCertificates';
 import { isManagementRole, profileDisplayName } from './profileModel';
 import '@/styles/profile-ui.css';
 
@@ -48,6 +49,7 @@ export function Perfil() {
                 showAchievements={features.achievements}
                 onOpenAchievements={() => navigateToSection('conquistas')}
               />
+              {!isManagementUser && <ProfileCertificates onOpenLearn={() => navigateToSection('conteudos')} />}
             </div>
             <div className="pv-col">
               <ProfileAccount user={user} userLoading={userLoading} />
