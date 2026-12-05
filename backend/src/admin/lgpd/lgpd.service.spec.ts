@@ -72,3 +72,25 @@ describe('RetencaoService', () => {
     expect(mk('730').diasDeInatividade()).toBe(730);
   });
 });
+
+describe('LgpdService.aplicarAnonimizacao', () => {
+  it('apaga os certificados da conta, que guardam o nome real', async () => {
+    const manager = {
+      update: jest.fn().mockResolvedValue({}),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    await servico().aplicarAnonimizacao(
+      manager as never,
+      {
+        id: 9,
+        email: null,
+        session_version: 0,
+      } as never,
+    );
+
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM certificado WHERE usuario_id = ?',
+      [9],
+    );
+  });
+});
