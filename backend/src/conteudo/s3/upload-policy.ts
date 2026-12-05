@@ -56,3 +56,48 @@ export function isCompanyLogoKey(companyId: number, source: string) {
     /^logo-[0-9a-f]{24}\.(png|jpg|webp)$/.test(source.slice(prefix.length))
   );
 }
+
+/**
+ * Prefixos do bucket que guardam mídia servida ao navegador (artes, conquistas,
+ * colecionáveis, logos, conteúdo dos módulos e interface). `backups/` (dump cifrado
+ * do banco, ver scripts/backup-mysql.cjs) fica de fora de propósito.
+ */
+export const MEDIA_KEY_PREFIXES = [
+  'achievements/',
+  'challenges/',
+  'collectibles/',
+  'empresas/',
+  'modulos/',
+  'ui/',
+] as const;
+
+const PREFIXOS_PROIBIDOS = ['backups/'];
+
+/**
+ * Chave que a API nunca assina para leitura: backups e caminhos com segmentos vazios,
+ * `.` ou `..` (alguns provedores S3-compatíveis normalizam o caminho e escapariam do
+ * prefixo).
+ */
+export function isForbiddenGetKey(key: string): boolean {
+  const segmentos = key.split('/');
+  return (
+    !key ||
+    PREFIXOS_PROIBIDOS.some((prefixo) => key.startsWith(prefixo)) ||
+    segmentos.some(
+      (segmento, i) =>
+        segmento === '.' ||
+        segmento === '..' ||
+        (segmento === '' && i < segmentos.length - 1),
+    )
+  );
+}
+
+/** Chave de mídia: dentro de um dos prefixos de mídia e sem nada proibido. */
+export function isMediaKey(key: string): boolean {
+  return (
+    !isForbiddenGetKey(key) &&
+    MEDIA_KEY_PREFIXES.some(
+      (prefixo) => key.startsWith(prefixo) && key.length > prefixo.length,
+    )
+  );
+}

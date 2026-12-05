@@ -238,12 +238,29 @@ prefira `RESTORE_DB_*` apontando para um MySQL local (ex.: o do `compose.test.ya
 
 ### Bucket
 
-- O prefixo `backups/` precisa continuar privado: o bucket de mídia já é privado e só
-  entrega arquivos por URL assinada.
-- Para o upload, o usuário IAM que roda o backup precisa de `s3:PutObject` em
-  `arn:aws:s3:::<bucket>/backups/*`. Para baixar, de `s3:GetObject` no mesmo prefixo. O ideal
-  é um usuário só para backup, separado do que a API usa.
-- Configure uma regra de *lifecycle* em `backups/`, por exemplo para expirar em 35 dias (ou
-  mover para Glacier). Assim os backups não crescem sem limite e cumprem a retenção
-  mínima prevista na política de privacidade.
-- Uma regra de CORS não é necessária: o navegador nunca acessa `backups/`.
+**Recomendado: bucket só para backups, separado do de mídia**, com:
+
+- **Versionamento ligado** e **Object Lock** (modo *compliance* ou, no mínimo,
+  *governance*) com retenção padrão de pelo menos 35 dias. Assim nem uma credencial vazada
+  nem um erro apagam ou sobrescrevem um backup dentro da retenção. Object Lock só pode
+  ser ligado na criação do bucket (ou com suporte da AWS depois): crie o bucket já assim.
+- **Bloqueio de acesso público** total e criptografia padrão (SSE-S3 ou SSE-KMS).
+- **Usuário IAM só para o job de backup, com apenas `s3:PutObject`** em
+  `arn:aws:s3:::<bucket-de-backup>/backups/*`: sem `GetObject`, `ListBucket`,
+  `DeleteObject` ou `PutObjectRetention`. Quem roda o backup consegue gravar, mas não ler
+  nem apagar o que já está lá. Na máquina do backup, use `BACKUP_S3_BUCKET` e as
+  credenciais `AWS_*` desse usuário, nunca as da API.
+- Para restaurar, uma credencial separada, de uso pontual, com `s3:GetObject` (e
+  `s3:ListBucket` se precisar listar) no mesmo prefixo, guardada fora do ambiente do job.
+- *Lifecycle* em `backups/` para expirar versões depois da retenção (por exemplo, 35
+  dias, ou mover para Glacier), para os backups não crescerem sem limite e cumprirem a
+  retenção mínima prevista na política de privacidade.
+- Sem CORS: o navegador nunca acessa backups.
+
+**Se ainda usar o bucket de mídia** (padrão quando `BACKUP_S3_BUCKET` não existe), o
+prefixo `backups/` continua privado: o bucket de mídia só entrega arquivos por URL
+assinada, e a API nunca assina leitura de chaves em `backups/` (`S3Service` recusa, e
+`resolveImageUrl` só assina os prefixos de mídia: `achievements/`, `challenges/`,
+`collectibles/`, `empresas/`, `modulos/` e `ui/`). Ainda assim, a credencial da API
+consegue apagar ou sobrescrever objetos ali; por isso o bucket separado com Object Lock é
+o recomendado.
