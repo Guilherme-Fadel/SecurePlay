@@ -7,9 +7,6 @@
 /content/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/dictionaries/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
 /email/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

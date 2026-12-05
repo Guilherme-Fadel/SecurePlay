@@ -18,7 +18,7 @@
     "lint:types": "eslint --config eslint.typed.config.mjs .",
     "build:palavra-dictionary": "node scripts/build-palavra-dictionary.cjs",
     "test:palavra-dictionary": "node scripts/verify-palavra-dictionary.cjs",
-    "test:palavra-storage": "node scripts/test-palavra-storage.cjs",
+    "test:palavra-server": "node --test scripts/test-palavra-server.cjs",
     "test:company-parameters": "node scripts/test-company-parameters.cjs",
     "test:admin-console": "node scripts/test-admin-console.cjs",
     "test:admin-collectibles": "node --test scripts/test-admin-collectibles.cjs",

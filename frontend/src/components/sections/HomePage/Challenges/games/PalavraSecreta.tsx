@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { getWordOfTheDayDetails, isValidWord } from './palavraWords';
-import { isValidPalavraGuess, normalizePalavraWord, preloadPalavraDictionary } from './palavraDictionary';
-import { evaluateGuess, mergeKeyStates, type LetterState, } from './palavraLogic';
+import { keyStatesFor, type LetterState } from './palavraLogic';
+import { usePalavraRun } from './usePalavraRun';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
-import { loadPalavraGame, palavraStorageKey, savePalavraGame } from './palavraStorage';
-import { GameWorld, WorldGuide, WorldOpening, WorldResult } from '../world';
+import type { PalavraGuessView } from '@/services/arcade';
+import { GameWorld, WorldButton, WorldGuide, WorldOpening, WorldResult, WorldState } from '../world';
 import '@/styles/games/palavra.css';
 interface PalavraSecretaProps {
     onExit: () => void;
@@ -13,13 +12,13 @@ interface PalavraSecretaProps {
     userId: number | null;
     onWin?: (attempts: number) => void;
 }
-type Phase = 'opening' | 'playing' | 'result';
 const MAX_ATTEMPTS = 6;
 const WORD_LEN = 5;
 const KEYS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 /** Tempo para ver a última linha virar antes de abrir o resultado. */
 const RESULT_DELAY_MS = 1300;
 const ARTWORK = getChallengeArtwork(null, 'termotech');
+const NO_GUESSES: PalavraGuessView[] = [];
 const stateClass: Record<LetterState, string> = {
     correct: 't-c',
     present: 't-p',
@@ -35,19 +34,19 @@ const stateSymbol: Record<LetterState, string> = {
     present: '↔',
     absent: '×',
 };
-export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
-    const dailyWord = useMemo(() => getWordOfTheDayDetails(), []);
-    const answer = dailyWord.word;
-    const storageKey = useMemo(() => palavraStorageKey(userId), [userId]);
-    const saved = useMemo(() => loadPalavraGame(storageKey, window.localStorage), [storageKey]);
-    const [guesses, setGuesses] = useState<string[]>(saved?.guesses ?? []);
+/**
+ * A palavra, as cores e o resultado vêm do servidor (`/arcade/games/termotech/start` e
+ * `/arcade/runs/:runId/guess`): o navegador não conhece a resposta antes do fim.
+ */
+export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
+    // Abertura só no primeiro acesso do dia; com tentativas vai direto ao jogo; terminado vai ao resultado.
+    const { run, phase, setPhase, errorMsg, loadRun, send, alive } = usePalavraRun();
+    const hint = run?.hint ?? '';
+    const answer = run?.answer ?? '';
+    const guesses = run?.guesses ?? NO_GUESSES;
+    const status = run?.status ?? 'playing';
     const [current, setCurrent] = useState('     ');
     const [selectedCell, setSelectedCell] = useState(0);
-    const [status, setStatus] = useState<'playing' | 'won' | 'lost'>(saved?.status ?? 'playing');
-    // Abertura só no primeiro acesso do dia; com tentativas salvas vai direto ao jogo; terminado vai ao resultado.
-    const [phase, setPhase] = useState<Phase>(() => (saved?.status === 'won' || saved?.status === 'lost')
-        ? 'result'
-        : (saved?.guesses.length ?? 0) > 0 ? 'playing' : 'opening');
     // Só a linha enviada agora vira com animação; as restauradas do dia aparecem prontas.
     const [flippedRow, setFlippedRow] = useState<number | null>(null);
     const reduceMotion = useReducedMotion();
@@ -67,12 +66,6 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
             });
         }
     }, []);
-    useEffect(() => {
-        void preloadPalavraDictionary().catch(() => undefined);
-    }, []);
-    useEffect(() => {
-        savePalavraGame(storageKey, { guesses, status }, window.localStorage);
-    }, [guesses, status, storageKey]);
     useEffect(() => () => {
         clearTimeout(toastTimer.current);
         clearTimeout(shakeTimer.current);
@@ -83,14 +76,8 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
             return;
         const timer = setTimeout(() => setPhase('result'), reduceMotion ? 0 : RESULT_DELAY_MS);
         return () => clearTimeout(timer);
-    }, [phase, status, reduceMotion]);
-    const keyStates = useMemo(() => {
-        let map: Record<string, LetterState> = {};
-        for (const g of guesses) {
-            map = mergeKeyStates(map, g, evaluateGuess(g, answer));
-        }
-        return map;
-    }, [guesses, answer]);
+    }, [phase, status, reduceMotion, setPhase]);
+    const keyStates = useMemo(() => keyStatesFor(guesses), [guesses]);
     const showToast = (msg: string) => {
         clearTimeout(toastTimer.current);
         setToast(msg);
@@ -102,47 +89,41 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
         shakeTimer.current = setTimeout(() => setShake(false), 400);
     };
     const submit = useCallback(async () => {
-        if (status !== 'playing' || checkingRef.current)
+        if (status !== 'playing' || checkingRef.current || !run)
             return;
         if (current.includes(' ')) {
             showToast('Preencha as cinco casas antes de tentar.');
             shakeBoard();
             return;
         }
-        const candidate = normalizePalavraWord(current.replace(/ /g, ''));
-        if (!isValidWord(candidate)) {
-            checkingRef.current = true;
-            setIsChecking(true);
-            try {
-                const valid = await isValidPalavraGuess(candidate);
-                if (!valid) {
-                    showToast('Palavra não encontrada em português ou inglês.');
-                    shakeBoard();
-                    return;
-                }
+        const attempt = guesses.length;
+        checkingRef.current = true;
+        setIsChecking(true);
+        const outcome = await send(current.replace(/ /g, ''));
+        checkingRef.current = false;
+        if (!alive.current)
+            return;
+        setIsChecking(false);
+        if (outcome.ok) {
+            if (outcome.added) {
+                setFlippedRow(attempt);
+                setCurrent('     ');
+                selectCell(0);
             }
-            catch {
-                showToast('Não foi possível carregar o dicionário. Tente novamente.');
-                return;
-            }
-            finally {
-                checkingRef.current = false;
-                setIsChecking(false);
-            }
+            if (outcome.run.status === 'won')
+                onWin?.(outcome.run.guesses.length);
         }
-        const next = [...guesses, candidate];
-        setGuesses(next);
-        setFlippedRow(next.length - 1);
-        setCurrent('     ');
-        selectCell(0);
-        if (candidate === answer) {
-            setStatus('won');
-            onWin?.(next.length);
+        else if (outcome.kind === 'invalid') {
+            showToast(outcome.message ?? 'Palavra não encontrada em português ou inglês.');
+            shakeBoard();
         }
-        else if (next.length >= MAX_ATTEMPTS) {
-            setStatus('lost');
+        else {
+            // Rede: as letras ficam na linha e o reenvio não gasta outra tentativa.
+            showToast(outcome.kind === 'resync'
+                ? outcome.message ?? 'A partida foi atualizada.'
+                : 'Não foi possível conferir a palavra. Tente novamente.');
         }
-    }, [current, guesses, status, answer, onWin, selectCell]);
+    }, [current, guesses.length, status, run, send, alive, onWin, selectCell]);
     const press = useCallback((key: string) => {
         if (status !== 'playing' || checkingRef.current)
             return;
@@ -203,6 +184,12 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
     const attemptNumber = Math.min(guesses.length + 1, MAX_ATTEMPTS);
     const chip = phase === 'playing' ? <span>Tentativa {attemptNumber} de {MAX_ATTEMPTS}</span> : undefined;
     return (<GameWorld world="pal" title="Palavra Secreta" artwork={ARTWORK} onExit={onExit} className="bp" celebrate={phase === 'result' && won} chip={chip}>
+      {phase === 'loading' && (<WorldState title="Preparando a palavra" description="Só um instante. Estamos buscando a palavra do dia."/>)}
+
+      {phase === 'error' && (<WorldState tone="error" title="Não foi possível abrir a palavra" description={errorMsg} onExit={onExit}>
+          <WorldButton onClick={loadRun}>Tentar de novo</WorldButton>
+        </WorldState>)}
+
       {phase === 'opening' && (<WorldOpening title="Palavra Secreta" artwork={ARTWORK} kicker="Nº 04/04 · Palavras" steps={[
                 `A palavra tem ${WORD_LEN} letras.`,
                 `Você tem ${MAX_ATTEMPTS} tentativas.`,
@@ -213,7 +200,7 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
           <aside className="bp-note" aria-label="Dica da palavra">
             <p className="gw-k">{WORD_LEN} letras</p>
             <h2>Dica</h2>
-            <p>{dailyWord.hint}</p>
+            <p>{hint}</p>
             <div className="bp-leg">
               <div><i className="t-c" aria-hidden="true">✓</i><span>Letra certa no lugar certo</span></div>
               <div><i className="t-p" aria-hidden="true">↔</i><span>A letra existe, mas está em outro lugar</span></div>
@@ -230,11 +217,11 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
                   {Array.from({ length: MAX_ATTEMPTS }).map((_, r) => {
                 const guess = guesses[r];
                 const isCurrentRow = r === guesses.length && status === 'playing';
-                const states = guess ? evaluateGuess(guess, answer) : [];
+                const states = guess ? guess.states : [];
                 return (<div key={r} className="bp-row" role="row" aria-current={isCurrentRow ? 'true' : undefined}>
                         {Array.from({ length: WORD_LEN }).map((_, c) => {
                         const letter = guess
-                            ? guess[c]
+                            ? guess.word[c]
                             : isCurrentRow
                                 ? current[c] === ' ' ? '' : current[c] ?? ''
                                 : '';
@@ -257,7 +244,7 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
           </section>
 
           <div className="bp-side">
-            <WorldGuide variant="col" live text={tipFor(guesses, answer)}/>
+            <WorldGuide variant="col" live text={tipFor(guesses)}/>
           </div>
         </div>)}
 
@@ -273,21 +260,18 @@ export function PalavraSecreta({ onExit, userId, onWin }: PalavraSecretaProps) {
                 ? `Descoberta em ${guesses.length} de ${MAX_ATTEMPTS} tentativas.`
                 : `A palavra era ${answer}. Amanhã tem outra!`} guide="Amanhã tem uma palavra nova. Até lá!" onExit={onExit}>
           <p className="gw-k">Suas tentativas</p>
-          <div className="bp-mini" role="img" aria-label={`Suas tentativas: ${guesses.join(', ')}`}>
-            {guesses.map((guess, r) => {
-                const states = evaluateGuess(guess, answer);
-                return (<div key={r}>{guess.split('').map((ch, c) => (<span key={c} className={stateClass[states[c]]}>{ch}</span>))}</div>);
-            })}
+          <div className="bp-mini" role="img" aria-label={`Suas tentativas: ${guesses.map((guess) => guess.word).join(', ')}`}>
+            {guesses.map((guess, r) => (<div key={r}>{guess.word.split('').map((ch, c) => (<span key={c} className={stateClass[guess.states[c]]}>{ch}</span>))}</div>))}
           </div>
-          <p className="bp-hint">Dica do dia: {dailyWord.hint}</p>
+          <p className="bp-hint">Dica do dia: {hint}</p>
         </WorldResult>)}
     </GameWorld>);
 }
 /** Fala do guia, de acordo com a última tentativa. */
-function tipFor(guesses: string[], answer: string): string {
+function tipFor(guesses: PalavraGuessView[]): string {
     if (guesses.length === 0)
         return 'Cada cor é uma pista para descobrir a palavra.';
-    const inPlace = evaluateGuess(guesses[guesses.length - 1], answer).filter((state) => state === 'correct').length;
+    const inPlace = guesses[guesses.length - 1].states.filter((state) => state === 'correct').length;
     return inPlace >= 2
         ? `${inPlace} letras já estão no lugar. Falta pouco!`
         : 'As letras amarelas existem, mas em outro lugar.';

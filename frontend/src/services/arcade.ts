@@ -11,8 +11,8 @@ export interface ArcadeGameDto {
   color: string;
   colorDark: string;
   image: string | null;
-  gameType: 'quiz' | 'phishing' | 'data_classify' | 'client_only';
-  /** Itens por rodada; ausente em jogos client_only. */
+  gameType: 'quiz' | 'phishing' | 'data_classify' | 'client_only' | 'palavra';
+  /** Itens por rodada; ausente em jogos client_only e na Palavra Secreta. */
   roundSize?: number;
 }
 
@@ -78,6 +78,29 @@ export interface DataAnswer {
   level: string;
 }
 
+export type PalavraLetterState = 'correct' | 'present' | 'absent';
+
+export interface PalavraGuessView {
+  word: string;
+  states: PalavraLetterState[];
+}
+
+/** Partida do dia conferida no servidor; `answer` só vem quando ela termina. */
+export interface PalavraRunView {
+  wordLength: number;
+  maxAttempts: number;
+  hint: string;
+  guesses: PalavraGuessView[];
+  status: 'playing' | 'won' | 'lost';
+  answer?: string;
+}
+
+export interface PalavraGuessResponse {
+  payload: PalavraRunView;
+  /** Recompensa ao terminar; nula durante a partida ou se a confirmação ficou pendente. */
+  result: SubmitRunResponse | null;
+}
+
 export const getArcadeGames = () =>
   api.get<ArcadeGameDto[]>('/arcade/games').then((r) => r.data);
 
@@ -97,5 +120,15 @@ export const submitRun = async (
 ) => {
   const { data } = await api.post<SubmitRunResponse>(`/arcade/runs/${runId}/submit`, body);
   invalidateProgress();
+  return data;
+};
+
+/** Uma tentativa da Palavra Secreta; `attempt` é o índice (0 a 5) da linha enviada. */
+export const guessPalavra = async (runId: string, guess: string, attempt: number) => {
+  const { data } = await api.post<PalavraGuessResponse>(`/arcade/runs/${runId}/guess`, {
+    guess,
+    attempt,
+  });
+  if (data.payload.status !== 'playing') invalidateProgress();
   return data;
 };
