@@ -42,6 +42,33 @@ const EXTRA_ALLOWED_WORDS = [
   'cyber',
   'prime',
   'pride',
+  // Respostas da Palavra Secreta (backend/src/arcade/games/palavra-words.ts) que o
+  // dicionário PT só traz flexionadas: a spec do backend exige todas no arquivo.
+  'ajuda',
+  'anexo',
+  'boato',
+  'busca',
+  'cabos',
+  'carga',
+  'conta',
+  'fatos',
+  'fotos',
+  'grupo',
+  'letra',
+  'mapas',
+  'ondas',
+  'pausa',
+  'pilha',
+  'pista',
+  'prova',
+  'regra',
+  'risco',
+  'robos',
+  'senha',
+  'sorte',
+  'tecla',
+  'telas',
+  'trava',
 ];
 
 function normalizeWord(input) {

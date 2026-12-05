@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { keyStatesFor, type LetterState } from './palavraLogic';
+import { hintTextFor, keyStatesFor, type LetterState } from './palavraLogic';
 import { usePalavraRun } from './usePalavraRun';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import type { PalavraGuessView } from '@/services/arcade';
@@ -41,7 +41,7 @@ const stateSymbol: Record<LetterState, string> = {
 export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
     // Abertura só no primeiro acesso do dia; com tentativas vai direto ao jogo; terminado vai ao resultado.
     const { run, phase, setPhase, errorMsg, loadRun, send, alive } = usePalavraRun();
-    const hint = run?.hint ?? '';
+    const hint = run?.hint;
     const answer = run?.answer ?? '';
     const guesses = run?.guesses ?? NO_GUESSES;
     const status = run?.status ?? 'playing';
@@ -200,7 +200,7 @@ export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
           <aside className="bp-note" aria-label="Dica da palavra">
             <p className="gw-k">{WORD_LEN} letras</p>
             <h2>Dica</h2>
-            <p>{hint}</p>
+            <p aria-live="polite">{hintTextFor(run)}</p>
             <div className="bp-leg">
               <div><i className="t-c" aria-hidden="true">✓</i><span>Letra certa no lugar certo</span></div>
               <div><i className="t-p" aria-hidden="true">↔</i><span>A letra existe, mas está em outro lugar</span></div>
@@ -263,7 +263,7 @@ export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
           <div className="bp-mini" role="img" aria-label={`Suas tentativas: ${guesses.map((guess) => guess.word).join(', ')}`}>
             {guesses.map((guess, r) => (<div key={r}>{guess.word.split('').map((ch, c) => (<span key={c} className={stateClass[guess.states[c]]}>{ch}</span>))}</div>))}
           </div>
-          <p className="bp-hint">Dica do dia: {hint}</p>
+          {hint && <p className="bp-hint">Dica do dia: {hint}</p>}
         </WorldResult>)}
     </GameWorld>);
 }

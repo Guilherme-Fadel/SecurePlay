@@ -11,8 +11,11 @@ import {
   evaluatePalavraGuess,
   palavraScore,
 } from './palavra.handler';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   PALAVRA_ANSWERS,
+  PALAVRA_HINT_AFTER_WRONG,
   PalavraAnswer,
   isValidPalavraWord,
   normalizePalavraWord,
@@ -54,7 +57,7 @@ describe('PalavraHandler', () => {
     expect(payload).toEqual({
       wordLength: 5,
       maxAttempts: 6,
-      hint: 'Ela protege a sua conta.',
+      hintAfterWrong: 3,
       guesses: [],
       status: 'playing',
     });
@@ -65,13 +68,83 @@ describe('PalavraHandler', () => {
     expect(JSON.stringify(view)).not.toContain('SENHA');
   });
 
-  it('sorteia entre as respostas do servidor', async () => {
+  it('sorteia entre as respostas do servidor, com uma das dicas da palavra', async () => {
     const real = new PalavraHandler();
-    const words = new Set(PALAVRA_ANSWERS.map((a) => a.word));
-    for (let i = 0; i < 20; i++) {
+    const byWord = new Map(PALAVRA_ANSWERS.map((a) => [a.word, a.hints]));
+    const hintsSeen = new Map<string, Set<string>>();
+    for (let i = 0; i < 400; i++) {
       const run = await real.buildRun();
-      expect(words.has((run.answerKey as { word: string }).word)).toBe(true);
+      const { word, hint } = run.answerKey as PalavraAnswer;
+      expect(byWord.get(word)).toContain(hint);
+      expect(run.payload).not.toHaveProperty('hint');
+      hintsSeen.set(word, (hintsSeen.get(word) ?? new Set()).add(hint));
     }
+    // Com 400 sorteios, alguma palavra saiu com dicas diferentes.
+    expect([...hintsSeen.values()].some((set) => set.size > 1)).toBe(true);
+  });
+
+  describe('dica', () => {
+    it('só vai para o navegador depois de 3 tentativas erradas', async () => {
+      const views: PalavraView[] = [];
+      const run = await handler.buildRun();
+      let key: unknown = run.answerKey;
+      views.push(run.payload as PalavraView);
+      ['DADOS', 'NUVEM', 'VIRUS', 'EMAIL'].forEach((word, attempt) => {
+        const played = handler.play(key, word, attempt);
+        key = played.answerKey;
+        views.push(played.view);
+      });
+      expect(views.map((v) => v.hint ?? null)).toEqual([
+        null,
+        null,
+        null,
+        'Ela protege a sua conta.',
+        'Ela protege a sua conta.',
+      ]);
+      expect(PALAVRA_HINT_AFTER_WRONG).toBe(3);
+    });
+
+    it('acertar cedo não revela a dica', async () => {
+      const { view } = await playAll(['DADOS', 'SENHA']);
+      expect(view.status).toBe('won');
+      expect(view).not.toHaveProperty('hint');
+    });
+  });
+
+  describe('lista de respostas', () => {
+    const dictionary = new Set(
+      readFileSync(join(__dirname, 'palavra-valid-words-5.txt'), 'utf8')
+        .split(/\r?\n/)
+        .filter(Boolean),
+    );
+    const normalizedWords = (text: string) =>
+      normalizePalavraWord(text).split(/[^A-Z]+/);
+
+    it('tem pelo menos 60 palavras de 5 letras, sem repetição', () => {
+      const words = PALAVRA_ANSWERS.map((a) => a.word);
+      expect(words.length).toBeGreaterThanOrEqual(60);
+      expect(new Set(words).size).toBe(words.length);
+      for (const word of words) expect(word).toMatch(/^[A-Z]{5}$/);
+    });
+
+    it('toda resposta está no próprio arquivo do dicionário', () => {
+      const missing = PALAVRA_ANSWERS.map((a) => a.word).filter(
+        (word) => !dictionary.has(word),
+      );
+      expect(missing).toEqual([]);
+    });
+
+    it('cada palavra tem duas dicas diferentes, únicas na lista e sem a resposta no texto', () => {
+      const allHints = PALAVRA_ANSWERS.flatMap((a) => a.hints);
+      expect(new Set(allHints).size).toBe(allHints.length);
+      for (const { word, hints } of PALAVRA_ANSWERS) {
+        expect(hints).toHaveLength(2);
+        for (const hint of hints) {
+          expect(hint.trim().length).toBeGreaterThan(10);
+          expect(normalizedWords(hint)).not.toContain(word);
+        }
+      }
+    });
   });
 
   it('calcula as cores no servidor, inclusive com letras repetidas', () => {

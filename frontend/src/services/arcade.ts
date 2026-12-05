@@ -85,11 +85,15 @@ export interface PalavraGuessView {
   states: PalavraLetterState[];
 }
 
-/** Partida do dia conferida no servidor; `answer` só vem quando ela termina. */
+/**
+ * Partida do dia conferida no servidor; `hint` só vem depois de `hintAfterWrong`
+ * tentativas erradas e `answer` só quando ela termina.
+ */
 export interface PalavraRunView {
   wordLength: number;
   maxAttempts: number;
-  hint: string;
+  hintAfterWrong?: number;
+  hint?: string;
   guesses: PalavraGuessView[];
   status: 'playing' | 'won' | 'lost';
   answer?: string;

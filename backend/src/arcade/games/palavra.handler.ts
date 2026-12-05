@@ -8,6 +8,7 @@ import { randomInt } from 'node:crypto';
 import { GameCorrection, GameHandler, GameRun } from './game-handler';
 import {
   PALAVRA_ANSWERS,
+  PALAVRA_HINT_AFTER_WRONG,
   PALAVRA_MAX_ATTEMPTS,
   PALAVRA_WORD_LENGTH,
   PalavraAnswer,
@@ -24,11 +25,16 @@ export interface PalavraGuessView {
   states: PalavraLetterState[];
 }
 
-/** O que o aluno vê. `answer` só aparece quando a partida termina. */
+/**
+ * O que o aluno vê. `hint` só aparece depois de `hintAfterWrong` tentativas erradas
+ * (dica desde o início deixava a turma montar a tabela dica → palavra); `answer` só
+ * quando a partida termina.
+ */
 export interface PalavraView {
   wordLength: number;
   maxAttempts: number;
-  hint: string;
+  hintAfterWrong: number;
+  hint?: string;
   guesses: PalavraGuessView[];
   status: PalavraStatus;
   answer?: string;
@@ -108,10 +114,12 @@ function parseKey(answerKey: unknown): PalavraAnswerKey {
 
 function viewOf(key: PalavraAnswerKey): PalavraView {
   const status = statusOf(key);
+  const wrong = key.guesses.filter((guess) => guess !== key.word).length;
   return {
     wordLength: PALAVRA_WORD_LENGTH,
     maxAttempts: PALAVRA_MAX_ATTEMPTS,
-    hint: key.hint,
+    hintAfterWrong: PALAVRA_HINT_AFTER_WRONG,
+    ...(wrong >= PALAVRA_HINT_AFTER_WRONG ? { hint: key.hint } : {}),
     guesses: key.guesses.map((word) => ({
       word,
       states: evaluatePalavraGuess(word, key.word),
@@ -123,8 +131,10 @@ function viewOf(key: PalavraAnswerKey): PalavraView {
 
 @Injectable()
 export class PalavraHandler implements GameHandler {
+  /** Sorteia a palavra e uma das dicas dela, para a mesma palavra não ter dica fixa. */
   protected pickAnswer(): PalavraAnswer {
-    return PALAVRA_ANSWERS[randomInt(PALAVRA_ANSWERS.length)];
+    const { word, hints } = PALAVRA_ANSWERS[randomInt(PALAVRA_ANSWERS.length)];
+    return { word, hint: hints[randomInt(hints.length)] };
   }
 
   buildRun(): Promise<GameRun> {

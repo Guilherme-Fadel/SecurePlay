@@ -207,9 +207,12 @@ describe('Palavra Secreta conferida no servidor', () => {
     expect(view(run.payload)).toMatchObject({
       status: 'playing',
       guesses: [],
-      hint: 'Ela protege a sua conta.',
+      hintAfterWrong: 3,
     });
+    // Dica só depois de 3 tentativas erradas.
+    expect(view(run.payload)).not.toHaveProperty('hint');
     expect(JSON.stringify(run)).not.toContain('SENHA');
+    expect(JSON.stringify(run)).not.toContain('protege');
     expect(runRows()).toHaveLength(1);
     expect(runRows()[0]).toMatchObject({
       usuario_id: 7,

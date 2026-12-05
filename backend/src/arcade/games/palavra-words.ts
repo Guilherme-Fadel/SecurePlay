@@ -1,58 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PALAVRA_ANSWERS } from './palavra-answers';
+
+export { PALAVRA_ANSWERS, type PalavraEntry } from './palavra-answers';
 
 export const PALAVRA_WORD_LENGTH = 5;
 export const PALAVRA_MAX_ATTEMPTS = 6;
 
+/** Palavra sorteada para uma partida, com uma das dicas dela. */
 export interface PalavraAnswer {
   word: string;
   hint: string;
 }
 
-/** Palavras sorteadas pelo servidor. Nunca vão para o navegador antes do fim da partida. */
-export const PALAVRA_ANSWERS: readonly PalavraAnswer[] = [
-  { word: 'SENHA', hint: 'Ela protege a sua conta. Não conte para ninguém.' },
-  {
-    word: 'VIRUS',
-    hint: 'Um programa perigoso que pode deixar o computador doente.',
-  },
-  { word: 'EMAIL', hint: 'Uma mensagem que chega pela internet.' },
-  {
-    word: 'NUVEM',
-    hint: 'Lugar na internet onde arquivos podem ficar guardados.',
-  },
-  { word: 'DADOS', hint: 'Informações que devemos cuidar com atenção.' },
-  { word: 'REDES', hint: 'Lugares da internet para conversar e compartilhar.' },
-  { word: 'JOGOS', hint: 'Missões divertidas para aprender brincando.' },
-  { word: 'VIDEO', hint: 'Imagem que se mexe na tela.' },
-  {
-    word: 'MOUSE',
-    hint: 'Ajudante usado para apontar e clicar no computador.',
-  },
-  {
-    word: 'PIXEL',
-    hint: 'Pequeno quadradinho que ajuda a formar uma imagem na tela.',
-  },
-  {
-    word: 'BOTAO',
-    hint: 'Você aperta este item para fazer algo acontecer na tela.',
-  },
-  {
-    word: 'FOTOS',
-    hint: 'Imagens de momentos que merecem cuidado ao compartilhar.',
-  },
-  { word: 'CHAVE', hint: 'Também pode ser uma forma de abrir algo protegido.' },
-  { word: 'SITES', hint: 'Páginas que visitamos na internet.' },
-  { word: 'AVISO', hint: 'Um sinal importante para parar e prestar atenção.' },
-  {
-    word: 'SINAL',
-    hint: 'Algo que pode mostrar se uma mensagem é segura ou estranha.',
-  },
-  { word: 'DICAS', hint: 'Pequenas ajudas para descobrir uma resposta.' },
-  { word: 'AMIGO', hint: 'Pessoa que respeita você e suas informações.' },
-  { word: 'GRUPO', hint: 'Pessoas reunidas para aprender ou brincar juntas.' },
-  { word: 'TELAS', hint: 'Elas mostram imagens, jogos e mensagens.' },
-];
+/** Tentativas erradas antes de a dica ir para o navegador. */
+export const PALAVRA_HINT_AFTER_WRONG = 3;
 
 /** Tentativas comuns entre crianças que o dicionário gerado não traz (plural, sem acento). */
 const EXTRA_VALID_GUESSES = [

@@ -24,6 +24,15 @@ test('o teclado usa as cores do servidor, mantendo a melhor de cada letra', () =
   assert.deepEqual(plain(keys), { D: 'absent', A: 'present', O: 'absent', S: 'correct', I: 'absent', N: 'present', L: 'absent' });
 });
 
+test('a dica só aparece quando o servidor a envia; antes o quadro diz quantos erros faltam', () => {
+  const wrong = { word: 'DADOS', states: ['absent', 'present', 'absent', 'absent', 'present'] };
+  const base = { hintAfterWrong: 3, guesses: [] };
+  assert.equal(logic.hintTextFor(base), 'A dica aparece depois de 3 tentativas erradas. Faltam 3.');
+  assert.equal(logic.hintTextFor({ ...base, guesses: [wrong, wrong] }), 'A dica aparece depois de 3 tentativas erradas. Falta 1.');
+  assert.equal(logic.hintTextFor({ ...base, guesses: [wrong, wrong, wrong], hint: 'Ela protege a sua conta.' }), 'Ela protege a sua conta.');
+  assert.equal(logic.hintTextFor(null), 'A dica aparece depois de 3 tentativas erradas. Faltam 3.');
+});
+
 test('erros da tentativa: palavra recusada, partida atualizada ou falha de rede', () => {
   const invalid = logic.classifyGuessError({ response: { status: 422, data: { message: 'Palavra não encontrada.' } } });
   assert.deepEqual(plain(invalid), { kind: 'invalid', message: 'Palavra não encontrada.' });
@@ -65,7 +74,7 @@ function loadRun(api) {
   return { h, use: () => h.render(() => usePalavraRun()) };
 }
 
-const playing = (guesses = []) => ({ wordLength: 5, maxAttempts: 6, hint: 'Dica', guesses, status: 'playing' });
+const playing = (guesses = []) => ({ wordLength: 5, maxAttempts: 6, hintAfterWrong: 3, guesses, status: 'playing' });
 const DADOS = { word: 'DADOS', states: ['absent', 'present', 'absent', 'absent', 'present'] };
 const httpError = (status, message) => Object.assign(new Error(message), { response: { status, data: { message } } });
 

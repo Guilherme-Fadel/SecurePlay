@@ -28,6 +28,19 @@ export function phaseForRun(run: Pick<PalavraRunView, 'status' | 'guesses'>): 'o
     return run.guesses.length > 0 ? 'playing' : 'opening';
 }
 
+/**
+ * Texto do quadro de dica. O servidor só manda a dica depois de algumas tentativas
+ * erradas; antes disso o quadro diz quantas faltam.
+ */
+export function hintTextFor(run: Pick<PalavraRunView, 'hint' | 'hintAfterWrong' | 'guesses'> | null): string {
+    if (run?.hint)
+        return run.hint;
+    const after = run?.hintAfterWrong ?? 3;
+    const wrong = run?.guesses.filter((guess) => !guess.states.every((state) => state === 'correct')).length ?? 0;
+    const left = Math.max(1, after - wrong);
+    return `A dica aparece depois de ${after} tentativas erradas. ${left === 1 ? 'Falta 1' : `Faltam ${left}`}.`;
+}
+
 export type GuessErrorKind = 'invalid' | 'resync' | 'network';
 
 /**
