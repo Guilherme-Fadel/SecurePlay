@@ -18,6 +18,7 @@ import { UploadController } from './s3/upload.controller';
 import { UiAssetsController } from './s3/ui-assets.controller';
 import { GamificationModule } from '../common/gamification/gamification.module';
 import { TurmaModule } from '../turma/turma.module';
+import { CertificadoModule } from '../certificado/certificado.module';
 import { aulaVersaoProviders } from './aula-versao/aula-versao.providers';
 import { AdminAulasController } from './admin-aulas/admin-aulas.controller';
 import { AdminAulasService } from './admin-aulas/admin-aulas.service';
@@ -34,6 +35,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     NotificationModule,
     GamificationModule,
     TurmaModule,
+    CertificadoModule,
   ],
   controllers: [
     ModuloController,

@@ -209,6 +209,10 @@ export class LgpdService {
     await manager.query('DELETE FROM notification WHERE usuario_id = ?', [
       alvo.id,
     ]);
+    // O certificado guarda o nome real como retrato da emissão: sai junto.
+    await manager.query('DELETE FROM certificado WHERE usuario_id = ?', [
+      alvo.id,
+    ]);
     await manager.query(
       'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
       [NOME_ANONIMO, alvo.id],
