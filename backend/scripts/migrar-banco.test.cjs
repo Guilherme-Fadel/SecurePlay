@@ -79,3 +79,14 @@ test('ascii_general_ci vira utf8mb4_general_ci só no TiDB', () => {
   assert.match(tidb, /varchar\(24\) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci/);
   assert.match(m.ajustarCreateTable(ddl, false), /ascii_general_ci/);
 });
+
+test('JSON igual com chaves em outra ordem dá o mesmo checksum', async () => {
+  const json = new Set(['d']);
+  const a = await m.checksum(connFake([{ id: 1, d: '{"b": 1, "a": {"y": 2, "x": [1, {"q": 1, "p": 2}]}}' }]), 't', ['id'], json);
+  const b = await m.checksum(connFake([{ id: 1, d: '{"a":{"x":[1,{"p":2,"q":1}],"y":2},"b":1}' }]), 't', ['id'], json);
+  assert.equal(a.sha256, b.sha256);
+  const c = await m.checksum(connFake([{ id: 1, d: '{"a":{"x":[1,{"p":2,"q":9}],"y":2},"b":1}' }]), 't', ['id'], json);
+  assert.notEqual(a.sha256, c.sha256);
+  assert.notEqual(a.colunas.d, c.colunas.d);
+  assert.equal(a.colunas.id, c.colunas.id);
+});

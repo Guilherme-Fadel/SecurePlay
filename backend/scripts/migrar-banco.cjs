@@ -181,18 +181,58 @@ async function inserirLote(conn, tabela, linhas) {
   );
 }
 
-async function checksum(conn, tabela, pk) {
+/** JSON com chaves ordenadas: o TiDB e o MySQL guardam as chaves em ordens diferentes. */
+function jsonCanonico(valor) {
+  if (Array.isArray(valor)) return `[${valor.map(jsonCanonico).join(',')}]`;
+  if (valor && typeof valor === 'object')
+    return `{${Object.keys(valor)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${jsonCanonico(valor[k])}`)
+      .join(',')}}`;
+  return JSON.stringify(valor);
+}
+
+function normalizar(valor, json) {
+  if (valor === null || valor === undefined) return null;
+  if (json) {
+    try {
+      return jsonCanonico(JSON.parse(String(valor)));
+    } catch {
+      return String(valor);
+    }
+  }
+  return Buffer.isBuffer(valor) ? valor.toString('hex') : String(valor);
+}
+
+async function colunasJson(conn, tabela) {
+  const [linhas] = await conn.query(
+    `SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND DATA_TYPE = 'json'`,
+    [tabela],
+  );
+  return new Set(linhas.map((l) => String(l.c)));
+}
+
+/** Hash da tabela inteira e de cada coluna (para dizer qual coluna diverge, sem valores). */
+async function checksum(conn, tabela, pk, json = new Set()) {
   const hash = crypto.createHash('sha256');
+  const porColuna = new Map();
   let linhas = 0;
   for await (const lote of lerEmLotes(conn, tabela, pk, 2000)) {
     for (const linha of lote) {
       const chaves = Object.keys(linha).sort();
-      hash.update(JSON.stringify(chaves.map((k) => [k, linha[k] === null ? null : String(linha[k])])));
+      const valores = chaves.map((k) => [k, normalizar(linha[k], json.has(k))]);
+      hash.update(JSON.stringify(valores));
       hash.update('\n');
+      for (const [k, v] of valores) {
+        if (!porColuna.has(k)) porColuna.set(k, crypto.createHash('sha256'));
+        porColuna.get(k).update(`${JSON.stringify(v)}\n`);
+      }
       linhas += 1;
     }
   }
-  return { linhas, sha256: hash.digest('hex') };
+  const colunas = Object.fromEntries([...porColuna].map(([k, h]) => [k, h.digest('hex')]));
+  return { linhas, sha256: hash.digest('hex'), colunas };
 }
 
 async function abrirPar(env) {
@@ -271,10 +311,14 @@ async function comandoConferir(env = process.env, log = console.log) {
         continue;
       }
       const pk = await chavePrimaria(co, t);
-      const [a, b] = [await checksum(co, t, pk), await checksum(cd, t, pk)];
+      const json = await colunasJson(co, t);
+      const [a, b] = [await checksum(co, t, pk, json), await checksum(cd, t, pk, json)];
       const ok = a.linhas === b.linhas && a.sha256 === b.sha256;
       if (!ok) divergentes.push(t);
-      log(`  ${t}: ${a.linhas} → ${b.linhas} ${ok ? 'ok' : 'DIVERGENTE'}`);
+      const colunas = ok
+        ? ''
+        : ` (colunas: ${Object.keys(a.colunas).filter((k) => a.colunas[k] !== b.colunas[k]).join(', ') || '?'})`;
+      log(`  ${t}: ${a.linhas} → ${b.linhas} ${ok ? 'ok' : 'DIVERGENTE'}${colunas}`);
     }
     log(divergentes.length ? `${divergentes.length} tabela(s) divergente(s).` : 'Tudo igual.');
     return divergentes;
@@ -319,6 +363,7 @@ module.exports = {
   ajustarCreateView,
   lerEmLotes,
   checksum,
+  jsonCanonico,
   main,
 };
 
