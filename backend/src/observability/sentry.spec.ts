@@ -49,6 +49,10 @@ describe('fachada do Sentry', () => {
       },
     });
     expect(options).not.toHaveProperty('sendDefaultPii', true);
+    // SDK v11 usa span streaming: beforeSendTransaction é ignorado (deprecated);
+    // transações saem como spans e passam por beforeSendSpan.
+    expect(options).not.toHaveProperty('beforeSendTransaction');
+    expect(options?.beforeSendSpan).toEqual(expect.any(Function));
     expect(
       sentryOptions({
         SENTRY_DSN: 'https://k@o1.ingest.us.sentry.io/1',

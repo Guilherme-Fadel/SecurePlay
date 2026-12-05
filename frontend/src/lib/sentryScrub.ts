@@ -158,9 +158,54 @@ export function scrubSpan<T extends object>(span: T): T {
   return limpo as unknown as T;
 }
 
+const CHAVES_DE_TRACE = ['trace_id', 'span_id', 'op', 'status'];
+
+/** De `contexts` só sobra o trace (ids, op e status): runtime, device, app etc. saem. */
+function scrubContexts(contexts: unknown): Dict | undefined {
+  if (!isDict(contexts) || !isDict(contexts.trace)) return undefined;
+  const trace: Dict = {};
+  for (const chave of CHAVES_DE_TRACE) {
+    const valor = contexts.trace[chave];
+    if (typeof valor === 'string') trace[chave] = valor;
+  }
+  return { trace };
+}
+
+/** Tags permitidas; as demais (inclusive de integrações e do SDK) são removidas. */
+const TAGS_PERMITIDAS = new Set([
+  'request_id',
+  'handled',
+  'mechanism',
+  'level',
+]);
+const VALOR_DE_TAG = /^[A-Za-z0-9._:-]{1,128}$/;
+
+function scrubTags(tags: unknown): Dict | undefined {
+  if (!isDict(tags)) return undefined;
+  const limpo: Dict = {};
+  for (const [chave, valor] of Object.entries(tags)) {
+    if (!TAGS_PERMITIDAS.has(chave)) continue;
+    if (typeof valor === 'boolean' || typeof valor === 'number')
+      limpo[chave] = valor;
+    else if (typeof valor === 'string' && VALOR_DE_TAG.test(valor))
+      limpo[chave] = valor;
+  }
+  return limpo;
+}
+
+/** Contexto do evento: trace, tags permitidas, requisição e usuário (só o id). */
+function scrubContexto(limpo: Dict): void {
+  if ('contexts' in limpo) limpo.contexts = scrubContexts(limpo.contexts);
+  if ('tags' in limpo) limpo.tags = scrubTags(limpo.tags);
+  if ('request' in limpo) limpo.request = scrubRequest(limpo.request);
+  if ('user' in limpo) limpo.user = scrubUser(limpo.user);
+}
+
 /**
- * beforeSend/beforeSendTransaction. Devolve null para descartar erros 4xx (não são
- * falha do sistema) e, nos demais, só os campos necessários, já limpos.
+ * beforeSend. Devolve null para descartar erros 4xx (não são falha do sistema) e,
+ * nos demais, só os campos necessários, já limpos. Não é usado em
+ * beforeSendTransaction: no SDK v11 o padrão é span streaming, que ignora essa opção
+ * (deprecated, sai na v12); spans passam por scrubSpan (beforeSendSpan).
  */
 export function scrubEvent<T extends object>(
   event: T,
@@ -172,8 +217,7 @@ export function scrubEvent<T extends object>(
   delete limpo.extra;
   delete limpo.server_name;
 
-  if ('request' in limpo) limpo.request = scrubRequest(limpo.request);
-  if ('user' in limpo) limpo.user = scrubUser(limpo.user);
+  scrubContexto(limpo);
   if (typeof limpo.message === 'string')
     limpo.message = scrubText(limpo.message);
   if (isDict(limpo.logentry)) {

@@ -45,6 +45,19 @@ test('evento do navegador sai só com rota sem query, id do usuário e mensagens
   assert.doesNotMatch(JSON.stringify(limpo), /ana@|Ana|123\.456|abc123|User-Agent|auto/);
 });
 
+test('contexts só com ids, op e status do trace; tags só as permitidas', () => {
+  const limpo = plain(m.scrubEvent({
+    contexts: {
+      trace: { trace_id: 'a1', span_id: 'b2', op: 'pageload', status: 'ok', data: { url: '/x?nome=Ana' } },
+      browser: { name: 'Chrome' },
+      aluno: { nome: 'Ana' },
+    },
+    tags: { request_id: 'req-1', url: '/cadastro?convite=XYZ', nome: 'Ana' },
+  }));
+  assert.deepEqual(limpo.contexts, { trace: { trace_id: 'a1', span_id: 'b2', op: 'pageload', status: 'ok' } });
+  assert.deepEqual(limpo.tags, { request_id: 'req-1' });
+});
+
 test('sampleRate limita a taxa entre 0 e 1', () => {
   assert.equal(m.sampleRate(undefined), 0);
   assert.equal(m.sampleRate('0.1'), 0.1);

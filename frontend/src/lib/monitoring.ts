@@ -34,6 +34,8 @@ export function initMonitoring(dsn: string): void {
       mcp: { inputs: false, outputs: false },
     },
     beforeSend: (event, hint) => scrubEvent(event, hint),
+    // Sem beforeSendTransaction: no v11 o padrão é span streaming, que ignora essa
+    // opção (deprecated, sai na v12). Transações viram spans e passam por aqui.
     beforeSendSpan: (span) => scrubSpan(span),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   });

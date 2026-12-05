@@ -130,6 +130,52 @@ describe('sentry-scrub', () => {
       );
     });
 
+    it('de contexts sobra só o trace e de tags só as permitidas', () => {
+      const limpo = scrubEvent({
+        contexts: {
+          trace: {
+            trace_id: 'a'.repeat(32),
+            span_id: 'b'.repeat(16),
+            op: 'http.server',
+            status: 'internal_error',
+            data: { 'http.query': 'nome=maria' },
+            parent_span_id: 'c'.repeat(16),
+          },
+          runtime: { name: 'node', version: 'v22' },
+          device: { hostname: 'srv-maria' },
+          culture: { timezone: 'America/Sao_Paulo' },
+          aluno: { nome: 'Maria' },
+        },
+        tags: {
+          request_id: 'req-1234abcd',
+          handled: false,
+          email: 'maria@x.com',
+          turma: '5º A',
+          level: 'error',
+          mechanism: 'texto com espaço e "aspas"',
+        },
+      });
+      expect(limpo?.contexts).toEqual({
+        trace: {
+          trace_id: 'a'.repeat(32),
+          span_id: 'b'.repeat(16),
+          op: 'http.server',
+          status: 'internal_error',
+        },
+      });
+      expect(limpo?.tags).toEqual({
+        request_id: 'req-1234abcd',
+        handled: false,
+        level: 'error',
+      });
+      expect(JSON.stringify(limpo)).not.toMatch(/maria|Maria|srv-|5º/);
+    });
+
+    it('sem trace, contexts some por inteiro', () => {
+      const limpo = scrubEvent({ contexts: { os: { name: 'Linux' } } });
+      expect(limpo?.contexts).toBeUndefined();
+    });
+
     it('descarta erros 4xx', () => {
       expect(
         scrubEvent(evento(), { originalException: new ForbiddenException() }),

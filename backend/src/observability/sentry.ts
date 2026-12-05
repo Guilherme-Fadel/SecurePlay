@@ -42,6 +42,8 @@ export function sentryOptions(
       mcp: { inputs: false, outputs: false },
     },
     beforeSend: (event, hint) => scrubEvent(event, hint),
+    // Sem beforeSendTransaction: no v11 o padrão é span streaming, que ignora essa
+    // opção (deprecated, sai na v12) e avisa no console. Transações viram spans aqui.
     beforeSendSpan: (span) => scrubSpan(span),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   };
