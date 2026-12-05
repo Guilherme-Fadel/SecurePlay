@@ -12,6 +12,7 @@ import {
   IsNull,
   LessThanOrEqual,
   MoreThan,
+  Raw,
 } from 'typeorm';
 import { Aula } from '../../conteudo/aula/aula.entity';
 import { ArcadeGame } from '../../arcade/entities/arcade-game.entity';
@@ -107,20 +108,24 @@ export class TarefasAvisosService implements OnModuleInit {
           MoreThan(agora),
           LessThanOrEqual(new Date(agora.getTime() + DIA_MS)),
         ),
+        // Já lembradas para o prazo vigente ficam fora do lote: senão, com mais
+        // de LOTE tarefas vencendo em 24 h, as mesmas ocupariam o lote para sempre.
+        lembrete_prazo: Raw(
+          (coluna) => `(${coluna} IS NULL OR ${coluna} <> prazo)`,
+        ),
       },
-      order: { prazo: 'ASC' },
+      order: { prazo: 'ASC', id: 'ASC' },
       take: LOTE,
     });
     for (const tarefa of tarefas) {
-      if (!precisaLembrete(tarefa, agora)) continue;
       try {
+        if (!precisaLembrete(tarefa, agora)) {
+          // Criada já dentro das 24 h: não lembra, mas marca para sair do lote.
+          await this.marcarLembrete(tarefa);
+          continue;
+        }
         enviados += await this.enviarLembrete(tarefa, agora);
-        await this.dataSource
-          .getRepository(TurmaTarefa)
-          .update(
-            { id: tarefa.id, prazo: tarefa.prazo },
-            { lembrete_prazo: tarefa.prazo },
-          );
+        await this.marcarLembrete(tarefa);
       } catch (error) {
         this.logger.warn(
           `Falha no lembrete da tarefa ${tarefa.id}: ${erroParaLog(error)}`,
@@ -128,6 +133,15 @@ export class TarefasAvisosService implements OnModuleInit {
       }
     }
     return enviados;
+  }
+
+  private async marcarLembrete(tarefa: TurmaTarefa): Promise<void> {
+    await this.dataSource
+      .getRepository(TurmaTarefa)
+      .update(
+        { id: tarefa.id, prazo: tarefa.prazo },
+        { lembrete_prazo: tarefa.prazo },
+      );
   }
 
   private async enviarInicio(tarefa: TurmaTarefa): Promise<number> {
