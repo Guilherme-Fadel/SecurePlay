@@ -71,3 +71,11 @@ test('checksum muda quando um valor muda', async () => {
   assert.equal(a.linhas, 1);
   assert.notEqual(a.sha256, b.sha256);
 });
+
+test('ascii_general_ci vira utf8mb4_general_ci só no TiDB', () => {
+  const ddl = "CREATE TABLE `usuario` (`username` varchar(24) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci";
+  const tidb = m.ajustarCreateTable(ddl, true);
+  assert.doesNotMatch(tidb, /ascii/);
+  assert.match(tidb, /varchar\(24\) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci/);
+  assert.match(m.ajustarCreateTable(ddl, false), /ascii_general_ci/);
+});

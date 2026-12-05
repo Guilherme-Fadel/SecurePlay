@@ -7,6 +7,7 @@
  *   node scripts/migrar-banco.cjs previa     # contagens na origem e destino vazio?
  *   node scripts/migrar-banco.cjs copiar     # cria tabelas e copia os dados
  *   node scripts/migrar-banco.cjs conferir   # contagem + checksum por tabela
+ *   node scripts/migrar-banco.cjs limpar-destino  # apaga as tabelas do destino
  *
  * Origem: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, DB_SSL, DB_CA_CERT_BASE64.
  * Destino: TARGET_DB_HOST, TARGET_DB_PORT, TARGET_DB_USER, TARGET_DB_PASSWORD,
@@ -84,6 +85,15 @@ function descrever(cfg) {
  */
 function ajustarCreateTable(ddl, destinoTidb) {
   let sql = ddl.trim().replace(/;\s*$/, '');
+  if (destinoTidb) {
+    // O TiDB (new collation) não tem ascii_general_ci: usuario.username vira utf8mb4
+    // sem distinção de maiúsculas, o mesmo comportamento de comparação.
+    sql = sql
+      .replace(/CHARACTER SET ascii COLLATE ascii_general_ci/gi, 'CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci')
+      .replace(/COLLATE ascii_general_ci/gi, 'COLLATE utf8mb4_general_ci')
+      .replace(/CHARSET=ascii COLLATE=ascii_general_ci/gi, 'CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci')
+      .replace(/CHARACTER SET ascii\b/gi, 'CHARACTER SET utf8mb4');
+  }
   if (destinoTidb && !/AUTO_ID_CACHE/i.test(sql) && /AUTO_INCREMENT/i.test(sql)) sql += ' AUTO_ID_CACHE=1';
   return sql;
 }
@@ -273,8 +283,24 @@ async function comandoConferir(env = process.env, log = console.log) {
   }
 }
 
+/** Apaga as tabelas do DESTINO (só TARGET_*), para recomeçar uma cópia que falhou. */
+async function comandoLimparDestino(env = process.env, log = console.log) {
+  const { destino, co, cd } = await abrirPar(env);
+  try {
+    const { tabelas, views } = await listarTabelas(cd);
+    await cd.query('SET FOREIGN_KEY_CHECKS = 0');
+    for (const v of views) await cd.query(`DROP VIEW ${cd.escapeId(v)}`);
+    for (const t of tabelas) await cd.query(`DROP TABLE ${cd.escapeId(t)}`);
+    await cd.query('SET FOREIGN_KEY_CHECKS = 1');
+    log(`Destino ${descrever(destino)} limpo: ${tabelas.length} tabelas e ${views.length} views apagadas.`);
+  } finally {
+    await Promise.allSettled([co.end(), cd.end()]);
+  }
+}
+
 async function main(argv = process.argv.slice(2)) {
   const comando = argv[0];
+  if (comando === 'limpar-destino') return comandoLimparDestino();
   if (comando === 'previa') return comandoPrevia();
   if (comando === 'copiar') return comandoCopiar();
   if (comando === 'conferir') {
@@ -282,7 +308,7 @@ async function main(argv = process.argv.slice(2)) {
     if (divergentes.length) process.exitCode = 1;
     return divergentes;
   }
-  throw new Error('Uso: migrar-banco.cjs previa | copiar | conferir');
+  throw new Error('Uso: migrar-banco.cjs previa | copiar | conferir | limpar-destino');
 }
 
 module.exports = {
