@@ -27,6 +27,13 @@ import {
 import { TarefasService } from './tarefas/tarefas.service';
 import { TarefasAvisosService } from './tarefas/tarefas-avisos.service';
 import { MinhasTarefasService } from './tarefas/minhas-tarefas.service';
+import {
+  DesafiosController,
+  MeuDesafioController,
+} from './desafios/desafios.controller';
+import { DesafiosService } from './desafios/desafios.service';
+import { DesafiosAvaliacaoService } from './desafios/desafios-avaliacao.service';
+import { MeuDesafioService } from './desafios/meu-desafio.service';
 
 @Module({
   imports: [DatabaseModule, NotificationModule],
@@ -40,6 +47,8 @@ import { MinhasTarefasService } from './tarefas/minhas-tarefas.service';
     ImportacaoAlunosController,
     TarefasController,
     MinhasTarefasController,
+    DesafiosController,
+    MeuDesafioController,
   ],
   providers: [
     ...turmaProviders,
@@ -54,6 +63,9 @@ import { MinhasTarefasService } from './tarefas/minhas-tarefas.service';
     TarefasService,
     TarefasAvisosService,
     MinhasTarefasService,
+    DesafiosService,
+    DesafiosAvaliacaoService,
+    MeuDesafioService,
   ],
   exports: [...turmaProviders, JornadaTurmaService, TurmaAcessoService],
 })
