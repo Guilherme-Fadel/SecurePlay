@@ -32,7 +32,7 @@ describe('UsuarioService.changePassword', () => {
     const users = repository();
     users.findOne.mockResolvedValue({
       id: 11,
-      password: '$2b$10$hash-atual',
+      password: `$2b$10$${'a'.repeat(53)}`,
       active: true,
       role: Role.USER,
       session_version: 0,
@@ -58,7 +58,7 @@ describe('UsuarioService.changePassword', () => {
     const users = repository();
     const user = {
       id: 11,
-      password: '$2b$10$hash-atual',
+      password: `$2b$10$${'a'.repeat(53)}`,
       active: true,
       role: Role.USER,
       session_version: 0,

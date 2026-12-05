@@ -19,6 +19,7 @@ import { resolveCharacterColor } from '../achievements/character-color';
 import { rankKey } from '../dashboard/rank-key';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { activeAccountSession } from '../auth/session';
+import { senhaUtilizavel } from '../auth/senha-inutilizavel';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 import {
   noCompanyParameters,
@@ -158,10 +159,9 @@ export class UsuarioService {
     if (!activeAccountSession(usuario, expectedVersion))
       throw new UnauthorizedException('Sessão inválida');
 
-    const senhaAtualValida = await bcrypt.compare(
-      data.currentPassword,
-      usuario.password,
-    );
+    const senhaAtualValida =
+      senhaUtilizavel(usuario.password) &&
+      (await bcrypt.compare(data.currentPassword, usuario.password));
     if (!senhaAtualValida) {
       throw new BadRequestException('Senha atual inválida');
     }

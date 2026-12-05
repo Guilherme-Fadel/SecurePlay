@@ -16,6 +16,7 @@ import { LoginAttemptsService, loginSubject } from './login-attempts.service';
 import { MfaService } from './mfa/mfa.service';
 import type { Usuario } from '../usuario/usuario.entity';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
+import { senhaUtilizavel } from './senha-inutilizavel';
 
 /** Hash bcrypt (custo 10, igual ao das contas) de um texto aleatório descartado. */
 export const TIMING_DUMMY_HASH =
@@ -85,8 +86,9 @@ export class AuthService {
     const attemptSubject = loginSubject(identifier, user?.id);
     await this.loginAttempts.reserveAttempt(attemptSubject);
 
-    // Conta inexistente ou inativa também paga um bcrypt, para o tempo não revelar qual é o caso.
-    const usable = !!user?.active;
+    // Conta inexistente, inativa ou ainda sem senha (`senhaInutilizavel`) também paga
+    // um bcrypt, contra o hash fictício, para o tempo não revelar qual é o caso.
+    const usable = !!user?.active && senhaUtilizavel(user.password);
     const matches = await bcrypt.compare(
       password,
       usable ? user.password : TIMING_DUMMY_HASH,

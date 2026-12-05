@@ -12,6 +12,7 @@ import { TurmaAluno } from './entities/turma-aluno.entity';
 import { TurmaProfessor } from './entities/turma-professor.entity';
 import { TurmaAcessoService } from './turma-acesso.service';
 import { ImportacaoAlunosService } from './importacao-alunos.service';
+import { senhaUtilizavel } from '../auth/senha-inutilizavel';
 
 jest.mock('../dashboard/ranking-history', () => ({
   ensurePendingRankingSeasonsClosed: jest.fn().mockResolvedValue(undefined),
@@ -239,7 +240,9 @@ describe('ImportacaoAlunosService: confirmação', () => {
         .update(ana.token)
         .digest('hex'),
     });
-    expect(salva.password).toMatch(/^\$2[aby]\$10\$/);
+    // Sem bcrypt por conta: valor que não é hash e que o login recusa.
+    expect(salva.password).toMatch(/^![A-Za-z0-9_-]{32}$/);
+    expect(senhaUtilizavel(salva.password)).toBe(false);
     expect(contas.find((c) => c.id === carla.id)).toMatchObject({
       consentimento_status: 'nao_exigido',
       nickname_onboarding_pending: true,

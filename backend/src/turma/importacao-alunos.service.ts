@@ -5,7 +5,6 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import * as bcrypt from 'bcrypt';
 import { DataSource, EntityManager } from 'typeorm';
 import { Role } from '../auth/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
@@ -14,6 +13,7 @@ import { Usuario } from '../usuario/usuario.entity';
 import { IDADE_CONSENTIMENTO, idadeEm } from '../common/legal/termos';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { TurmaAcessoService } from './turma-acesso.service';
+import { senhaInutilizavel } from '../auth/senha-inutilizavel';
 import { Turma } from './entities/turma.entity';
 import { TurmaAluno } from './entities/turma-aluno.entity';
 import { duplicado } from './turma-validacao';
@@ -164,14 +164,14 @@ export class ImportacaoAlunosService {
     arquivo: string,
     assinatura: string,
   ) {
-    // Fora da transação: valida escopo e arquivo e prepara os hashes (bcrypt é lento).
+    // Fora da transação: valida escopo e arquivo e prepara as credenciais.
     const { linhas } = await this.avaliar(
       { manager: this.dataSource.manager, atorId, turmaId },
       arquivo,
     );
     if (assinaturaDaPrevia(turmaId, linhas) !== assinatura)
       throw new ConflictException(TURMA_MUDOU);
-    const credenciais = await this.credenciais(validasDe(linhas).length);
+    const credenciais = this.credenciais(validasDe(linhas).length);
     await ensurePendingRankingSeasonsClosed(this.dataSource);
     return this.dataSource
       .transaction(async (manager) => {
@@ -224,15 +224,17 @@ export class ImportacaoAlunosService {
       });
   }
 
-  private credenciais(total: number): Promise<Credencial[]> {
-    return Promise.all(
-      Array.from({ length: total }, async () => ({
-        // Senha aleatória descartada: só o link de primeiro acesso abre a conta.
-        senha: await bcrypt.hash(randomBytes(32).toString('base64url'), 10),
-        token: randomBytes(32).toString('base64url'),
-        codigo: novoCodigo(),
-      })),
-    );
+  /**
+   * Sem bcrypt por conta (300 hashes travavam o threadpool do libuv): a senha guardada
+   * é um valor que não é hash bcrypt, que o login recusa com qualquer senha. Só o link
+   * de primeiro acesso abre a conta.
+   */
+  private credenciais(total: number): Credencial[] {
+    return Array.from({ length: total }, () => ({
+      senha: senhaInutilizavel(),
+      token: randomBytes(32).toString('base64url'),
+      codigo: novoCodigo(),
+    }));
   }
 
   private async criarContas(
