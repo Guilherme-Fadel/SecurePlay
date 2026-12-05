@@ -20,6 +20,13 @@ import {
   TurmaAvisosAdminController,
   TurmaAvisosPlatformController,
 } from './turma-avisos.controller';
+import {
+  MinhasTarefasController,
+  TarefasController,
+} from './tarefas/tarefas.controller';
+import { TarefasService } from './tarefas/tarefas.service';
+import { TarefasAvisosService } from './tarefas/tarefas-avisos.service';
+import { MinhasTarefasService } from './tarefas/minhas-tarefas.service';
 
 @Module({
   imports: [DatabaseModule, NotificationModule],
@@ -31,6 +38,8 @@ import {
     TurmaAvisosAdminController,
     TurmaAvisosPlatformController,
     ImportacaoAlunosController,
+    TarefasController,
+    MinhasTarefasController,
   ],
   providers: [
     ...turmaProviders,
@@ -42,6 +51,9 @@ import {
     TurmaAvisosService,
     JornadaEdicaoService,
     ImportacaoAlunosService,
+    TarefasService,
+    TarefasAvisosService,
+    MinhasTarefasService,
   ],
   exports: [...turmaProviders, JornadaTurmaService, TurmaAcessoService],
 })
