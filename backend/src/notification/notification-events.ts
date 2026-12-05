@@ -9,6 +9,7 @@ export const NOTIFICATION_EVENTS = {
   alunoEntrouTurma: 'notificacao.aluno-entrou-turma',
   senhaAlterada: 'notificacao.senha-alterada',
   mfaAlterado: 'notificacao.mfa-alterado',
+  certificadoEmitido: 'notificacao.certificado-emitido',
 } as const;
 
 export interface ConquistaDesbloqueadaPayload {
@@ -59,4 +60,11 @@ export interface MfaAlteradoPayload {
   ativado: boolean;
   /** `recuperacao`: a gestão da plataforma redefiniu o MFA para recadastro por link. */
   origem?: 'recuperacao';
+}
+
+export interface CertificadoEmitidoPayload {
+  usuarioId: number;
+  certificadoId: number;
+  moduloId: number;
+  modulo: string;
 }
