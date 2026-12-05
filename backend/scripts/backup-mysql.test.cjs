@@ -186,3 +186,92 @@ test('escolherMetodo respeita BACKUP_METHOD e cai para mysql2 sem cliente MySQL'
   assert.equal(b.escolherMetodo({}, 'binario-que-nao-existe'), 'mysql2');
   assert.throws(() => b.escolherMetodo({ BACKUP_METHOD: 'mysqldump' }, 'binario-que-nao-existe'), /não foi encontrado/);
 });
+
+// ---------------------------------------------------------------------------
+// Manifesto assinado e verificação antes do restore
+// ---------------------------------------------------------------------------
+
+async function backupComManifesto(nome, conteudo = "INSERT INTO `t` VALUES (1);\n".repeat(200)) {
+  const file = await cifrar(conteudo, nome);
+  const manifesto = b.signManifest({
+    formato: 'secureplay-mysql-backup/1',
+    arquivo: nome,
+    banco: 'defaultdb',
+    sha256: await b.sha256File(file),
+    tabelas: { t: 200 },
+    views: [],
+  }, KEY);
+  fs.writeFileSync(`${file}.manifest.json`, JSON.stringify(manifesto));
+  return { file, manifesto };
+}
+
+function adulterar(file) {
+  const bruto = fs.readFileSync(file);
+  bruto[30] ^= 0xff;
+  fs.writeFileSync(file, bruto);
+}
+
+test('manifesto: HMAC-SHA256 com chave derivada (HKDF) confere e recusa alteração, outra chave e falta de assinatura', async () => {
+  const { manifesto } = await backupComManifesto('assinado.sql.gz.enc');
+  assert.match(manifesto.hmac, /^[0-9a-f]{64}$/);
+  // A chave do HMAC é derivada: não é um HMAC direto com a chave de cifra.
+  const { hmac, ...corpo } = manifesto;
+  assert.notEqual(hmac, crypto.createHmac('sha256', KEY).update(JSON.stringify(corpo)).digest('hex'));
+  assert.equal(b.verifyManifest(manifesto, KEY), manifesto);
+  // Ordem dos campos não importa.
+  assert.ok(b.verifyManifest(Object.fromEntries(Object.entries(manifesto).reverse()), KEY));
+  assert.throws(() => b.verifyManifest({ ...manifesto, tabelas: { t: 199 } }, KEY), /não confere/);
+  assert.throws(() => b.verifyManifest({ ...manifesto, sha256: 'f'.repeat(64) }, KEY), /não confere/);
+  assert.throws(() => b.verifyManifest(manifesto, crypto.randomBytes(32)), /não confere/);
+  assert.throws(() => b.verifyManifest(corpo, KEY), /sem assinatura/);
+});
+
+test('verifyEncryptedFile confere a tag GCM do arquivo inteiro sem produzir saída', async () => {
+  const { file } = await backupComManifesto('gcm-ok.sql.gz.enc');
+  await b.verifyEncryptedFile(file, KEY);
+  adulterar(file);
+  await assert.rejects(b.verifyEncryptedFile(file, KEY), /decifrar/);
+});
+
+test('verifyBackup: manifesto assinado, SHA-256 e tag GCM, nessa ordem', async () => {
+  const ok = await backupComManifesto('verifica-ok.sql.gz.enc');
+  assert.deepEqual(await b.verifyBackup(ok.file, `${ok.file}.manifest.json`, KEY), ok.manifesto);
+
+  // Arquivo alterado com manifesto refeito e assinado (quem tem a chave): só a tag pega.
+  const gcm = await backupComManifesto('verifica-gcm.sql.gz.enc');
+  adulterar(gcm.file);
+  const refeito = b.signManifest({ ...gcm.manifesto, sha256: await b.sha256File(gcm.file) }, KEY);
+  fs.writeFileSync(`${gcm.file}.manifest.json`, JSON.stringify(refeito));
+  await assert.rejects(b.verifyBackup(gcm.file, `${gcm.file}.manifest.json`, KEY), /tag GCM; nada foi restaurado/);
+
+  // Arquivo alterado com o manifesto original: o SHA-256 pega.
+  const sha = await backupComManifesto('verifica-sha.sql.gz.enc');
+  adulterar(sha.file);
+  await assert.rejects(b.verifyBackup(sha.file, `${sha.file}.manifest.json`, KEY), /SHA-256/);
+});
+
+test('restore-test recusa antes de conectar ao banco quando a verificação falha', async () => {
+  const { file, manifesto } = await backupComManifesto('restore-recusado.sql.gz.enc');
+  adulterar(file);
+  fs.writeFileSync(`${file}.manifest.json`, JSON.stringify(b.signManifest({ ...manifesto, sha256: await b.sha256File(file) }, KEY)));
+  // DB_* apontam para uma porta onde nada escuta: se o restore tentasse conectar, o erro seria outro.
+  const env = { BACKUP_ENCRYPTION_KEY: KEY.toString('base64'), DB_HOST: '127.0.0.1', DB_PORT: '1', DB_USER: 'x', DB_NAME: 'defaultdb' };
+  await assert.rejects(b.commandRestoreTest(file, env), /tag GCM; nada foi restaurado/);
+
+  const outro = await backupComManifesto('restore-manifesto.sql.gz.enc');
+  fs.writeFileSync(`${outro.file}.manifest.json`, JSON.stringify({ ...outro.manifesto, tabelas: { t: 1 } }));
+  await assert.rejects(b.commandRestoreTest(outro.file, env), /Assinatura do manifesto/);
+});
+
+test('decrypt não grava nada em claro se a tag GCM não confere', async () => {
+  const { file } = await backupComManifesto('decrypt.sql.gz.enc');
+  const env = { BACKUP_ENCRYPTION_KEY: KEY.toString('base64') };
+  const saida = path.join(tmp, 'decrypt-saida.sql.gz');
+  await b.commandDecrypt(file, saida, env);
+  assert.ok(fs.statSync(saida).size > 0);
+  fs.rmSync(saida);
+  adulterar(file);
+  fs.rmSync(`${file}.manifest.json`);
+  await assert.rejects(b.commandDecrypt(file, saida, env), /decifrar/);
+  assert.equal(fs.existsSync(saida), false);
+});

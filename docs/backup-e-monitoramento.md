@@ -166,7 +166,11 @@ Script: `backend/scripts/backup-mysql.cjs`. Testes sem banco: `npm run test:back
    pelo Git). Nada é gravado em texto claro. O formato é: cabeçalho `SPBKP1`, IV de 12
    bytes, conteúdo cifrado e tag GCM de 16 bytes.
 3. **Manifesto.** Ao lado fica `<arquivo>.manifest.json`, com SHA-256 do arquivo, método,
-   tabelas e número de linhas de cada uma. Não contém dados pessoais.
+   tabelas e número de linhas de cada uma. Não contém dados pessoais. O manifesto é
+   assinado (`hmac`): HMAC-SHA256 sobre o JSON canônico, com chave derivada da
+   `BACKUP_ENCRYPTION_KEY` por HKDF-SHA256 (`info` `secureplay-backup/manifest-hmac/v1`).
+   Quem não tem a chave não consegue trocar o manifesto por outro que passe na
+   verificação.
 4. **Upload opcional.** Se `S3_BUCKET_NAME`, `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`
    existirem e `BACKUP_S3_UPLOAD` não for `false`, os dois arquivos vão para
    `s3://<bucket>/backups/mysql/`. O prefixo é sempre forçado para dentro de `backups/`,
@@ -192,11 +196,14 @@ Frequência sugerida: diária, com teste de restauração semanal.
 
 `npm run db:backup-restore-test [arquivo]`:
 
-1. confere o SHA-256 com o manifesto;
+1. confere a assinatura HMAC do manifesto, o SHA-256 do arquivo e faz uma passada
+   completa só para verificar a tag GCM (decifra sem gravar nada). Se qualquer um falhar,
+   para aqui, sem tocar no banco. Manifestos sem `hmac` (anteriores a esta versão) são
+   recusados: para esses, use `decrypt`;
 2. cria o schema `<db>_restore_test_<AAAAMMDDhhmmss>`, no mesmo servidor ou no informado
    em `RESTORE_DB_HOST/PORT/USER/PASSWORD/SSL`;
 3. decifra, descompacta e restaura em stream (cliente `mysql` 8+ se existir, senão
-   `mysql2`). Se a tag GCM não bater, a restauração falha;
+   `mysql2`), já sabendo que o arquivo é autêntico;
 4. compara tabelas e linhas com o manifesto e sai com código 1 se houver divergência;
 5. apaga o schema temporário (`KEEP_RESTORE_SCHEMA=true` mantém para inspeção). O script
    só apaga schemas com o sufixo `_restore_test_<data>`.
@@ -218,7 +225,8 @@ prefira `RESTORE_DB_*` apontando para um MySQL local (ex.: o do `compose.test.ya
    shred -u /tmp/restore.sql.gz   # o arquivo decifrado tem dados pessoais em claro
    ```
 
-   O `decrypt` apaga a saída se a verificação da tag falhar.
+   O `decrypt` confere o manifesto (se estiver ao lado do arquivo) e a tag GCM numa
+   passada sem saída antes de gravar qualquer byte em claro.
 5. Ajuste `DB_*` no Render, se o banco mudou, e reative o serviço.
 
 ### Variáveis do backup (máquina que roda o script, não no Render)

@@ -7,6 +7,8 @@
 //   node scripts/backup-mysql.cjs gen-key  gera uma BACKUP_ENCRYPTION_KEY nova
 //
 // O dump nunca toca o disco em texto claro: mysqldump/mysql2 -> gzip -> AES-256-GCM -> arquivo.
+// O manifesto é assinado com HMAC-SHA256 (chave derivada por HKDF da BACKUP_ENCRYPTION_KEY)
+// e, antes de restaurar, manifesto, SHA-256 e tag GCM (passada completa sem saída) são conferidos.
 // Procedimento completo, variáveis e restauração: docs/backup-e-monitoramento.md.
 'use strict';
 
@@ -18,7 +20,7 @@ const zlib = require('node:zlib');
 const { spawn, spawnSync } = require('node:child_process');
 const { once } = require('node:events');
 const { pipeline } = require('node:stream/promises');
-const { Transform, PassThrough } = require('node:stream');
+const { Transform, PassThrough, Writable } = require('node:stream');
 const { StringDecoder } = require('node:string_decoder');
 
 // ---------------------------------------------------------------------------
@@ -95,6 +97,61 @@ function openPlainSql(file, key) {
   const saida = new PassThrough();
   pipeline(createDecryptStream(file, key), zlib.createGunzip(), saida).catch((erro) => saida.destroy(erro));
   return saida;
+}
+
+/**
+ * Confere a tag GCM do arquivo inteiro sem gravar nada: decifra para lugar nenhum.
+ * O restore só começa depois desta passada, para nenhum SQL não autenticado chegar
+ * ao banco (o stream de restauração só descobre a tag no fim).
+ */
+async function verifyEncryptedFile(file, key) {
+  try {
+    await pipeline(
+      createDecryptStream(file, key),
+      new Writable({ write(_chunk, _enc, done) { done(); } }),
+    );
+  } catch (erro) {
+    if (/^Falha ao decifrar/.test(erro.message)) throw erro;
+    throw new Error(`Falha ao decifrar o backup (chave errada ou arquivo alterado): ${erro.message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Manifesto assinado: HMAC-SHA256 com chave derivada (HKDF) da BACKUP_ENCRYPTION_KEY
+// ---------------------------------------------------------------------------
+
+const MANIFEST_HKDF_INFO = 'secureplay-backup/manifest-hmac/v1';
+
+function manifestKey(key) {
+  return Buffer.from(crypto.hkdfSync('sha256', key, Buffer.alloc(0), MANIFEST_HKDF_INFO, 32));
+}
+
+/** JSON com chaves ordenadas: a assinatura não depende da ordem dos campos. */
+function canonicalJson(valor) {
+  if (Array.isArray(valor)) return `[${valor.map(canonicalJson).join(',')}]`;
+  if (valor && typeof valor === 'object') {
+    return `{${Object.keys(valor).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(valor[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(valor);
+}
+
+function manifestHmac(manifesto, key) {
+  const { hmac: _ignorado, ...corpo } = manifesto;
+  return crypto.createHmac('sha256', manifestKey(key)).update(canonicalJson(corpo)).digest('hex');
+}
+
+function signManifest(manifesto, key) {
+  return { ...manifesto, hmac: manifestHmac(manifesto, key) };
+}
+
+/** Recusa manifesto sem assinatura, alterado ou de outra chave, antes de qualquer restore. */
+function verifyManifest(manifesto, key) {
+  if (!manifesto || typeof manifesto.hmac !== 'string' || !/^[0-9a-f]{64}$/.test(manifesto.hmac))
+    throw new Error('Manifesto sem assinatura HMAC: não é possível confiar nele.');
+  const esperado = Buffer.from(manifestHmac(manifesto, key), 'hex');
+  if (!crypto.timingSafeEqual(esperado, Buffer.from(manifesto.hmac, 'hex')))
+    throw new Error('Assinatura do manifesto não confere (manifesto alterado ou chave errada).');
+  return manifesto;
 }
 
 function sha256File(file) {
@@ -591,7 +648,7 @@ async function commandBackup(env = process.env) {
     throw erro;
   }
 
-  const manifesto = {
+  const manifesto = signManifest({
     formato: 'secureplay-mysql-backup/1',
     arquivo: nome,
     criadoEm: agora.toISOString(),
@@ -602,7 +659,7 @@ async function commandBackup(env = process.env) {
     bytes: fs.statSync(destino).size,
     tabelas: resultado.tabelas,
     views: resultado.views,
-  };
+  }, key);
   const arquivoManifesto = `${destino}.manifest.json`;
   fs.writeFileSync(arquivoManifesto, `${JSON.stringify(manifesto, null, 2)}\n`, { mode: 0o600 });
   const linhas = Object.values(resultado.tabelas).reduce((a, b) => a + b, 0);
@@ -643,14 +700,29 @@ async function contarTabelas(cfg, schema) {
   }
 }
 
+/**
+ * Tudo o que precisa passar antes de tocar no banco: manifesto assinado (HMAC), SHA-256
+ * do arquivo e uma passada completa só para conferir a tag GCM.
+ */
+async function verifyBackup(file, manifestFile, key) {
+  const manifesto = verifyManifest(JSON.parse(fs.readFileSync(manifestFile, 'utf8')), key);
+  const sha = await sha256File(file);
+  if (sha !== manifesto.sha256) throw new Error('SHA-256 do arquivo não confere com o manifesto.');
+  try {
+    await verifyEncryptedFile(file, key);
+  } catch (erro) {
+    throw new Error(`Backup não passou na verificação da tag GCM; nada foi restaurado. ${erro.message}`);
+  }
+  return manifesto;
+}
+
 async function commandRestoreTest(arquivo, env = process.env) {
   const key = parseKey(env.BACKUP_ENCRYPTION_KEY);
   const file = path.resolve(arquivo || ultimoBackup(backupDir(env)));
   const manifestFile = `${file}.manifest.json`;
   if (!fs.existsSync(manifestFile)) throw new Error(`Manifesto não encontrado: ${manifestFile}`);
-  const manifesto = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-  const sha = await sha256File(file);
-  if (sha !== manifesto.sha256) throw new Error('SHA-256 do arquivo não confere com o manifesto.');
+  const manifesto = await verifyBackup(file, manifestFile, key);
+  console.log('[restore-test] manifesto assinado, SHA-256 e tag GCM conferidos.');
 
   const cfg = dbConfig(env, 'RESTORE_');
   const schema = restoreSchemaName(manifesto.banco);
@@ -692,8 +764,17 @@ async function commandRestoreTest(arquivo, env = process.env) {
 async function commandDecrypt(arquivo, saida, env = process.env) {
   if (!arquivo || !saida) throw new Error('Uso: backup-mysql.cjs decrypt <arquivo.sql.gz.enc> <saida.sql.gz>');
   const key = parseKey(env.BACKUP_ENCRYPTION_KEY);
+  const file = path.resolve(arquivo);
+  const manifestFile = `${file}.manifest.json`;
+  // Com manifesto ao lado, ele é conferido (HMAC e SHA-256); a tag GCM é sempre conferida
+  // numa passada sem saída, antes de gravar qualquer byte em claro.
+  if (fs.existsSync(manifestFile)) await verifyBackup(file, manifestFile, key);
+  else {
+    console.warn(`[decrypt] sem manifesto (${path.basename(manifestFile)}): só a tag GCM será conferida.`);
+    await verifyEncryptedFile(file, key);
+  }
   try {
-    await pipeline(createDecryptStream(path.resolve(arquivo), key), fs.createWriteStream(saida, { mode: 0o600 }));
+    await pipeline(createDecryptStream(file, key), fs.createWriteStream(saida, { mode: 0o600 }));
   } catch (erro) {
     fs.rmSync(saida, { force: true });
     throw erro;
@@ -726,6 +807,12 @@ module.exports = {
   restoreSchemaName,
   s3Config,
   sha256File,
+  verifyEncryptedFile,
+  signManifest,
+  verifyManifest,
+  verifyBackup,
+  commandRestoreTest,
+  commandDecrypt,
   main,
 };
 
