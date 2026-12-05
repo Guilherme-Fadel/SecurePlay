@@ -223,3 +223,48 @@ test('prazo na home do aluno: hoje, amanhã, em dias e atrasada sem punir', () =
   assert.match(resumoFeitas(1), /1 tarefa/);
   assert.match(resumoFeitas(3), /3 tarefas/);
 });
+
+test('novo desafio: jogo, semana livre e meta entre 5 e 500', () => {
+  const { validarDesafio, semanaPadrao, rotuloDaSemanaOpcao, rotuloDaSemana, erroDaMeta, rotuloSituacaoDesafio, resumoDoProgresso } = load('src/components/admin/turmas/desafioTurma.ts');
+  const semanas = [
+    { semana_inicio: '2026-12-07', rotulo: '07/12 a 13/12', atual: true, ocupada: true },
+    { semana_inicio: '2026-12-14', rotulo: '14/12 a 20/12', atual: false, ocupada: false },
+  ];
+  assert.equal(semanaPadrao(semanas), '2026-12-14');
+  assert.equal(semanaPadrao([]), '');
+  const base = { jogo: 'quiz-relampago', semana: '2026-12-14', meta: '40' };
+  assert.deepEqual({ ...validarDesafio(base, semanas).payload }, { game_key: 'quiz-relampago', semana_inicio: '2026-12-14', meta: 40 });
+  assert.match(validarDesafio({ ...base, jogo: '' }, semanas).erros.jogo, /Escolha um jogo/);
+  assert.match(validarDesafio({ ...base, semana: '2026-12-07' }, semanas).erros.semana, /já tem um desafio/);
+  assert.match(validarDesafio({ ...base, semana: '2026-12-21' }, semanas).erros.semana, /Escolha a semana/);
+  for (const meta of ['4', '501', '', '10.5', '-5', 'abc']) assert.ok(erroDaMeta(meta), meta);
+  for (const meta of ['5', '500', ' 40 ']) assert.equal(erroDaMeta(meta), undefined, meta);
+  assert.equal(rotuloDaSemanaOpcao(semanas[0], 0), 'Esta semana (07/12 a 13/12) · já tem desafio');
+  assert.equal(rotuloDaSemanaOpcao(semanas[1], 1), 'Próxima semana (14/12 a 20/12)');
+  assert.equal(rotuloDaSemana('2026-12-28'), '28/12 a 03/01');
+  assert.equal(rotuloSituacaoDesafio('concluido'), 'Meta batida');
+  assert.equal(rotuloSituacaoDesafio('nao_batido'), 'Meta não batida');
+  assert.equal(resumoDoProgresso({ total: 12, meta: 40, alunos_ativos: 20, alunos_que_jogaram: 6 }), '12 de 40 partidas · 6 de 20 alunos jogaram');
+  assert.equal(resumoDoProgresso({ total: 12, meta: 40, alunos_ativos: null, alunos_que_jogaram: null }), '12 de 40 partidas');
+});
+
+test('desafio na home do aluno: ajuda, meta e prazo com linguagem positiva', () => {
+  const { textoDaAjuda, textoDaMeta, textoDoPrazo, textoDasMedalhas } = load('src/components/sections/HomePage/Dashboard/homeDesafioModel.ts');
+  assert.match(textoDaAjuda(0, 5), /ajude a turma/);
+  assert.equal(textoDaAjuda(1, 5), 'Você ajudou com 1 partida!');
+  assert.equal(textoDaAjuda(3, 5), 'Você ajudou com 3 partidas!');
+  assert.match(textoDaAjuda(5, 5), /vez dos colegas/);
+  assert.equal(textoDaMeta(12, 40, false), 'Faltam 28 partidas para a medalha da turma.');
+  assert.equal(textoDaMeta(39, 40, false), 'Falta 1 partida para a medalha da turma.');
+  assert.match(textoDaMeta(40, 40, false), /bateu a meta/);
+  assert.match(textoDaMeta(10, 40, true), /bateu a meta/);
+  const fim = '2026-12-14T03:00:00Z'; // segunda 00:00 em Brasília
+  assert.equal(textoDoPrazo(fim, new Date('2026-12-13T12:00:00Z')), 'Hoje é o último dia!');
+  // Domingo 23h em Brasília ainda é o último dia.
+  assert.equal(textoDoPrazo(fim, new Date('2026-12-14T02:00:00Z')), 'Hoje é o último dia!');
+  assert.equal(textoDoPrazo(fim, new Date('2026-12-12T12:00:00Z')), 'Vale até amanhã, domingo.');
+  assert.equal(textoDoPrazo(fim, new Date('2026-12-09T12:00:00Z')), 'Vale até domingo (4 dias).');
+  assert.equal(textoDasMedalhas(0), null);
+  assert.equal(textoDasMedalhas(1), 'A turma já tem 1 medalha.');
+  assert.equal(textoDasMedalhas(3), 'A turma já tem 3 medalhas.');
+});
