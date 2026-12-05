@@ -97,6 +97,9 @@ async function conectar(cfg) {
   const conn = await mysql.createConnection(opcoes(cfg));
   // Mesmo fuso nas duas pontas: TIMESTAMP sai e volta como o mesmo instante.
   await conn.query("SET time_zone = '+00:00'");
+  // Sem ANSI_QUOTES (o Aiven liga): SHOW CREATE TABLE sai com crases, que todo
+  // MySQL/TiDB entende. Sem modos que mudam o DDL gerado.
+  await conn.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION'");
   return conn;
 }
 
