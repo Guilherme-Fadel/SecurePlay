@@ -27,9 +27,13 @@ import { RegistrationModule } from './registration/registration.module';
 import { TrialAccessGuard } from './registration/trial-access.guard';
 import { DatabaseModule } from './database/database.molule';
 import { TurmaModule } from './turma/turma.module';
+import { sentryModules } from './observability/sentry';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
+    // SentryModule só com SENTRY_DSN (ver observability/sentry.ts).
+    ...sentryModules(),
     EventEmitterModule.forRoot(),
     ThrottlerModule.forRootAsync({
       imports: [RedisModule],
@@ -58,6 +62,7 @@ import { TurmaModule } from './turma/turma.module';
     RegistrationModule,
     AchievementsModule,
     TurmaModule,
+    HealthModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

@@ -38,14 +38,11 @@ describe('AppController — saúde pública com Fastify', () => {
     await app?.close();
   });
 
-  it.each(['/', '/health'])(
-    '%s responde sem sessão ou dependências externas',
-    async (url) => {
-      const response = await app.inject({ method: 'GET', url });
+  it('/ responde sem sessão ou dependências externas', async () => {
+    const response = await app.inject({ method: 'GET', url: '/' });
 
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ status: 'ok' });
-      expect(redis.get).not.toHaveBeenCalled();
-    },
-  );
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ok' });
+    expect(redis.get).not.toHaveBeenCalled();
+  });
 });

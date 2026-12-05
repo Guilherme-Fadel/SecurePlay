@@ -42,6 +42,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() {
     this.client.quit();
   }
+  /** Health check: true só com PONG. Quem chama aplica o próprio timeout. */
+  async ping(): Promise<boolean> {
+    return (await this.client.ping()) === 'PONG';
+  }
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
     await this.client.set(key, value, 'EX', ttlSeconds);
   }

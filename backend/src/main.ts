@@ -1,3 +1,5 @@
+// Precisa ser o primeiro import: o Sentry instrumenta os módulos carregados depois.
+import './instrument';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
@@ -16,22 +18,29 @@ import {
 import { trustProxyFromEnv } from './config/trust-proxy';
 import { registerSecurityHeaders } from './common/security/security-headers';
 import { SafeExceptionFilter } from './common/filters/safe-exception.filter';
-import { serializeRequestForLog } from './common/security/request-log';
+import {
+  AppLogger,
+  fastifyObservabilityOptions,
+} from './observability/app-logger';
+import {
+  registerRequestId,
+  REQUEST_ID_HEADER,
+} from './observability/request-id';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
       trustProxy: trustProxyFromEnv(),
-      logger: {
-        redact: ['req.headers.authorization', 'req.body.token'],
-        serializers: { req: serializeRequestForLog },
-      },
+      ...fastifyObservabilityOptions(),
     }),
+    { bufferLogs: true },
   );
+  app.useLogger(new AppLogger());
 
   await app.register(fastifyCookie);
   registerSecurityHeaders(app.getHttpAdapter().getInstance());
+  registerRequestId(app.getHttpAdapter().getInstance());
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(
@@ -59,6 +68,7 @@ async function bootstrap() {
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: [REQUEST_ID_HEADER],
     credentials: true,
   });
 

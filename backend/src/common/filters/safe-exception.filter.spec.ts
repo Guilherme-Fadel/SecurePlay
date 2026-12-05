@@ -1,6 +1,8 @@
+import { reportException } from '../../observability/sentry';
 import {
   Controller,
   ForbiddenException,
+  ServiceUnavailableException,
   Get,
   Logger,
   Post,
@@ -16,6 +18,11 @@ import { Test } from '@nestjs/testing';
 import { IsString } from 'class-validator';
 import { QueryFailedError } from 'typeorm';
 import { SafeExceptionFilter } from './safe-exception.filter';
+
+jest.mock('../../observability/sentry', () => ({
+  reportException: jest.fn(),
+}));
+const reportar = reportException as jest.Mock;
 
 class DadosDto {
   @IsString()
@@ -45,6 +52,11 @@ class TesteController {
   @Get('proibido')
   proibido() {
     throw new ForbiddenException('Acesso negado ao recurso');
+  }
+
+  @Get('indisponivel')
+  indisponivel() {
+    throw new ServiceUnavailableException('Manutenção programada');
   }
 
   @Post('validar')
@@ -90,7 +102,10 @@ describe('SafeExceptionFilter', () => {
     jest.spyOn(console, 'log').mockImplementation(coletar);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
 
   it('QueryFailedError não registra parâmetros', async () => {
     const response = await app.inject({
@@ -102,6 +117,12 @@ describe('SafeExceptionFilter', () => {
     expect(response.json()).toEqual({
       statusCode: 500,
       message: 'Erro interno do servidor',
+      requestId: expect.any(String) as unknown,
+    });
+    expect(reportar).toHaveBeenCalledTimes(1);
+    expect(reportar).toHaveBeenCalledWith(expect.any(Error), {
+      requestId: response.json<{ requestId: string }>().requestId,
+      userId: undefined,
     });
     expect(logs).toHaveLength(1);
     expect(logs[0]).toContain('QueryFailedError');
@@ -125,6 +146,24 @@ describe('SafeExceptionFilter', () => {
       error: 'Forbidden',
       statusCode: 403,
     });
+    expect(reportar).not.toHaveBeenCalled();
+  });
+
+  it('HttpException 5xx mantém o corpo, ganha requestId e vai ao Sentry', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/teste/indisponivel',
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({
+      message: 'Manutenção programada',
+      error: 'Service Unavailable',
+      statusCode: 503,
+      requestId: expect.any(String) as unknown,
+    });
+    expect(reportar).toHaveBeenCalledTimes(1);
+    expect(logs[0]).toContain('503 em GET /teste/indisponivel');
   });
 
   it('erro de validação mantém 400 com a lista de mensagens', async () => {
