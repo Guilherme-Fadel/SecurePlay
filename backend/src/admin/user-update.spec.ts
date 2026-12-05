@@ -119,6 +119,7 @@ describe('Administrative user editing', () => {
   }
   it('altera usuário de acesso e telefone, encerra as sessões e audita só os nomes dos campos', async () => {
     const { service, target, manager } = setup(Role.ADMIN, {
+      role: Role.TEACHER,
       username: 'aluno.a',
       phone: null,
     });
@@ -138,6 +139,36 @@ describe('Administrative user editing', () => {
         detalhes: { campos: ['username', 'phone'] },
       }),
     );
+  });
+  it('aluno não tem telefone: recusa o envio, aceita limpar e apaga o gravado ao editar', async () => {
+    const recusa = setup(Role.ADMIN, { phone: null });
+    await expect(
+      recusa.service.atualizarUsuario(1, 2, { phone: '(11) 91234-5678' }),
+    ).rejects.toThrow('Aluno não tem telefone cadastrado');
+    expect(recusa.manager.save).not.toHaveBeenCalled();
+
+    const legado = setup(Role.ADMIN, { phone: '11912345678' });
+    const resultado = await legado.service.atualizarUsuario(1, 2, {
+      name: 'Aluno Novo',
+    });
+    expect(legado.target.phone).toBeNull();
+    expect(resultado.phone).toBeNull();
+    expect(legado.manager.save).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ detalhes: { campos: ['name', 'phone'] } }),
+    );
+
+    const limpar = setup(Role.ADMIN, { phone: '11912345678' });
+    await limpar.service.atualizarUsuario(1, 2, { phone: null });
+    expect(limpar.target.phone).toBeNull();
+  });
+  it('professor que vira aluno perde o telefone', async () => {
+    const { service, target } = setup(Role.ADMIN, {
+      role: Role.TEACHER,
+      phone: '11912345678',
+    });
+    await service.atualizarUsuario(1, 2, { role: 'user' });
+    expect(target).toMatchObject({ role: Role.USER, phone: null });
   });
   it('recusa usuário já em uso por outra conta', async () => {
     const { service, manager, target } = setup(Role.PLATFORM_ADMIN, {

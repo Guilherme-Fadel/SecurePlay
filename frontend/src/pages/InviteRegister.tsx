@@ -31,7 +31,7 @@ function SchoolStudentFields({ state }: { state: InviteRegisterState }) {
       autoComplete="email"
       hint="Sem e-mail, escolha um usuário e uma senha. Com e-mail, confirme o endereço para criar sua senha."
     />
-    <RegistrationContactFields username={form.username} phone={form.phone} setUsername={setField('username')} setPhone={setField('phone')} usernameRequired={schoolWithoutEmail} disabled={submitting} />
+    <RegistrationContactFields username={form.username} setUsername={setField('username')} usernameRequired={schoolWithoutEmail} disabled={submitting} />
     {schoolWithoutEmail && <>
       <AccountPasswordInput label="Crie uma senha" value={form.password} onChange={(event) => setField('password')(event.target.value)} minLength={MIN_PASSWORD_LENGTH} maxLength={72} autoComplete="new-password" required />
       <AccountPasswordInput
@@ -52,7 +52,7 @@ function LegacyEmailFields({ state, convite }: { state: InviteRegisterState; con
   const { form, setField, submitting } = state;
   return <>
     <AccountInput label="E-mail da escola" type="email" value={form.email} onChange={(event) => setField('email')(event.target.value)} disabled={Boolean(convite.email)} required />
-    <RegistrationContactFields username={form.username} phone={form.phone} setUsername={setField('username')} setPhone={setField('phone')} disabled={submitting} />
+    <RegistrationContactFields username={form.username} setUsername={setField('username')} phone={convite.role === 'user' ? undefined : { value: form.phone, set: setField('phone') }} disabled={submitting} />
     <BirthDateField value={form.birthDate} onChange={setField('birthDate')} />
   </>;
 }

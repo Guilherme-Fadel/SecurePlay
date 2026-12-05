@@ -3,7 +3,7 @@ import type { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
 import type { RedisService } from '../redis/redis.service';
 import { calcLevel } from '../common/utils/xp.utils';
 import { getRankingWeekStart } from './ranking-season';
-import { defaultRankName, rankKey } from './rank-key';
+import { rankDisplayName, rankKey } from './rank-key';
 
 export interface WeeklyRankingCandidate {
   id: number;
@@ -164,11 +164,11 @@ export async function loadRankingWeek(options: {
               (options.seasonPoints.get(item.usuario_id) ?? 0) >
               (options.seasonPoints.get(entry.usuario_id) ?? 0),
           ).length + 1,
+        // Nome real só para o próprio aluno; colegas aparecem pelo apelido ou rótulo neutro.
         name:
-          entry.usuario?.nickname ??
-          (entry.usuario_id === options.currentUserId
-            ? (entry.usuario?.name ?? 'Você')
-            : defaultRankName(entry.usuario_id)),
+          entry.usuario_id === options.currentUserId
+            ? (entry.usuario?.nickname ?? entry.usuario?.name ?? 'Você')
+            : rankDisplayName(entry.usuario?.nickname, entry.usuario_id),
         points: options.seasonPoints.get(entry.usuario_id) ?? 0,
         level: calcLevel(entry.total_points),
         companyName: entry.usuario?.empresa?.nome ?? null,

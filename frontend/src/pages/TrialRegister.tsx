@@ -19,7 +19,6 @@ export default function TrialRegister() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
-  const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<AccountFeedback | null>(null);
@@ -30,7 +29,7 @@ export default function TrialRegister() {
     setFeedback(null);
     setSubmitting(true);
     try {
-      await startTrial({ name, email, birth_date: birthDate, username: username.trim() || undefined, phone: phone.trim() || undefined, turnstile_token: turnstile.token });
+      await startTrial({ name, email, birth_date: birthDate, username: username.trim() || undefined, turnstile_token: turnstile.token });
       void navigate('/verifique-email?email=' + encodeURIComponent(email), { replace: true });
     } catch (error: unknown) {
       setFeedback({ tone: 'error', message: backendMessage(error, 'Não foi possível iniciar o teste.') });
@@ -52,7 +51,7 @@ export default function TrialRegister() {
       <form className="pas-form pas-form--grid" onSubmit={(event) => void submit(event)}>
         <AccountInput label="Seu nome" value={name} onChange={(event) => setName(event.target.value)} minLength={3} maxLength={100} required autoComplete="name" />
         <AccountInput label="Seu e-mail" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
-        <RegistrationContactFields username={username} phone={phone} setUsername={setUsername} setPhone={setPhone} disabled={submitting} />
+        <RegistrationContactFields username={username} setUsername={setUsername} disabled={submitting} />
         <BirthDateField value={birthDate} onChange={setBirthDate} />
         {turnstile.widget}
         <AccountSubmit busy={submitting} busyLabel="Enviando confirmação..." disabled={!turnstile.ready}>Começar teste gratuito</AccountSubmit>

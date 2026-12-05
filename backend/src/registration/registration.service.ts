@@ -132,7 +132,6 @@ export class RegistrationService {
     }
 
     const username = normalizeUsername(dto.username);
-    const phone = normalizePhone(dto.phone);
     if (!username)
       throw new BadRequestException(
         'Escolha um usuário para entrar sem e-mail',
@@ -168,7 +167,8 @@ export class RegistrationService {
           name: dto.name.trim().replace(/\s+/g, ' '),
           email: null,
           username,
-          phone,
+          // Aluno não tem telefone (minimização): o campo enviado é descartado.
+          phone: null,
           login_code: null,
           password: await bcrypt.hash(dto.password!, 10),
           birth_date: null,
@@ -224,7 +224,11 @@ export class RegistrationService {
       ? null
       : this.validBirthDate(dto.birth_date!);
     const username = normalizeUsername(dto.username);
-    const phone = normalizePhone(dto.phone);
+    // Só professor e administrador guardam telefone; aluno (inclusive teste gratuito) não.
+    const phone =
+      context.inviteRole === Role.ADMIN || context.inviteRole === Role.TEACHER
+        ? normalizePhone(dto.phone)
+        : null;
     if (context.invitedEmail && email !== context.invitedEmail) {
       throw new ForbiddenException(
         'Use o e-mail para o qual este convite foi criado',
@@ -449,7 +453,7 @@ export class RegistrationService {
           name: pending.name,
           email: pending.email,
           username,
-          phone: pending.phone ?? null,
+          phone: role === Role.USER ? null : (pending.phone ?? null),
           password: await bcrypt.hash(
             randomBytes(32).toString('base64url'),
             10,

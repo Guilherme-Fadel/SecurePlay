@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export async function startTrial(data: { name: string; email: string; birth_date: string; username?: string; phone?: string; turnstile_token?: string }) {
+export async function startTrial(data: { name: string; email: string; birth_date: string; username?: string; turnstile_token?: string }) {
   await api.post('/registration/trial', data);
 }
 

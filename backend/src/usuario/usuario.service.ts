@@ -51,7 +51,7 @@ export class UsuarioService {
       name: usuario.name,
       email: usuario.email,
       username: usuario.username,
-      phone: usuario.phone,
+      phone: usuario.role === Role.USER ? null : usuario.phone,
       login_code: usuario.login_code,
       birth_date: usuario.birth_date,
       email_verified_at: usuario.email_verified_at,

@@ -181,3 +181,28 @@ describe('UsuarioService.requestNickname', () => {
     },
   );
 });
+
+describe('UsuarioService.getUsuarioDados: telefone', () => {
+  const dados = (role: Role) =>
+    new UsuarioService(
+      {
+        findOne: jest.fn().mockResolvedValue({
+          id: 9,
+          name: 'Pessoa',
+          role,
+          phone: '11912345678',
+        }),
+      } as never,
+      {} as never,
+    ).getUsuarioDados(9);
+
+  it('aluno não recebe telefone, nem o gravado antes da regra', async () => {
+    await expect(dados(Role.USER)).resolves.toMatchObject({ phone: null });
+  });
+
+  it('professor continua vendo o próprio telefone', async () => {
+    await expect(dados(Role.TEACHER)).resolves.toMatchObject({
+      phone: '11912345678',
+    });
+  });
+});

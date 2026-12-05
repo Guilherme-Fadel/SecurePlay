@@ -245,13 +245,6 @@ export class ConvitesService {
             fields.push('username');
           }
         }
-        if (dto.phone !== undefined) {
-          const phone = normalizePhone(dto.phone);
-          if (phone !== target.phone) {
-            target.phone = phone;
-            fields.push('phone');
-          }
-        }
         if (dto.nickname !== undefined) {
           target.nickname = dto.nickname?.trim() || null;
           target.nickname_pending = null;
@@ -272,6 +265,18 @@ export class ConvitesService {
           );
           target.role = dto.role as Role;
           fields.push('role');
+        }
+        // Aluno não tem telefone: recusa o envio e apaga o que tenha ficado gravado.
+        const phone =
+          dto.phone !== undefined
+            ? normalizePhone(dto.phone)
+            : (target.phone ?? null);
+        if (target.role === Role.USER && dto.phone && phone)
+          throw new BadRequestException('Aluno não tem telefone cadastrado');
+        const finalPhone = target.role === Role.USER ? null : phone;
+        if (finalPhone !== (target.phone ?? null)) {
+          target.phone = finalPhone;
+          fields.push('phone');
         }
         if (!fields.length) return this.toUsuarioResumo(target);
         if (
@@ -1101,7 +1106,7 @@ export class ConvitesService {
       name: usuario.name,
       email: usuario.email,
       username: usuario.username ?? null,
-      phone: usuario.phone ?? null,
+      phone: usuario.role === Role.USER ? null : (usuario.phone ?? null),
       login_method: usuario.username
         ? 'username'
         : usuario.login_code

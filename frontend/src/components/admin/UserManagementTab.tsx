@@ -92,7 +92,8 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
     if (draft.nickname !== baseline.nickname) changes.nickname = draft.nickname.trim() || null;
     if (draft.level !== baseline.level) changes.level = draft.level;
     if (draft.username !== baseline.username) changes.username = draft.username.trim() || null;
-    if (draft.phone !== baseline.phone) changes.phone = draft.phone.trim() || null;
+    // Aluno não tem telefone: o backend apaga o que houver ao salvar.
+    if (draft.role !== 'user' && draft.phone !== baseline.phone) changes.phone = draft.phone.trim() || null;
     if (draft.role !== baseline.role && (draft.role === 'admin' || draft.role === 'user' || draft.role === 'teacher')) changes.role = draft.role;
     setSavingRecord(true); setFeedback(null);
     try {
@@ -287,7 +288,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
               <label className="admin-console-setting-field"><span>Nome</span><AppInput value={draft.name} minLength={2} maxLength={100} required onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
               <label className="admin-console-setting-field"><span>Empresa</span><AppInput readOnly value={detail.data.empresa?.nome ?? ''} placeholder="Sem empresa vinculada" /></label>
               <label className="admin-console-setting-field"><span>Usuário de acesso</span><AppInput value={draft.username} maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,23}" title="De 3 a 24 letras sem acento, números, ponto, hífen ou sublinhado. O prefixo SP- é reservado." placeholder="Não definido" onChange={event => setDraft({ ...draft, username: event.target.value })} /></label>
-              <label className="admin-console-setting-field"><span>Telefone</span><AppInput type="tel" value={draft.phone} maxLength={20} placeholder="Não informado" onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
+              {draft.role !== 'user' && <label className="admin-console-setting-field"><span>Telefone</span><AppInput type="tel" value={draft.phone} maxLength={20} placeholder="Não informado" onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>}
               <label className="admin-console-setting-field"><span>E-mail</span><AppInput type="email" value={draft.email} maxLength={100} required={detail.data.login_method === 'email' || Boolean(detail.data.username && detail.data.email)} onChange={event => setDraft({ ...draft, email: event.target.value })} /></label>
               <label className="admin-console-setting-field"><span>Apelido</span><AppInput value={draft.nickname} minLength={2} maxLength={24} pattern="[\p{L}\p{N} _\-]+" title="Use letras, números, espaço, _ ou -" onChange={event => setDraft({ ...draft, nickname: event.target.value })} /></label>
               <label className="admin-console-setting-field"><span>Perfil</span><AppSelect aria-label="Perfil" value={draft.role} disabled={!canEditRecord || savingRecord || draft.role === 'platform_admin'} onChange={event => setDraft({ ...draft, role: event.target.value })}><option value="user">Aluno</option><option value="teacher">Professor</option><option value="admin">Administrador</option>{draft.role === 'platform_admin' && <option value="platform_admin">Administrador da plataforma</option>}</AppSelect></label>

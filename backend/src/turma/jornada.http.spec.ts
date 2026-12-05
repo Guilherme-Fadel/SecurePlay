@@ -89,6 +89,23 @@ describe('HTTP — jornada da turma', () => {
     expect(service.obter).not.toHaveBeenCalled();
   });
 
+  it('turma: aluno não lista colegas; professor recebe o nome real dos alunos', async () => {
+    service.alunosDaTurma.mockResolvedValueOnce({
+      items: [{ id: 11, name: 'Ana Clara Souza', nickname: 'Raio' }],
+    });
+    const aluno = await chamar('GET', '/turmas/7/alunos', 3);
+    expect(aluno.statusCode).toBe(403);
+    expect(aluno.body).not.toContain('Ana Clara Souza');
+    expect(service.alunosDaTurma).not.toHaveBeenCalled();
+
+    const professor = await chamar('GET', '/turmas/7/alunos', 5);
+    expect(professor.statusCode).toBe(200);
+    expect(professor.json()).toEqual({
+      items: [{ id: 11, name: 'Ana Clara Souza', nickname: 'Raio' }],
+    });
+    expect(service.alunosDaTurma).toHaveBeenCalledWith(5, 7, {});
+  });
+
   it('professor obtém a jornada da turma pela própria identidade', async () => {
     const response = await chamar('GET', '/turmas/7/jornada', 5);
     expect(response.statusCode).toBe(200);
