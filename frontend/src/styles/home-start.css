@@ -375,6 +375,23 @@
 .hv-keys { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .hv-keys strong { font-size: 18px; font-weight: 800; }
 
+/* ---------- Tarefas da turma (acima da grade; só aparece com tarefa pendente) ---------- */
+.hv-tasks { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; padding: 22px; }
+.hv-tasks-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
+.hv-tasks .hv-display { margin-top: 8px; color: var(--hv-heading); font-size: 36px; }
+.hv-tasks-count { padding: 4px 10px; border: 2px solid var(--hv-line); border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.hv-tasks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.hv-task { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--hv-rule); border-radius: 18px; background: var(--hv-row); }
+.hv-task.is-late { border: var(--app-line); box-shadow: 0 4px 0 var(--app-shadow-color); }
+.hv-task-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
+.hv-task-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.hv-task-name strong { font-size: 15px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.hv-task-copy small { color: var(--hv-muted); font-size: 12px; font-weight: 700; }
+.hv-task-copy small.is-soon { color: var(--hv-text); font-weight: 800; }
+.hv-task-note { color: var(--hv-muted); font-size: 13px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.hv-task-tag { padding: 2px 8px; border: 2px solid var(--sp-black); border-radius: 999px; background: var(--sp-yellow); color: var(--sp-black); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.hv-task-cta { flex: 0 0 auto; }
+
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container home-v (max-width: 1000px) {
   .home-v-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "week daily" "map map" "board board" "ach ach"; }
@@ -413,6 +430,11 @@
   .hv-rank-actions, .hv-rank-actions > .app-button { flex: 1 1 100%; }
   .hv-ach { padding: 18px 16px; }
   .hv-ach .hv-display { font-size: 32px; }
+  .hv-tasks { margin-bottom: 22px; padding: 18px 16px; }
+  .hv-tasks .hv-display { font-size: 32px; }
+  .hv-tasks-list { grid-template-columns: minmax(0, 1fr); }
+  .hv-task { flex-wrap: wrap; }
+  .hv-task-cta { flex: 1 1 100%; }
 }
 
 @container home-v (max-width: 360px) {

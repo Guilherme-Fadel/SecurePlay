@@ -12,6 +12,7 @@ import { HomeLevelWeek } from './HomeLevelWeek';
 import { HomeJourney } from './HomeJourney';
 import { HomeRanking } from './HomeRanking';
 import { HomeAchievements } from './HomeAchievements';
+import { HomeTarefas } from './HomeTarefas';
 import { buildHomeJourney, type HomeJourneyNode } from './homeJourneyModel';
 import { GHOST_JOURNEY } from './ghostData';
 import { bloqueioDaTurma } from '../Conteudos/lockCopy';
@@ -75,6 +76,7 @@ export function Dashboard() {
     <PageTransition>
       <div className="home-v">
         <h1 className="hv-sr">{greeting} Este é o seu início.</h1>
+        <HomeTarefas onOpenAula={(moduloId, aulaId) => navigateToContent({ moduloId, aulaId })} onOpenJogos={() => navigateToSection('desafios')} />
         <div className={layout}>
           <MaybeGhost on={ghost} label="Carregando sua jornada">
           <HomeHero
