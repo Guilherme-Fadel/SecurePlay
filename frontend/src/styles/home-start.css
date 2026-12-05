@@ -392,6 +392,22 @@
 .hv-task-tag { padding: 2px 8px; border: 2px solid var(--sp-black); border-radius: 999px; background: var(--sp-yellow); color: var(--sp-black); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .hv-task-cta { flex: 0 0 auto; }
 
+/* ---------- Desafio da semana (mesmo card das tarefas; barra da semana e medalha no estilo do nível) ---------- */
+.hv-challenge-body { display: flex; align-items: center; gap: 16px 18px; }
+.hv-challenge-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 6px; }
+.hv-challenge-game { font-size: 15px; font-weight: 700; }
+.hv-challenge-game strong { font-weight: 800; overflow-wrap: anywhere; }
+.hv-challenge .hv-track { margin-top: 6px; }
+.hv-challenge-help { font-size: 14px; font-weight: 800; }
+.hv-medal { display: flex; width: 88px; height: 88px; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; border: var(--app-line-width) solid var(--sp-black); border-radius: 50%; background: var(--sp-yellow); box-shadow: 0 4px 0 var(--sp-black); color: var(--sp-black); line-height: 1; }
+.hv-medal small { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; }
+.hv-medal b { font-size: 40px; font-stretch: 75%; font-weight: 800; }
+.hv-medal.is-small { width: 52px; height: 52px; border-width: 2px; box-shadow: 0 3px 0 var(--sp-black); }
+.hv-medal.is-small small { font-size: 8px; letter-spacing: 0.12em; }
+.hv-medal.is-small b { font-size: 15px; }
+.hv-challenge-medals { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 14px; border-top: 3px dashed var(--hv-rule); }
+.hv-challenge-medals ul { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container home-v (max-width: 1000px) {
   .home-v-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "week daily" "map map" "board board" "ach ach"; }
@@ -435,6 +451,9 @@
   .hv-tasks-list { grid-template-columns: minmax(0, 1fr); }
   .hv-task { flex-wrap: wrap; }
   .hv-task-cta { flex: 1 1 100%; }
+  .hv-challenge-body { flex-wrap: wrap; }
+  .hv-medal { width: 76px; height: 76px; }
+  .hv-medal b { font-size: 34px; }
 }
 
 @container home-v (max-width: 360px) {
