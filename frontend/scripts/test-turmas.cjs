@@ -175,3 +175,51 @@ test('formulário do aviso da turma espelha os limites do backend', () => {
   assert.equal(resumoDoEnvio(12), 'Aviso enviado para 12 alunos.');
   assert.match(resumoDoEnvio(0), /Nenhum aluno ativo/);
 });
+
+test('nova tarefa: alvo, prazo e início no horário de Brasília', () => {
+  const { validarTarefa, prazoPadrao, rotuloStatusNaTurma, percentualFeitas } = load('src/components/admin/turmas/tarefaTurma.ts');
+  const agora = new Date('2026-11-18T12:00:00Z'); // 9h em Brasília
+  const aulas = [
+    { aula_id: 5, titulo: 'Senhas', estado: 'aberta', abre_em: '2026-11-01T11:00:00Z' },
+    { aula_id: 6, titulo: 'Frase', estado: 'agendada', abre_em: '2026-11-20T11:00:00Z' },
+    { aula_id: 7, titulo: 'Links', estado: 'fechada', abre_em: null },
+  ];
+  const base = { tipo: 'aula', alvo: '5', titulo: '  ', instrucao: ' Leiam ', inicio: 'agora', comecaLocal: '', prazoLocal: '2026-11-25T18:00' };
+  const ok = validarTarefa(base, aulas, agora);
+  assert.equal(ok.valido, true);
+  assert.deepEqual({ ...ok.payload }, { tipo: 'aula', aula_id: 5, instrucao: 'Leiam', prazo: '2026-11-25T18:00:00-03:00' });
+  assert.match(validarTarefa({ ...base, alvo: '7' }, aulas, agora).erros.alvo, /fechada/);
+  assert.match(validarTarefa({ ...base, alvo: '6' }, aulas, agora).erros.alvo, /só abre em 20\/11 às 8h/);
+  const agendada = validarTarefa({ ...base, alvo: '6', inicio: 'agendar', comecaLocal: '2026-11-20T08:00' }, aulas, agora);
+  assert.equal(agendada.valido, true);
+  assert.equal(agendada.payload.comeca_em, '2026-11-20T08:00:00-03:00');
+  assert.match(validarTarefa({ ...base, alvo: '' }, aulas, agora).erros.alvo, /Escolha uma aula/);
+  assert.match(validarTarefa({ ...base, prazoLocal: '2026-11-18T08:00' }, aulas, agora).erros.prazo, /depois do início/);
+  assert.match(validarTarefa({ ...base, prazoLocal: '2028-01-01T08:00' }, aulas, agora).erros.prazo, /400 dias/);
+  assert.match(validarTarefa({ ...base, instrucao: 'x'.repeat(281) }, aulas, agora).erros.instrucao, /280/);
+  assert.equal(validarTarefa({ ...base, instrucao: 'x'.repeat(280) }, aulas, agora).valido, true);
+  const jogo = validarTarefa({ ...base, tipo: 'jogo', alvo: 'quiz-relampago', titulo: ' Treino ' }, aulas, agora);
+  assert.deepEqual({ ...jogo.payload }, { tipo: 'jogo', game_key: 'quiz-relampago', titulo: 'Treino', instrucao: 'Leiam', prazo: '2026-11-25T18:00:00-03:00' });
+  assert.equal(prazoPadrao(agora), '2026-11-25T18:00');
+  assert.equal(rotuloStatusNaTurma('no_prazo'), 'No prazo');
+  assert.equal(rotuloStatusNaTurma('atrasada'), 'Com atraso');
+  assert.equal(rotuloStatusNaTurma('pendente'), 'Não fez');
+  assert.equal(percentualFeitas({ no_prazo: 1, atrasadas: 1, total_alunos: 4 }), 50);
+  assert.equal(percentualFeitas({ no_prazo: 0, atrasadas: 0, total_alunos: 0 }), 0);
+});
+
+test('prazo na home do aluno: hoje, amanhã, em dias e atrasada sem punir', () => {
+  const { prazoDoAluno, resumoFeitas } = load('src/components/sections/HomePage/Dashboard/homeTarefasModel.ts');
+  const agora = new Date('2026-11-18T12:00:00Z'); // 9h do dia 18 em Brasília
+  assert.deepEqual({ ...prazoDoAluno('2026-11-18T21:00:00Z', agora) }, { texto: 'Vence hoje, às 18h', perto: true, atrasada: false });
+  // 01h30 UTC do dia 19 ainda é dia 18 em Brasília.
+  assert.equal(prazoDoAluno('2026-11-19T01:30:00Z', agora).texto, 'Vence hoje, às 22h30');
+  assert.equal(prazoDoAluno('2026-11-19T21:00:00Z', agora).texto, 'Vence amanhã, às 18h');
+  assert.deepEqual({ ...prazoDoAluno('2026-11-20T21:00:00Z', agora) }, { texto: 'Vence em 2 dias', perto: false, atrasada: false });
+  const atrasada = prazoDoAluno('2026-11-17T21:00:00Z', agora);
+  assert.equal(atrasada.atrasada, true);
+  assert.match(atrasada.texto, /ainda dá tempo/);
+  assert.equal(resumoFeitas(0), null);
+  assert.match(resumoFeitas(1), /1 tarefa/);
+  assert.match(resumoFeitas(3), /3 tarefas/);
+});
