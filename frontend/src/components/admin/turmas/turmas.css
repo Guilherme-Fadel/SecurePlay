@@ -182,3 +182,19 @@
 .turma-aviso-field small { color: var(--admin-console-muted); }
 .turma-aviso-field small.turma-aviso-erro { color: var(--danger); font-weight: 600; }
 .turma-aviso-texto { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }
+
+/* Tarefas da turma: mesma grade do console; progresso com a barra do painel. */
+.turma-tarefa-info { display: grid; gap: 2px; min-width: 0; }
+.turma-tarefa-info .turma-link { overflow-wrap: anywhere; }
+.turma-tarefa-info small, .turma-tarefa-progresso small { color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.turma-tarefa-progresso { display: grid; gap: 4px; min-width: 120px; }
+.turma-tarefa-detalhe { display: grid; gap: 14px; }
+.turma-tarefa-detalhe p { margin: 0; }
+.turma-tarefa-instrucao { padding: 10px 12px; border-radius: 8px; background: var(--admin-console-soft); font-size: var(--admin-copy-size); white-space: pre-line; overflow-wrap: anywhere; }
+.turma-tarefa-alunos { max-height: min(46vh, 420px); overflow-y: auto; }
+.turma-tarefa-alunos li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.turma-tarefa-alunos li strong { font-size: 13px; overflow-wrap: anywhere; }
+.turma-tarefa-alunos li small { grid-column: 1 / -1; color: var(--admin-console-muted); font-size: 12px; }
+.turma-status.turma-tarefa-status.is-no_prazo { background: var(--success-soft); color: var(--success); }
+.turma-status.turma-tarefa-status.is-atrasada { background: var(--warning-soft); color: var(--warning); }
+.turma-status.turma-tarefa-status.is-pendente { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }

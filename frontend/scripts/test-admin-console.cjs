@@ -84,6 +84,7 @@ async function main() {
   assert.equal(resolveConsolePage('/admin/turmas/nova').id, 'new-class');
   assert.equal(resolveConsolePage('/admin/turmas/7').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/turmas/7/jornada').id, 'class-detail');
+  assert.equal(resolveConsolePage('/admin/turmas/7/tarefas').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/empresas/2/turmas/7/alunos').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/turmas/7/notas').id, 'unavailable');
   const { collectiblesKindFromPath, collectiblesPath } = load('src/components/admin/console/consoleNavigation.ts');
@@ -99,6 +100,8 @@ async function main() {
   assert.equal(navegacao.turmaTabFromPath('/admin/empresas/2/turmas/7/alunos'), 'alunos');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/professores'), 'professores');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/dados'), 'dados');
+  assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/tarefas'), 'tarefas');
+  assert.equal(navegacao.turmaTabFromPath('/admin/empresas/2/turmas/7/tarefas'), 'tarefas');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7'), 'jornada');
   assert.equal(navegacao.turmaIdFromPath('/admin/empresas/2/turmas/7/alunos'), 7);
   assert.equal(navegacao.turmaIdFromPath('/admin/turmas/nova'), null);
