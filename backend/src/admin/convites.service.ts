@@ -37,6 +37,7 @@ import { getLocalDateKey } from '../common/utils/date.utils';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { ACCOUNT_CHANGED_EVENT } from '../auth/session';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
+import { erroParaLog } from '../common/utils/erro-log';
 
 type ConviteFiltros = {
   page?: number;
@@ -1031,8 +1032,7 @@ export class ConvitesService {
   private motivoDaFalha(erro: unknown, id: number) {
     if (erro instanceof HttpException) return erro.message;
     this.logger.error(
-      `Falha inesperada ao alterar o status do usuário ${id}`,
-      erro instanceof Error ? erro.stack : String(erro),
+      `Falha inesperada ao alterar o status do usuário ${id}: ${erroParaLog(erro)}`,
     );
     return 'Falha inesperada';
   }

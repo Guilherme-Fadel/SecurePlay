@@ -6,31 +6,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
+import { descreverErro } from '../utils/erro-log';
 
 export const MENSAGEM_ERRO_INTERNO = 'Erro interno do servidor';
-
-type ErroComCodigo = {
-  name?: unknown;
-  code?: unknown;
-  driverError?: { code?: unknown } | null;
-};
-
-function texto(valor: unknown): string | undefined {
-  return typeof valor === 'string' && valor.length > 0 ? valor : undefined;
-}
-
-function descreverErro(exception: unknown): {
-  nome: string;
-  codigo?: string;
-} {
-  const erro = (
-    typeof exception === 'object' && exception !== null ? exception : {}
-  ) as ErroComCodigo;
-  return {
-    nome: texto(erro.name) ?? 'Error',
-    codigo: texto(erro.code) ?? texto(erro.driverError?.code),
-  };
-}
 
 /**
  * Filtro global: HttpException segue o comportamento padrão do Nest; qualquer

@@ -25,6 +25,7 @@ import { UsuarioCosmetic } from '../achievements/entities/usuario-cosmetic.entit
 import { buildCategoryRanking } from './ranking-category-response';
 import type { CategoryBoardCache } from './ranking-category-context';
 import { TtlCache, globalEligibleCompanySql, type RankingCategory, type RankingUnit } from './ranking-category';
+import { erroParaLog } from '../common/utils/erro-log';
 import { closeRankingSeason, ensurePendingRankingSeasonsClosed, historicalSeason, loadSeasonPoints, rankingHistoryContext, RankingMode } from './ranking-history';
 /** Participantes do escopo e pontos usados para ordenar o ranking. */
 interface RankingDataset {
@@ -93,7 +94,7 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
       await this.closeTask;
     } catch (error) {
       failed = true;
-      this.logger.error('Falha no fechamento agendado do ranking', error);
+      this.logger.error(`Falha no fechamento agendado do ranking: ${erroParaLog(error)}`);
     } finally {
       this.closeTask = null;
       this.scheduleNextClose(failed ? 60_000 : undefined);
@@ -228,7 +229,7 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
           redis: this.redisService,
           cache: this.categoryBoards,
           looks: (ids, viewerId) => this.rankingLooks(ids, viewerId),
-          warn: (message, error) => this.logger.warn(message, error),
+          warn: (message, error) => this.logger.warn(`${message}: ${erroParaLog(error)}`),
         },
       }) as never;
     }
@@ -325,8 +326,7 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
         });
       } catch (error) {
         this.logger.warn(
-          'Não foi possível calcular o histórico semanal do ranking',
-          error,
+          `Não foi possível calcular o histórico semanal do ranking: ${erroParaLog(error)}`,
         );
       }
     }
@@ -376,7 +376,7 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
         viewerId === null ? ids : [...ids, viewerId],
       );
     } catch (error) {
-      this.logger.warn('Não foi possível carregar o visual do ranking', error);
+      this.logger.warn(`Não foi possível carregar o visual do ranking: ${erroParaLog(error)}`);
       return new Map<number, CharacterLook>();
     }
   }

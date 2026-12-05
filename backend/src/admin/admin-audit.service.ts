@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Brackets, DataSource, EntityManager } from 'typeorm';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
+import { erroParaLog } from '../common/utils/erro-log';
 
 export interface FiltrosAuditoria {
   acao?: string;
@@ -46,7 +47,9 @@ export class AdminAuditService {
     try {
       await this.dataSource.getRepository(AdminAuditEvent).save(registro);
     } catch (error) {
-      this.logger.error('Falha ao registrar evento administrativo', error);
+      this.logger.error(
+        `Falha ao registrar evento administrativo: ${erroParaLog(error)}`,
+      );
     }
   }
 

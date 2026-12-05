@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
+import { erroParaLog } from '../common/utils/erro-log';
 
 export const SESSAO_EMITIDA_EVENT = 'auth.session.created';
 const INTERVALO_USO_MS = 5 * 60 * 1000;
@@ -46,9 +47,7 @@ export class AcessoUsuarioService {
     try {
       await this.dataSource.query(sql, params);
     } catch (error) {
-      this.logger.warn(
-        `Último acesso não registrado: ${(error as Error).message}`,
-      );
+      this.logger.warn(`Último acesso não registrado: ${erroParaLog(error)}`);
     }
   }
 }

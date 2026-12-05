@@ -13,6 +13,7 @@ import { ACCOUNT_CHANGED_EVENT } from '../../auth/session';
 import { RedisService } from '../../redis/redis.service';
 import { Usuario } from '../../usuario/usuario.entity';
 import { LgpdService } from './lgpd.service';
+import { erroParaLog } from '../../common/utils/erro-log';
 
 const INTERVALO_MS = 24 * 60 * 60 * 1000;
 const PRIMEIRA_EXECUCAO_MS = 5 * 60 * 1000;
@@ -79,7 +80,7 @@ export class RetencaoService
         `Retenção LGPD: ${pendentes} cadastros pendentes apagados, ${anonimizadas} contas anonimizadas`,
       );
     } catch (error) {
-      this.logger.error('Retenção LGPD falhou', error);
+      this.logger.error(`Retenção LGPD falhou: ${erroParaLog(error)}`);
     }
     return true;
   }

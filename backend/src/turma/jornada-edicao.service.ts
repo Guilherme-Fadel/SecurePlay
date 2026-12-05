@@ -36,6 +36,7 @@ import {
   ordemDaJornada,
   segundos,
 } from './jornada-edicao-leitura';
+import { erroParaLog } from '../common/utils/erro-log';
 
 export type { JornadaEdicao } from './jornada-edicao-leitura';
 
@@ -311,8 +312,7 @@ export class JornadaEdicaoService {
       });
     } catch (error) {
       this.logger.warn(
-        `Falha ao avisar alunos da turma ${turmaId}`,
-        error instanceof Error ? error.message : undefined,
+        `Falha ao avisar alunos da turma ${turmaId}: ${erroParaLog(error)}`,
       );
     }
   }
