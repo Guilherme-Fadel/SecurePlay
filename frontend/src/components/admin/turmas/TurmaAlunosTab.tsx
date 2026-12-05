@@ -15,6 +15,7 @@ import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
 import { ExportarCsv } from '../ExportarCsv';
 import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
+import { ImportarAlunosDialog } from './ImportarAlunosDialog';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
@@ -89,6 +90,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
   const [atividade, setAtividade] = useState<AlunoDaTurma | null>(null);
   const [redefinindo, setRedefinindo] = useState<AlunoDaTurma | null>(null);
   const [folha, setFolha] = useState(false);
+  const [importando, setImportando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const filtros = { page, pageSize, busca: buscaAdiada.trim() || undefined };
@@ -131,6 +133,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         toolbar={<AdminListToolbar actions={<>
           <ExportarCsv caminho={`/turmas/${turmaId}/exportar`} />
           {ativa && <AppButton variant="secondary" size="control" onClick={() => setFolha(true)}>Folha de acesso</AppButton>}
+          {ativa && <AppButton variant="secondary" size="control" onClick={() => setImportando(true)}>Importar planilha</AppButton>}
           {escopo.gestao && <>
           <AppButton variant="secondary" size="control" icon={<Megaphone size={15} aria-hidden="true" />} disabled={!ativa} title={ativa ? undefined : 'Turma arquivada: reative para enviar avisos'} onClick={() => setAvisando(true)}>Enviar aviso</AppButton>
           {ativa && <AppButton size="control" icon={<UserPlus size={15} aria-hidden="true" />} onClick={() => setAdicionando(true)}>Adicionar alunos</AppButton>}
@@ -143,6 +146,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
       {atividade && <AtividadeAlunoDialog turmaId={turmaId} aluno={atividade} onClose={() => setAtividade(null)} />}
       {redefinindo && <RedefinirAcessoDialog turmaId={turmaId} aluno={redefinindo} onClose={() => setRedefinindo(null)} />}
       {folha && <FolhaAcessoDialog turmaId={turmaId} turmaNome={turmaNome} onClose={() => setFolha(false)} />}
+      {importando && <ImportarAlunosDialog turmaId={turmaId} turmaNome={turmaNome} empresaId={escopo.empresaId} onClose={() => setImportando(false)} onImportados={query.refetch} />}
       {avisando && <AvisoTurmaDialog escopo={escopo} turmaId={turmaId} turmaNome={turmaNome} onClose={() => setAvisando(false)} onEnviado={(resumo) => { setAvisando(false); setAviso(resumo); setErro(null); }} />}
       {adicionando && <AdicionarAlunos escopo={escopo} turmaId={turmaId} onClose={() => setAdicionando(false)} onAdicionados={(resumo) => { setAdicionando(false); setAviso(resumo); query.refetch(); }} />}
       <Modal open={retirar !== null} onClose={() => setRetirar(null)} title="Retirar aluno da turma?" maxWidth="440px">

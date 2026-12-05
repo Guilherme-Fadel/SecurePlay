@@ -1,5 +1,6 @@
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
+import { baixarCsv } from './exportacao';
 
 export interface TurmaResumo {
   id: number;
@@ -199,4 +200,51 @@ export async function criarConvitesEmLote(turmaId: number, quantidade: number): 
   const response = await api.post(`/turmas/${turmaId}/convites-em-lote`, { quantidade });
   invalidateAdminResources(undefined, 'invitations', 'audit-events');
   return response.data;
+}
+
+/** Linha da planilha de alunos como o servidor leu; `motivos` explica inválidas e duplicadas. */
+export interface LinhaImportacao {
+  linha: number;
+  nome: string;
+  apelido: string | null;
+  data_nascimento: string | null;
+  situacao: 'valida' | 'invalida' | 'duplicada';
+  motivos: string[];
+}
+
+export interface PreviaImportacao {
+  turma: { id: number; nome: string };
+  total: number;
+  validas: number;
+  invalidas: number;
+  duplicadas: number;
+  /** Amarra a confirmação a esta prévia: se a turma ou o arquivo mudarem, o servidor recusa. */
+  assinatura: string;
+  linhas: LinhaImportacao[];
+}
+
+/** Acesso de um aluno criado pela planilha; o token só aparece nesta resposta. */
+export interface AcessoImportado {
+  id: number;
+  nome: string;
+  apelido: string | null;
+  login_code: string;
+  token: string;
+  expira_em: string;
+}
+
+export const IMPORTACAO_MAX_BYTES = 200 * 1024;
+
+export async function previaImportacaoAlunos(turmaId: number, arquivo: string): Promise<PreviaImportacao> {
+  return (await api.post(`/turmas/${turmaId}/importacao-alunos/previa`, { arquivo })).data;
+}
+
+export async function confirmarImportacaoAlunos(turmaId: number, arquivo: string, assinatura: string, empresaId?: number): Promise<{ turma: { id: number; nome: string }; criados: number; ignoradas: number; acessos: AcessoImportado[] }> {
+  const response = await api.post(`/turmas/${turmaId}/importacao-alunos`, { arquivo, assinatura });
+  mudou(empresaId);
+  return response.data;
+}
+
+export function baixarModeloImportacao(turmaId: number): Promise<void> {
+  return baixarCsv(`/turmas/${turmaId}/importacao-alunos/modelo`);
 }
