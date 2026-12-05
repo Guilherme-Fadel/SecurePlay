@@ -198,3 +198,18 @@
 .turma-status.turma-tarefa-status.is-no_prazo { background: var(--success-soft); color: var(--success); }
 .turma-status.turma-tarefa-status.is-atrasada { background: var(--warning-soft); color: var(--warning); }
 .turma-status.turma-tarefa-status.is-pendente { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }
+
+/* Desafio da semana: cartão do atual/próximos com a barra do painel; anteriores em lista. */
+.turma-desafio { display: grid; gap: 16px; }
+.turma-desafio-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.turma-desafio-topo .turma-hint { flex: 1 1 280px; max-width: 640px; }
+.turma-desafio-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.turma-desafio-card { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); }
+.turma-desafio-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.turma-desafio-card-topo strong { font-size: 15px; overflow-wrap: anywhere; }
+.turma-desafio-historico { display: grid; gap: 8px; }
+.turma-desafio-subtitulo { margin: 0; font-size: 15px; font-weight: 700; }
+.turma-desafio-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.turma-status.turma-desafio-status { white-space: nowrap; }
+.turma-status.turma-desafio-status.is-concluido { background: var(--success-soft); color: var(--success); }
+.turma-status.turma-desafio-status.is-nao_batido, .turma-status.turma-desafio-status.is-cancelado { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }
