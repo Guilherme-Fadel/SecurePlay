@@ -7,7 +7,9 @@ const TAMANHO = 10;
 export const FORMATO_CODIGO = /^SP-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/;
 
 /** `SP-XXXXX-XXXXX`: 10 símbolos aleatórios (50 bits) do gerador do sistema. */
-export function gerarCodigo(bytes: (n: number) => Buffer = randomBytes): string {
+export function gerarCodigo(
+  bytes: (n: number) => Buffer = randomBytes,
+): string {
   const sorteio = bytes(TAMANHO);
   let corpo = '';
   // 256 é múltiplo de 32: o resto da divisão não favorece nenhum símbolo.
@@ -53,7 +55,9 @@ export function nomeNoCertificado(usuario: {
   name?: string | null;
   nickname?: string | null;
 }): string {
-  const nome = String(usuario.name ?? '').trim().replace(/\s+/g, ' ');
+  const nome = String(usuario.name ?? '')
+    .trim()
+    .replace(/\s+/g, ' ');
   if (nome) return nome.slice(0, 100);
   const apelido = String(usuario.nickname ?? '').trim();
   return apelido ? apelido.slice(0, 100) : 'Estudante';
