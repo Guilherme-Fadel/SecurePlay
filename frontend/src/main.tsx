@@ -6,6 +6,12 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { PageLoadingProvider } from '@/contexts/PageLoadingContext';
 import "@/styles/index.css";
 
+// Alertas de erro (Sentry) só com VITE_SENTRY_DSN no build; o SDK vem num chunk à parte.
+const sentryDsn = (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim();
+if (sentryDsn) {
+  void import('@/lib/monitoring').then(({ initMonitoring }) => initMonitoring(sentryDsn)).catch(() => undefined);
+}
+
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Elemento #root nao encontrado no HTML.");
 

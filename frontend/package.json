@@ -36,9 +36,11 @@
     "test:login-mfa": "node --test scripts/test-login-mfa.cjs",
     "test:quiz-resume": "node --test scripts/test-quiz-resume.cjs",
     "test:aula-documento": "node --test scripts/test-aula-documento.cjs",
+    "test:sentry-scrub": "node --test scripts/test-sentry-scrub.cjs",
     "dev": "vite"
   },
   "dependencies": {
+    "@sentry/react": "^11.23.0",
     "axios": "^1.13.2",
     "clsx": "2.1.1",
     "framer-motion": "^12.24.7",
