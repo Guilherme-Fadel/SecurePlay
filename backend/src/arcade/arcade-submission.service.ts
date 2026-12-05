@@ -6,8 +6,10 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { setTimeout as delay } from 'timers/promises';
 import { DataSource, IsNull, LessThan, MoreThan, Not } from 'typeorm';
 import { ActivityCompletionService } from '../common/gamification/activity-completion.service';
@@ -37,6 +39,7 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
     private readonly completions: ActivityCompletionService,
     private readonly features: CompanyFeaturesService,
     private readonly runs: ArcadeRunStore,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   onModuleInit() {
@@ -225,6 +228,15 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
       await this.redis.del(`arcade-run:${user}:${run.run_id}`);
     } catch {
       /* cache expira sozinho; resultado SQL já confirmado */
+    }
+    // Depois do commit: o desafio da semana da turma reavalia a meta (assíncrono).
+    try {
+      this.events?.emit('arcade.partida-concluida', {
+        usuarioId: user,
+        slug: run.slug,
+      });
+    } catch {
+      /* ouvinte nunca derruba a partida; o agendador refaz a avaliação */
     }
     return result;
   }
