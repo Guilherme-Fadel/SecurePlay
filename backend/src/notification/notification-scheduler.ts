@@ -53,6 +53,12 @@ export class NotificationScheduler
     ];
   }
 
+  /** Jobs de outros módulos (ex.: tarefas da turma) entram na mesma rodada travada. */
+  registrar(job: NotificationJob): void {
+    if (this.jobs.some((existente) => existente.nome === job.nome)) return;
+    this.jobs.push(job);
+  }
+
   habilitado(): boolean {
     return (
       process.env.NODE_ENV !== 'test' &&

@@ -24,6 +24,6 @@ import { SegurancaNotificationListener } from './listeners/seguranca.listener';
     GestaoNotificationListener,
     SegurancaNotificationListener,
   ],
-  exports: [NotificationService],
+  exports: [NotificationService, NotificationScheduler],
 })
 export class NotificationModule {}

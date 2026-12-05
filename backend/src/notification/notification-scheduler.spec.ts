@@ -46,6 +46,18 @@ describe('NotificationScheduler', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('aceita job de outro módulo uma vez só, na mesma rodada travada', async () => {
+    const { agendador } = montar();
+    const executar = jest.fn().mockResolvedValue(undefined);
+    agendador.registrar({ nome: 'tarefas-prazo', executar });
+    agendador.registrar({ nome: 'tarefas-prazo', executar });
+    expect(
+      agendador.jobs.filter((job) => job.nome === 'tarefas-prazo'),
+    ).toHaveLength(1);
+    expect(await agendador.rodar()).toBe(true);
+    expect(executar).toHaveBeenCalledTimes(1);
+  });
+
   it('sem a trava não executa jobs', async () => {
     const { agendador, redis } = montar(false);
     const executar = jest.fn();
