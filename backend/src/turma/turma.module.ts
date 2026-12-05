@@ -12,6 +12,8 @@ import {
   TurmaPlatformGlobalController,
 } from './turma-platform.controller';
 import { JornadaController } from './jornada.controller';
+import { ImportacaoAlunosController } from './importacao-alunos.controller';
+import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { JornadaEdicaoService } from './jornada-edicao.service';
 import { TurmaAvisosService } from './turma-avisos.service';
 import {
@@ -28,6 +30,7 @@ import {
     JornadaController,
     TurmaAvisosAdminController,
     TurmaAvisosPlatformController,
+    ImportacaoAlunosController,
   ],
   providers: [
     ...turmaProviders,
@@ -38,6 +41,7 @@ import {
     TurmaService,
     TurmaAvisosService,
     JornadaEdicaoService,
+    ImportacaoAlunosService,
   ],
   exports: [...turmaProviders, JornadaTurmaService, TurmaAcessoService],
 })
