@@ -1,0 +1,76 @@
+/* Folha do certificado: A4 paisagem (297 × 210), papel creme, moldura azul da marca.
+   As medidas usam cqi (largura da folha) para a tela e a impressão terem a mesma composição. */
+.cert-folha {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1040px;
+  aspect-ratio: 297 / 210;
+  margin: 0 auto;
+  background: var(--sp-paper);
+  color: var(--sp-black);
+  font-family: var(--font-family-brand);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .12), 0 18px 40px rgba(0, 0, 0, .22);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.cert-folha :where(p, span, strong, h1) { margin: 0; font-family: inherit; letter-spacing: normal; }
+
+.cert-folha .cert-moldura {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  margin: 0;
+  padding: 5.2cqi 6.4cqi 4.6cqi;
+  border: 1.1cqi solid var(--sp-blue);
+  outline: .25cqi solid var(--sp-blue);
+  outline-offset: -2.2cqi;
+  overflow: hidden;
+}
+
+.cert-folha .cert-topo { display: flex; align-items: center; justify-content: space-between; gap: 3cqi; }
+.cert-folha .cert-marca { width: 24cqi; }
+.cert-folha .cert-tipo { color: var(--sp-blue); font-size: 1.5cqi; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+
+.cert-folha .cert-corpo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqi; text-align: center; }
+.cert-folha .cert-frase { color: var(--sp-muted); font-size: 1.9cqi; font-weight: 600; line-height: 1.3; }
+.cert-folha .cert-nome { max-width: 92%; text-wrap: balance; color: var(--sp-black); font-size: 6.6cqi; line-height: .95; overflow-wrap: anywhere; }
+.cert-folha .cert-modulo {
+  max-width: 86%;
+  text-wrap: balance;
+  padding-bottom: .9cqi;
+  border-bottom: .5cqi solid var(--sp-yellow);
+  color: var(--sp-blue);
+  font-size: 3.4cqi;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.cert-folha .cert-detalhe { margin-top: .6cqi; color: var(--sp-black); font-size: 1.8cqi; font-weight: 600; }
+
+.cert-folha .cert-rodape { display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqi; padding-top: 2cqi; border-top: .15cqi solid var(--sp-sand); }
+.cert-folha .cert-emissor { max-width: 52%; color: var(--sp-muted); font-size: 1.45cqi; font-weight: 600; line-height: 1.35; }
+.cert-folha .cert-verificacao { display: grid; justify-items: end; gap: .3cqi; text-align: right; }
+.cert-folha .cert-rotulo { color: var(--sp-muted); font-size: 1.1cqi; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.cert-folha .cert-codigo { color: var(--sp-black); font-family: var(--font-family-mono); font-size: 2cqi; font-weight: 700; letter-spacing: .04em; }
+.cert-folha .cert-endereco { color: var(--sp-muted); font-size: 1.2cqi; font-weight: 600; }
+
+/* Revogado: a folha continua legível, com carimbo e sem cor de documento válido. */
+.cert-folha.is-revogado .cert-moldura { border-color: var(--sp-muted); outline-color: var(--sp-muted); }
+.cert-folha .cert-carimbo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: .8cqi 3cqi;
+  border: .5cqi solid var(--sp-red);
+  border-radius: 1cqi;
+  background: color-mix(in srgb, var(--sp-paper) 85%, transparent);
+  color: var(--sp-red);
+  font-size: 5cqi;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  opacity: .8;
+}

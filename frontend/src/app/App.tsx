@@ -21,11 +21,14 @@ const ConfirmEmail = lazy(() => import('@/pages/EmailVerification').then((module
 const PrivacyPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.PrivacyPage })));
 const TermsPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.TermsPage })));
 const NotFoundPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.NotFoundPage })));
+const CertificadoAlunoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoAlunoPage })));
+const CertificadoGestaoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoGestaoPage })));
+const VerificarCertificadoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.VerificarCertificadoPage })));
 export default function App() {
     const location = useLocation();
     // A transicao de rota anima por area. Sem isso, navegar entre secoes do aluno
     // (/ranking -> /aprender) remontaria a Home inteira a cada aba.
-    const animationKey = isStudentAreaPath(location.pathname) ? 'student' : location.pathname.startsWith('/admin') ? '/admin' : location.pathname;
+    const animationKey = location.pathname.includes('/certificados/') ? location.pathname : isStudentAreaPath(location.pathname) ? 'student' : location.pathname.startsWith('/admin') ? '/admin' : location.pathname;
     return (<AnimatePresence mode="wait">
       <Routes location={location} key={animationKey}>
         <Route path="/" element={<Suspense fallback={<PageLoading />}><Landing /></Suspense>}/>
@@ -45,6 +48,11 @@ export default function App() {
           <Route path="/conquistas"/>
           <Route path="/perfil"/>
         </Route>
+        {/* Certificado em página própria (sem o menu do aluno ou do console) para imprimir em A4. */}
+        <Route path="/perfil/certificados/:id" element={<PrivateRoute><Suspense fallback={<PageLoading />}><CertificadoAlunoPage /></Suspense></PrivateRoute>}/>
+        <Route path="/admin/certificados/:id" element={<PrivateRoute><Suspense fallback={<PageLoading />}><CertificadoGestaoPage /></Suspense></PrivateRoute>}/>
+        <Route path="/certificado/verificar" element={<Suspense fallback={<PageLoading />}><VerificarCertificadoPage /></Suspense>}/>
+        <Route path="/certificado/verificar/:codigo" element={<Suspense fallback={<PageLoading />}><VerificarCertificadoPage /></Suspense>}/>
         {/* Links antigos (/home/...) seguem funcionando e caem no caminho novo. */}
         <Route path="/home/*" element={<LegacyHomeRedirect />}/>
         <Route path="/admin/*" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AdminConsole /></Suspense></PrivateRoute>}/>
