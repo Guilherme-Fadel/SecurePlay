@@ -210,6 +210,8 @@ export interface LinhaImportacao {
   data_nascimento: string | null;
   situacao: 'valida' | 'invalida' | 'duplicada';
   motivos: string[];
+  /** Alertas que não impedem a criação, como nome que já existe em outra turma da escola. */
+  avisos?: string[];
 }
 
 export interface PreviaImportacao {
@@ -218,6 +220,8 @@ export interface PreviaImportacao {
   validas: number;
   invalidas: number;
   duplicadas: number;
+  /** Linhas prontas cujo nome já existe entre os alunos da escola (só aviso). */
+  ja_na_escola: number;
   /** Amarra a confirmação a esta prévia: se a turma ou o arquivo mudarem, o servidor recusa. */
   assinatura: string;
   linhas: LinhaImportacao[];

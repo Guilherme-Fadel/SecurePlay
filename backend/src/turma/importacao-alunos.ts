@@ -23,7 +23,12 @@ export interface LinhaPlanilha {
   data_nascimento: string | null;
   situacao: Situacao;
   motivos: string[];
+  /** Alertas que não impedem a criação (ex.: nome que já existe em outra turma da escola). */
+  avisos?: string[];
 }
+
+export const AVISO_JA_NA_ESCOLA =
+  'Já existe na escola um aluno com este nome. Confira se não é a mesma criança antes de criar outra conta.';
 
 const ALIASES: Record<string, Coluna> = {
   nome: 'nome',
@@ -276,6 +281,22 @@ export function marcarDuplicadas(
       ? { ...linha, situacao: 'duplicada', motivos }
       : linha;
   });
+}
+
+/**
+ * Aviso, sem bloquear, para linhas válidas cujo nome já existe entre os alunos da
+ * mesma escola (fora desta turma). Não entra na assinatura: só informa a gestão.
+ */
+export function marcarExistentesNaEscola(
+  linhas: LinhaPlanilha[],
+  nomesNaEscola: Iterable<string>,
+): LinhaPlanilha[] {
+  const naEscola = new Set([...nomesNaEscola].map(chaveDeNome));
+  return linhas.map((linha) =>
+    linha.situacao === 'valida' && naEscola.has(chaveDeNome(linha.nome))
+      ? { ...linha, avisos: [AVISO_JA_NA_ESCOLA] }
+      : linha,
+  );
 }
 
 /** Amarra a confirmação à prévia: mesma turma e as mesmas linhas válidas. */

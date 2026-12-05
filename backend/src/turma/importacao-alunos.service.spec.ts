@@ -13,6 +13,7 @@ import { TurmaProfessor } from './entities/turma-professor.entity';
 import { TurmaAcessoService } from './turma-acesso.service';
 import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { senhaUtilizavel } from '../auth/senha-inutilizavel';
+import { AVISO_JA_NA_ESCOLA } from './importacao-alunos';
 
 jest.mock('../dashboard/ranking-history', () => ({
   ensurePendingRankingSeasonsClosed: jest.fn().mockResolvedValue(undefined),
@@ -52,9 +53,26 @@ function montar() {
       active: true,
       name: 'Bruno Lima',
     },
+    // Mesma escola, outra turma: só aviso na prévia da turma 1.
+    {
+      id: 51,
+      role: Role.USER,
+      empresa_id: 10,
+      active: true,
+      name: 'carla  DIAS',
+    },
+    // Outra escola: nunca aparece para a escola 10.
+    {
+      id: 52,
+      role: Role.USER,
+      empresa_id: 20,
+      active: true,
+      name: 'Ana Souza',
+    },
   ];
   const vinculos: Array<{ usuario_id: number; turma_id: number }> = [
     { usuario_id: 50, turma_id: 1 },
+    { usuario_id: 51, turma_id: 4 },
   ];
   const professores = [{ turma_id: 1, usuario_id: 5 }];
   let proximoId = 100;
@@ -92,6 +110,32 @@ function montar() {
       Usuario,
       {
         ...porId('Usuario', contas),
+        createQueryBuilder: () => {
+          const filtros: Record<string, unknown> = {};
+          const qb = {
+            select: () => qb,
+            where: (_: string, params: Record<string, unknown>) => {
+              Object.assign(filtros, params);
+              return qb;
+            },
+            andWhere: (_: string, params?: Record<string, unknown>) => {
+              Object.assign(filtros, params ?? {});
+              return qb;
+            },
+            getRawMany: () =>
+              Promise.resolve(
+                contas
+                  .filter(
+                    (c) =>
+                      !!c.name &&
+                      c.empresa_id === filtros.empresaId &&
+                      c.role === filtros.role,
+                  )
+                  .map((c) => ({ name: c.name })),
+              ),
+          };
+          return qb;
+        },
         create: (dados: Partial<Usuario>) => ({ ...dados }),
         save: jest.fn((novas: Conta[]) => {
           for (const nova of novas) {
@@ -212,6 +256,37 @@ describe('ImportacaoAlunosService: escopo', () => {
     await expect(service.previa(9, 3, ARQUIVO)).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe('ImportacaoAlunosService: aviso de nome já na escola', () => {
+  it('avisa sem bloquear quando o nome existe em outra turma da mesma escola', async () => {
+    const { service } = montar();
+    const previa = await service.previa(1, 1, ARQUIVO);
+    expect(previa).toMatchObject({ validas: 2, ja_na_escola: 1 });
+    const carla = previa.linhas.find((l) => l.nome === 'Carla Dias')!;
+    expect(carla.situacao).toBe('valida');
+    expect(carla.avisos).toEqual([AVISO_JA_NA_ESCOLA]);
+    // Ana Souza só existe em outra escola: nenhum aviso, nenhum dado de fora.
+    const ana = previa.linhas.find((l) => l.nome === 'Ana Souza')!;
+    expect(ana.avisos).toBeUndefined();
+    expect(JSON.stringify(previa)).not.toMatch(/carla {2}DIAS|"id":5[12]/);
+  });
+
+  it('cada escola só compara com os próprios alunos', async () => {
+    const { service } = montar();
+    const previa = await service.previa(9, 2, ARQUIVO);
+    expect(previa.ja_na_escola).toBe(1);
+    const avisadas = previa.linhas.filter((l) => l.avisos?.length);
+    expect(avisadas.map((l) => l.nome)).toEqual(['Ana Souza']);
+  });
+
+  it('o aviso não muda a assinatura nem impede a criação', async () => {
+    const { service } = montar();
+    const { assinatura } = await service.previa(1, 1, ARQUIVO);
+    await expect(
+      service.confirmar(1, 1, ARQUIVO, assinatura),
+    ).resolves.toMatchObject({ criados: 2 });
   });
 });
 

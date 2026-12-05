@@ -5,6 +5,8 @@ import {
   lerPlanilha,
   limparTexto,
   marcarDuplicadas,
+  marcarExistentesNaEscola,
+  AVISO_JA_NA_ESCOLA,
   modeloCsv,
   separarCsv,
   validarNascimento,
@@ -193,5 +195,22 @@ describe('importação de alunos: duplicadas e assinatura', () => {
 describe('importação de alunos: modelo CSV', () => {
   it('é só o cabeçalho, com BOM e ponto e vírgula', () => {
     expect(modeloCsv()).toBe('\uFEFFnome;apelido;data_nascimento\r\n');
+  });
+});
+
+describe('marcarExistentesNaEscola', () => {
+  it('avisa só as linhas válidas com o mesmo nome (sem acento e caixa) e mantém a situação', () => {
+    const linhas = marcarDuplicadas(
+      lerPlanilha('nome\nJoão Silva\nJoao  silva\nMaria Reis\nAl'),
+      [],
+    );
+    const marcadas = marcarExistentesNaEscola(linhas, ['JOAO SILVA', 'Al']);
+    expect(marcadas.map((l) => [l.linha, l.situacao, l.avisos ?? []])).toEqual([
+      [2, 'valida', [AVISO_JA_NA_ESCOLA]],
+      [3, 'duplicada', []],
+      [4, 'valida', []],
+      [5, 'invalida', []],
+    ]);
+    expect(assinaturaDaPrevia(1, marcadas)).toBe(assinaturaDaPrevia(1, linhas));
   });
 });

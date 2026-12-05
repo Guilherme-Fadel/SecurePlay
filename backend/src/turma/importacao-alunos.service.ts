@@ -22,6 +22,7 @@ import {
   assinaturaDaPrevia,
   lerPlanilha,
   marcarDuplicadas,
+  marcarExistentesNaEscola,
 } from './importacao-alunos';
 
 /** Mesma validade da folha de convites da turma. */
@@ -107,6 +108,23 @@ export class ImportacaoAlunosService {
   }
 
   /**
+   * Nomes dos alunos (contas ativas ou não, sem anonimizados) da mesma escola da turma.
+   * A empresa vem sempre da turma, então nunca há nomes de outra escola; só serve ao
+   * aviso da prévia e o nome em si não volta ao cliente.
+   */
+  private async nomesNaEscola(manager: EntityManager, empresaId: number) {
+    const linhas = await manager
+      .getRepository(Usuario)
+      .createQueryBuilder('u')
+      .select('u.name', 'name')
+      .where('u.empresa_id = :empresaId', { empresaId })
+      .andWhere('u.role = :role', { role: Role.USER })
+      .andWhere('u.anonimizado_em IS NULL')
+      .getRawMany<{ name: string }>();
+    return linhas.map((linha) => linha.name);
+  }
+
+  /**
    * Primeira instrução da transação: trava a linha da turma (FOR UPDATE). Em REPEATABLE
    * READ o snapshot nasce na primeira leitura comum; travando antes de qualquer outra
    * leitura, confirmações concorrentes da mesma turma ficam em fila e a segunda só segue
@@ -136,9 +154,12 @@ export class ImportacaoAlunosService {
   }
 
   async previa(atorId: number, turmaId: number, arquivo: string) {
-    const { turma, linhas } = await this.avaliar(
-      { manager: this.dataSource.manager, atorId, turmaId },
-      arquivo,
+    const manager = this.dataSource.manager;
+    const avaliacao = await this.avaliar({ manager, atorId, turmaId }, arquivo);
+    const { turma } = avaliacao;
+    const linhas = marcarExistentesNaEscola(
+      avaliacao.linhas,
+      await this.nomesNaEscola(manager, turma.empresa_id),
     );
     const contar = (situacao: LinhaPlanilha['situacao']) =>
       linhas.filter((linha) => linha.situacao === situacao).length;
@@ -148,6 +169,7 @@ export class ImportacaoAlunosService {
       validas: contar('valida'),
       invalidas: contar('invalida'),
       duplicadas: contar('duplicada'),
+      ja_na_escola: linhas.filter((linha) => linha.avisos?.length).length,
       assinatura: assinaturaDaPrevia(turma.id, linhas),
       linhas,
     };

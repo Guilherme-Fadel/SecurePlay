@@ -72,6 +72,7 @@ function TabelaPrevia({ linhas }: { linhas: LinhaImportacao[] }) {
           <td data-label="Situação">
             <span className={`admin-user-status importacao-situacao ${situacao.classe}`}>{situacao.rotulo}</span>
             {linha.motivos.map((motivo) => <small key={motivo}>{motivo}</small>)}
+            {linha.avisos?.map((aviso) => <small key={aviso} className="importacao-aviso">{aviso}</small>)}
           </td>
         </tr>;
       })}</tbody>
@@ -90,6 +91,7 @@ function PassoPrevia({ nomeArquivo, previa, ocupado, onRecomecar, onConfirmar }:
     <p className="importacao-resumo" role="status">
       <strong>{nomeArquivo}</strong>: {plural(previa.total, 'linha', 'linhas')}, {plural(previa.validas, 'pronta', 'prontas')} para criar{problemas.map((texto) => `, ${texto}`).join('')}.
       {previa.validas < previa.total && ' Linhas com erro ou duplicadas não serão criadas; corrija a planilha e escolha o arquivo de novo se quiser incluí-las.'}
+      {previa.ja_na_escola > 0 && ` Atenção: ${plural(previa.ja_na_escola, 'nome já existe', 'nomes já existem')} na escola; confira se não são as mesmas crianças antes de criar.`}
     </p>
     <TabelaPrevia linhas={previa.linhas} />
     <div className="admin-console-setting-actions">

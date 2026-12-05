@@ -40,6 +40,7 @@
 .importacao-resumo { margin: 0 0 12px; font-size: 13px; }
 .importacao-previa { max-height: min(52vh, 480px); margin-bottom: 14px; overflow-y: auto; border: 1px solid var(--admin-console-border, var(--dashboard-border)); border-radius: 10px; }
 .importacao-previa td small { display: block; margin-top: 4px; }
+.importacao-previa td small.importacao-aviso { color: var(--warning); }
 .admin-user-status.importacao-situacao.is-error { background: var(--danger-soft); color: var(--danger); }
 @media print {
   body.imprimindo-folha .folha-acesso { grid-template-columns: repeat(4, 1fr); border: 0; }
