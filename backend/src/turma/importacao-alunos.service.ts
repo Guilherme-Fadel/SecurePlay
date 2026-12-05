@@ -87,7 +87,7 @@ export class ImportacaoAlunosService {
   }
 
   /**
-   * Com `travar`, a leitura é travada (FOR SHARE): no InnoDB ela lê o último commit,
+   * Com `travar`, a leitura é travada (FOR UPDATE; o TiDB não aceita FOR SHARE): lê o último commit,
    * não o snapshot da transação, então vê os alunos que outra confirmação acabou de criar.
    */
   private async nomesNaTurma(
@@ -102,7 +102,7 @@ export class ImportacaoAlunosService {
       .select('u.name', 'name')
       .where('ta.turma_id = :turmaId', { turmaId })
       .andWhere('u.anonimizado_em IS NULL');
-    if (travar) consulta.setLock('pessimistic_read');
+    if (travar) consulta.setLock('pessimistic_write');
     const linhas = await consulta.getRawMany<{ name: string }>();
     return linhas.map((linha) => linha.name);
   }

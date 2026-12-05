@@ -42,7 +42,7 @@ export async function vincularAlunoPorConvite(
       empresa_id: usuario.empresa_id,
       ativa: true,
     },
-    lock: { mode: 'pessimistic_read' },
+    lock: { mode: 'pessimistic_write' },
   });
   // Turma arquivada depois do convite: recusa em vez de cadastrar fora da turma.
   if (!turma)

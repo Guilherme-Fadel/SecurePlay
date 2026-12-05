@@ -370,7 +370,7 @@ describe('ImportacaoAlunosService: confirmação', () => {
     const naTransacao = leituras.slice(leituras.indexOf('<transação>') + 1);
     // REPEATABLE READ fixa o snapshot na primeira leitura comum: a trava vem antes.
     expect(naTransacao[0]).toBe('Turma:pessimistic_write');
-    expect(naTransacao).toContain('TurmaAluno.nomes:pessimistic_read');
+    expect(naTransacao).toContain('TurmaAluno.nomes:pessimistic_write');
     expect(naTransacao).not.toContain('TurmaAluno.nomes:sem trava');
     // A leitura de nomes fora da transação (checagem rápida) continua sem trava.
     const antes = leituras.slice(0, leituras.indexOf('<transação>'));

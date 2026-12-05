@@ -41,10 +41,10 @@ export async function withSeasonXpTransaction<T>(
     );
   }
   return repository.manager.transaction(async (manager) => {
-    // Créditos compartilham o lock; o fechamento usa FOR UPDATE e espera todos.
-    // O mês é definido somente após adquirir o lock compartilhado.
+    // Créditos e fechamento serializam pela linha de controle (FOR UPDATE: o TiDB
+    // não aceita LOCK IN SHARE MODE). O mês é definido só depois de adquirir o lock.
     await manager.query(
-      'SELECT id FROM ranking_tracking WHERE id = 1 LOCK IN SHARE MODE',
+      'SELECT id FROM ranking_tracking WHERE id = 1 FOR UPDATE',
     );
     // A linha do usuário existe antes de stats e serializa a criação concorrente.
     await manager

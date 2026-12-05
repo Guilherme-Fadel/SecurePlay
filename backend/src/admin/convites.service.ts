@@ -639,7 +639,7 @@ export class ConvitesService {
         : await this.dataSource.transaction(async (manager) => {
             const ativa = await manager.getRepository(Turma).findOne({
               where: { id: turmaId, empresa_id: empresaId, ativa: true },
-              lock: { mode: 'pessimistic_read' },
+              lock: { mode: 'pessimistic_write' },
             });
             if (!ativa)
               throw new BadRequestException(

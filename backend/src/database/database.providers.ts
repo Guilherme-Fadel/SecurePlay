@@ -6,6 +6,13 @@ function envFlag(name: string, fallback: boolean): boolean {
   return value === 'true' || value === '1' || value === 'yes';
 }
 
+function envInt(name: string, fallback: number, min: number, max: number) {
+  const value = Number.parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
+}
+
 export function createDatabaseDataSource(): DataSource {
   const isProduction = process.env.NODE_ENV === 'production';
   const useSsl = envFlag('DB_SSL', isProduction);
@@ -13,6 +20,8 @@ export function createDatabaseDataSource(): DataSource {
   const ca = encodedCa
     ? Buffer.from(encodedCa, 'base64').toString('utf8')
     : undefined;
+
+  const poolSize = envInt('DB_POOL_SIZE', 10, 1, 50);
 
   const dataSource = new DataSource({
     type: 'mysql',
@@ -32,13 +41,18 @@ export function createDatabaseDataSource(): DataSource {
           ...(ca ? { ca } : {}),
         }
       : undefined,
-    poolSize: 10,
+    poolSize,
     extra: {
       waitForConnections: true,
-      connectionLimit: 10,
+      connectionLimit: poolSize,
       queueLimit: 0,
       enableKeepAlive: true,
       keepAliveInitialDelay: 10000,
+      // Fecha conexões ociosas antes do corte do provedor (o TiDB Cloud derruba
+      // conexões paradas há ~340 s no endpoint público): sem isso o pool entrega
+      // uma conexão morta e a primeira consulta falha.
+      maxIdle: envInt('DB_POOL_MAX_IDLE', Math.min(poolSize, 4), 0, poolSize),
+      idleTimeout: envInt('DB_POOL_IDLE_TIMEOUT_MS', 60_000, 1_000, 300_000),
     },
   });
 
