@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, EntitySchema, MigrationInterface } from 'typeorm';
 import { Role } from '../../src/auth/roles.enum';
 import { Empresa } from '../../src/empresa/empresa.entity';
 import { Usuario } from '../../src/usuario/usuario.entity';
@@ -31,7 +31,13 @@ function fixturePort(): number {
  * Banco descartável do compose local `secureplay-turmas`: apaga o schema a cada
  * abertura. Nunca carrega .env nem AppModule.
  */
-export async function turmaFixture() {
+export async function turmaFixture(
+  extras: {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+    entidades?: Array<Function | EntitySchema>;
+    migracoes?: MigrationInterface[];
+  } = {},
+) {
   const source = await new DataSource({
     type: 'mysql',
     host: '127.0.0.1',
@@ -53,6 +59,7 @@ export async function turmaFixture() {
       TurmaModulo,
       TurmaAulaAbertura,
       ConviteTurma,
+      ...(extras.entidades ?? []),
     ],
     timezone: '-03:00',
     synchronize: true,
@@ -63,6 +70,7 @@ export async function turmaFixture() {
   const runner = source.createQueryRunner();
   try {
     await new CreateTurmas1793577600000().up(runner);
+    for (const migracao of extras.migracoes ?? []) await migracao.up(runner);
   } finally {
     await runner.release();
   }

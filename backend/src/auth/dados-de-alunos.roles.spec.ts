@@ -11,6 +11,7 @@ import {
   TurmaAvisosAdminController,
   TurmaAvisosPlatformController,
 } from '../turma/turma-avisos.controller';
+import { TarefasController } from '../turma/tarefas/tarefas.controller';
 import { TurmaPainelController } from '../admin/professor/turma-painel.controller';
 import { AdminController } from '../admin/admin.controller';
 import {
@@ -43,6 +44,7 @@ const CONTROLADORES_DE_GESTAO = [
   TurmaPlatformGlobalController,
   TurmaAvisosAdminController,
   TurmaAvisosPlatformController,
+  TarefasController,
   TurmaPainelController,
   AdminController,
   AdminUsuarioAtividadeController,
