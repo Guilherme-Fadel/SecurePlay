@@ -57,32 +57,40 @@ function montar() {
   ];
   const professores = [{ turma_id: 1, usuario_id: 5 }];
   let proximoId = 100;
-  const porId = <T extends { id: number }>(lista: T[]) => ({
-    findOne: jest.fn(({ where }: { where: { id: number } }) =>
-      Promise.resolve(lista.find((item) => item.id === where.id) ?? null),
+  /** Leituras na ordem em que chegam ao banco, com a trava pedida; `<transação>` marca o início. */
+  const leituras: string[] = [];
+  const porId = <T extends { id: number }>(nome: string, lista: T[]) => ({
+    findOne: jest.fn(
+      ({ where, lock }: { where: { id: number }; lock?: { mode: string } }) => {
+        leituras.push(`${nome}:${lock?.mode ?? 'sem trava'}`);
+        return Promise.resolve(
+          lista.find((item) => item.id === where.id) ?? null,
+        );
+      },
     ),
   });
   const repos = new Map<unknown, unknown>([
-    [Turma, porId(turmas)],
-    [Empresa, porId(empresas)],
+    [Turma, porId('Turma', turmas)],
+    [Empresa, porId('Empresa', empresas)],
     [
       TurmaProfessor,
       {
-        exists: jest.fn(({ where }: { where: (typeof professores)[0] }) =>
-          Promise.resolve(
+        exists: jest.fn(({ where }: { where: (typeof professores)[0] }) => {
+          leituras.push('TurmaProfessor:sem trava');
+          return Promise.resolve(
             professores.some(
               (p) =>
                 p.turma_id === where.turma_id &&
                 p.usuario_id === where.usuario_id,
             ),
-          ),
-        ),
+          );
+        }),
       },
     ],
     [
       Usuario,
       {
-        ...porId(contas),
+        ...porId('Usuario', contas),
         create: (dados: Partial<Usuario>) => ({ ...dados }),
         save: jest.fn((novas: Conta[]) => {
           for (const nova of novas) {
@@ -102,7 +110,12 @@ function montar() {
         }),
         createQueryBuilder: () => {
           let turmaId = 0;
+          let trava = 'sem trava';
           const qb = {
+            setLock: (modo: string) => {
+              trava = modo;
+              return qb;
+            },
             innerJoin: () => qb,
             select: () => qb,
             andWhere: () => qb,
@@ -110,14 +123,16 @@ function montar() {
               turmaId = params.turmaId;
               return qb;
             },
-            getRawMany: () =>
-              Promise.resolve(
+            getRawMany: () => {
+              leituras.push(`TurmaAluno.nomes:${trava}`);
+              return Promise.resolve(
                 vinculos
                   .filter((v) => v.turma_id === turmaId)
                   .map((v) => ({
                     name: contas.find((c) => c.id === v.usuario_id)?.name,
                   })),
-              ),
+              );
+            },
           };
           return qb;
         },
@@ -127,9 +142,10 @@ function montar() {
   const manager = { getRepository: (entity: unknown) => repos.get(entity) };
   const dataSource = {
     manager,
-    transaction: jest.fn((trabalho: (m: typeof manager) => unknown) =>
-      Promise.resolve(trabalho(manager)),
-    ),
+    transaction: jest.fn((trabalho: (m: typeof manager) => unknown) => {
+      leituras.push('<transação>');
+      return Promise.resolve(trabalho(manager));
+    }),
   };
   const audit = { registrar: jest.fn().mockResolvedValue(undefined) };
   const service = new ImportacaoAlunosService(
@@ -137,7 +153,7 @@ function montar() {
     new TurmaAcessoService(dataSource as never),
     audit as never,
   );
-  return { service, audit, contas, vinculos, dataSource };
+  return { service, audit, contas, vinculos, dataSource, leituras };
 }
 
 const ARQUIVO =
@@ -266,5 +282,20 @@ describe('ImportacaoAlunosService: confirmação', () => {
       service.confirmar(1, 1, `${ARQUIVO}\nDavi Melo;;`, assinatura),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(contas).toHaveLength(total);
+  });
+
+  it('na transação a turma é travada antes de qualquer leitura e os nomes são lidos com trava', async () => {
+    const { service, leituras } = montar();
+    const { assinatura } = await service.previa(5, 1, ARQUIVO);
+    leituras.length = 0;
+    await service.confirmar(5, 1, ARQUIVO, assinatura);
+    const naTransacao = leituras.slice(leituras.indexOf('<transação>') + 1);
+    // REPEATABLE READ fixa o snapshot na primeira leitura comum: a trava vem antes.
+    expect(naTransacao[0]).toBe('Turma:pessimistic_write');
+    expect(naTransacao).toContain('TurmaAluno.nomes:pessimistic_read');
+    expect(naTransacao).not.toContain('TurmaAluno.nomes:sem trava');
+    // A leitura de nomes fora da transação (checagem rápida) continua sem trava.
+    const antes = leituras.slice(0, leituras.indexOf('<transação>'));
+    expect(antes).toContain('TurmaAluno.nomes:sem trava');
   });
 });

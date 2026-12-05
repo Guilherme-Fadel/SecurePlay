@@ -85,16 +85,38 @@ export class ImportacaoAlunosService {
       );
   }
 
-  private async nomesNaTurma(manager: EntityManager, turmaId: number) {
-    const linhas = await manager
+  /**
+   * Com `travar`, a leitura é travada (FOR SHARE): no InnoDB ela lê o último commit,
+   * não o snapshot da transação, então vê os alunos que outra confirmação acabou de criar.
+   */
+  private async nomesNaTurma(
+    manager: EntityManager,
+    turmaId: number,
+    travar = false,
+  ) {
+    const consulta = manager
       .getRepository(TurmaAluno)
       .createQueryBuilder('ta')
       .innerJoin(Usuario, 'u', 'u.id = ta.usuario_id')
       .select('u.name', 'name')
       .where('ta.turma_id = :turmaId', { turmaId })
-      .andWhere('u.anonimizado_em IS NULL')
-      .getRawMany<{ name: string }>();
+      .andWhere('u.anonimizado_em IS NULL');
+    if (travar) consulta.setLock('pessimistic_read');
+    const linhas = await consulta.getRawMany<{ name: string }>();
     return linhas.map((linha) => linha.name);
+  }
+
+  /**
+   * Primeira instrução da transação: trava a linha da turma (FOR UPDATE). Em REPEATABLE
+   * READ o snapshot nasce na primeira leitura comum; travando antes de qualquer outra
+   * leitura, confirmações concorrentes da mesma turma ficam em fila e a segunda só segue
+   * depois do commit da primeira.
+   */
+  private async travarTurma(manager: EntityManager, turmaId: number) {
+    await manager.getRepository(Turma).findOne({
+      where: { id: turmaId },
+      lock: { mode: 'pessimistic_write' },
+    });
   }
 
   /** Escopo primeiro (fora dele = 404), depois o arquivo e a duplicidade na turma. */
@@ -108,7 +130,7 @@ export class ImportacaoAlunosService {
     await this.validarTurma(manager, turma);
     const linhas = marcarDuplicadas(
       lerPlanilha(arquivo),
-      await this.nomesNaTurma(manager, turma.id),
+      await this.nomesNaTurma(manager, turma.id, lock),
     );
     return { turma, linhas };
   }
@@ -132,8 +154,9 @@ export class ImportacaoAlunosService {
   }
 
   /**
-   * Cria as linhas válidas da prévia em uma transação, com a turma travada. Reenvio ou
-   * duplo clique encontram os nomes já na turma: a assinatura muda e nada é criado.
+   * Cria as linhas válidas da prévia em uma transação, com a turma travada antes de
+   * qualquer leitura e os nomes da turma lidos com trava. Reenvio ou duplo clique
+   * encontram os nomes já na turma: a assinatura muda e nada é criado.
    */
   async confirmar(
     atorId: number,
@@ -152,6 +175,7 @@ export class ImportacaoAlunosService {
     await ensurePendingRankingSeasonsClosed(this.dataSource);
     return this.dataSource
       .transaction(async (manager) => {
+        await this.travarTurma(manager, turmaId);
         const atual = await this.avaliar(
           { manager, atorId, turmaId, lock: true },
           arquivo,
