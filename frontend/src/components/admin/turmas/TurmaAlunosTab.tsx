@@ -16,6 +16,7 @@ import { AvisoTurmaDialog } from './AvisoTurmaDialog';
 import { ExportarCsv } from '../ExportarCsv';
 import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
 import { ImportarAlunosDialog } from './ImportarAlunosDialog';
+import { CertificadosAlunoDialog } from './CertificadosAlunoDialog';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
@@ -89,6 +90,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
   const [retirar, setRetirar] = useState<AlunoDaTurma | null>(null);
   const [atividade, setAtividade] = useState<AlunoDaTurma | null>(null);
   const [redefinindo, setRedefinindo] = useState<AlunoDaTurma | null>(null);
+  const [certificados, setCertificados] = useState<AlunoDaTurma | null>(null);
   const [folha, setFolha] = useState(false);
   const [importando, setImportando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -120,6 +122,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
           { key: 'entrada', label: 'Na turma desde', render: (aluno) => dataCurta(aluno.entrou_em) },
           { key: 'acoes', label: 'Ações', render: (aluno: AlunoDaTurma) => <div className="flex flex-wrap gap-1">
             <AppButton variant="ghost" size="sm" onClick={() => setAtividade(aluno)}>Atividade</AppButton>
+            <AppButton variant="ghost" size="sm" onClick={() => setCertificados(aluno)}>Certificados</AppButton>
             <AppButton variant="ghost" size="sm" onClick={() => setRedefinindo(aluno)}>Redefinir acesso</AppButton>
             {escopo.gestao && <AppButton variant="ghost" size="sm" onClick={() => setRetirar(aluno)}>Retirar</AppButton>}
           </div> },
@@ -144,6 +147,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de alunos da turma" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />
       {atividade && <AtividadeAlunoDialog turmaId={turmaId} aluno={atividade} onClose={() => setAtividade(null)} />}
+      {certificados && <CertificadosAlunoDialog aluno={certificados} onClose={() => setCertificados(null)} />}
       {redefinindo && <RedefinirAcessoDialog turmaId={turmaId} aluno={redefinindo} onClose={() => setRedefinindo(null)} />}
       {folha && <FolhaAcessoDialog turmaId={turmaId} turmaNome={turmaNome} onClose={() => setFolha(false)} />}
       {importando && <ImportarAlunosDialog turmaId={turmaId} turmaNome={turmaNome} empresaId={escopo.empresaId} onClose={() => setImportando(false)} onImportados={query.refetch} />}
