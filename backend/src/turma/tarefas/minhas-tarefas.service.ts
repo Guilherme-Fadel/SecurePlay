@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
-import { Role } from '../../auth/roles.enum';
-import { Turma } from '../entities/turma.entity';
-import { TurmaAluno } from '../entities/turma-aluno.entity';
 import { TurmaAcessoService } from '../turma-acesso.service';
+import { turmaDoAluno } from '../turma-do-aluno';
 import { TurmaTarefa } from './turma-tarefa.entity';
 import { conclusoes } from './tarefas-progresso';
 import {
@@ -79,7 +77,11 @@ export class MinhasTarefasService {
   ) {}
 
   async listar(usuarioId: number): Promise<MinhasTarefas> {
-    const turma = await this.turmaDoAluno(usuarioId);
+    const turma = await turmaDoAluno(
+      this.dataSource.manager,
+      this.acesso,
+      usuarioId,
+    );
     if (!turma) return { pendentes: [], concluidas: [] };
     const manager = this.dataSource.manager;
     const agora = new Date();
@@ -111,20 +113,5 @@ export class MinhasTarefasService {
       (b.feita_em ?? '').localeCompare(a.feita_em ?? ''),
     );
     return { pendentes, concluidas: concluidas.slice(0, CONCLUIDAS_VISIVEIS) };
-  }
-
-  /** Papel e escola vêm do banco; turma arquivada ou de outra escola não mostra nada. */
-  private async turmaDoAluno(usuarioId: number): Promise<Turma | null> {
-    const ator = await this.acesso.carregarAtor(usuarioId);
-    if (ator.role !== Role.USER || !ator.empresa_id) return null;
-    const manager = this.dataSource.manager;
-    const vinculo = await manager
-      .getRepository(TurmaAluno)
-      .findOne({ where: { usuario_id: ator.id } });
-    if (!vinculo) return null;
-    const turma = await manager.getRepository(Turma).findOne({
-      where: { id: vinculo.turma_id, empresa_id: ator.empresa_id },
-    });
-    return turma?.ativa ? turma : null;
   }
 }
