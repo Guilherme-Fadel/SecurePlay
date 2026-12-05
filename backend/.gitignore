@@ -45,3 +45,6 @@ pids
 *.pid.lock
 
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Backups locais do MySQL (npm run db:backup): cifrados, mas com dados pessoais.
+/backups/

@@ -30,6 +30,9 @@
     "db:hml": "node scripts/apply-database-hml.cjs",
     "db:pilot-schema": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register scripts/apply-pilot-schema.cjs",
     "db:pilot-lessons": "node --env-file=.env scripts/import-pilot-lessons.cjs",
+    "db:backup": "node --env-file-if-exists=.env scripts/backup-mysql.cjs backup",
+    "db:backup-restore-test": "node --env-file-if-exists=.env scripts/backup-mysql.cjs restore-test",
+    "test:backup": "node --test scripts/backup-mysql.test.cjs",
     "s3:cors": "node --env-file=.env scripts/apply-s3-cors.cjs"
   },
   "dependencies": {

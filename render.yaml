@@ -7,6 +7,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # /health confere banco e Redis (timeout de 2 s) e responde 503 se algum falhar; / é só liveness.
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -74,3 +75,13 @@ services:
         sync: false
       - key: S3_FORCE_PATH_STYLE
         value: "false"
+      # Alertas de erro (Sentry). Vazio = desligado. Ver docs/backup-e-monitoramento.md.
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        sync: false
+      # 0 a 1; vazio = 0 (só erros, sem tracing).
+      - key: SENTRY_TRACES_SAMPLE_RATE
+        sync: false
+      # O backup (npm run db:backup) não roda neste serviço: a imagem só leva dist/, e a
+      # BACKUP_ENCRYPTION_KEY não deve ficar no ambiente da API. Ver docs/backup-e-monitoramento.md.
