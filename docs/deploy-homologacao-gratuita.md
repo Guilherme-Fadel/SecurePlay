@@ -4,7 +4,7 @@ Este guia publica a aplicação sem alterar sua stack principal:
 
 - **Frontend:** Cloudflare Pages (`*.pages.dev`)
 - **API:** Render Free (`*.onrender.com`)
-- **Banco:** Aiven for MySQL Free
+- **Banco:** TiDB Cloud Starter (compatível com MySQL; o Aiven MySQL Free foi encerrado em 21/12/2026, veja `migracao-banco-tidb.md`)
 - **Cache/sessões:** Aiven for Valkey Free
 - **Mídias:** Cloudflare R2, opcional durante a homologação
 
@@ -23,22 +23,13 @@ O Codex pode preparar o código, conduzir a navegação, configurar os serviços
 
 ## Ordem recomendada
 
-### 1. Aiven
+### 1. Banco (TiDB Cloud Starter) e cache (Aiven Valkey)
 
-Crie um projeto e dois serviços no plano **Free**:
+**Banco.** No [TiDB Cloud](https://tidbcloud.com), crie uma instância **Starter** na região AWS `us-east-1` (N. Virginia, a mesma do Render) e um banco `secureplay`. Em **Connect**, gere a senha e copie host, porta (4000), usuário (com prefixo, ex.: `xxxx.root`) e senha para o Render. A CA é pública: deixe `DB_CA_CERT_BASE64` vazio, com `DB_SSL=true` e `DB_SSL_REJECT_UNAUTHORIZED=true`. Crie o schema com `npm run db:migrate` (nunca com `DB_SYNCHRONIZE=true`). Para trazer dados de outro MySQL, siga `migracao-banco-tidb.md`.
 
-- MySQL, nome sugerido `secureplay-mysql`.
-- Valkey, nome sugerido `secureplay-valkey`.
+**Cache.** No Aiven, crie um serviço **Valkey** no plano Free (nome sugerido `secureplay-valkey`) e use a URI do serviço como `REDIS_URL`. O backend aceita `valkeys://`, `rediss://`, `valkey://` e `redis://`.
 
-No MySQL, copie individualmente host, porta, usuário, senha e nome do banco para o formulário de variáveis do Render. Baixe também o certificado CA e converta-o localmente para Base64:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('ca.pem'))
-```
-
-Cole apenas o resultado em `DB_CA_CERT_BASE64` no Render. Não salve credenciais nem o certificado no repositório.
-
-No Valkey, use a URI do serviço como `REDIS_URL`. O backend aceita `valkeys://`, `rediss://`, `valkey://` e `redis://`.
+Não salve credenciais nem certificados no repositório.
 
 ### 2. Armazenamento de mídia (bucket S3)
 
@@ -85,7 +76,7 @@ O arquivo `render.yaml` descreve a API. No Render:
 1. Conecte o repositório GitHub `Guilherme-Fadel/SecurePlay`.
 2. Crie um Blueprint a partir de `render.yaml`.
 3. Confirme o plano `Free`.
-4. Preencha as variáveis marcadas como secretas com os valores do Aiven e, se habilitado, do R2.
+4. Preencha as variáveis marcadas como secretas com os valores do TiDB Cloud, do Aiven (Valkey) e, se habilitado, do R2.
 5. Em `CORS_ORIGIN`, use temporariamente a futura URL do Pages ou atualize-a após criar o frontend.
 6. Aguarde `GET /health` retornar `{ "status": "ok" }`.
 

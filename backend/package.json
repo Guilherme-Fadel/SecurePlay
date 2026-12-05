@@ -33,6 +33,8 @@
     "db:backup": "node --env-file-if-exists=.env scripts/backup-mysql.cjs backup",
     "db:backup-restore-test": "node --env-file-if-exists=.env scripts/backup-mysql.cjs restore-test",
     "test:backup": "node --test scripts/backup-mysql.test.cjs",
+    "db:migrar-banco": "node --env-file-if-exists=.env scripts/migrar-banco.cjs",
+    "test:migrar-banco": "node --test scripts/migrar-banco.test.cjs",
     "s3:cors": "node --env-file=.env scripts/apply-s3-cors.cjs"
   },
   "dependencies": {

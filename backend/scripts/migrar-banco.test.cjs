@@ -1,0 +1,73 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const m = require('./migrar-banco.cjs');
+
+const base = {
+  TARGET_DB_HOST: 'gateway01.us-east-1.prod.aws.tidbcloud.com',
+  TARGET_DB_USER: 'abc.root',
+  TARGET_DB_PASSWORD: 'segredo',
+  TARGET_DB_NAME: 'secureplay',
+};
+
+test('destino só usa TARGET_* e não herda a origem', () => {
+  assert.throws(() => m.targetConfig({ DB_HOST: 'aiven', DB_USER: 'u', DB_NAME: 'x' }), /TARGET_DB_HOST/);
+  const cfg = m.targetConfig(base);
+  assert.equal(cfg.port, 4000);
+  assert.equal(cfg.ssl, true);
+  assert.equal(cfg.rejectUnauthorized, true);
+  assert.equal(cfg.ca, undefined);
+});
+
+test('TLS verifica o certificado com o nome do host', () => {
+  const o = m.opcoes(m.targetConfig(base));
+  assert.equal(o.ssl.rejectUnauthorized, true);
+  assert.equal(o.ssl.servername, base.TARGET_DB_HOST);
+  assert.equal(o.multipleStatements, false);
+});
+
+test('recusa origem e destino iguais', () => {
+  const a = { host: 'H', port: 3306, database: 'db' };
+  assert.equal(m.mesmoBanco(a, { host: 'h', port: '3306', database: 'db' }), true);
+  assert.equal(m.mesmoBanco(a, { host: 'h', port: 4000, database: 'db' }), false);
+});
+
+test('AUTO_ID_CACHE=1 só no TiDB e só com AUTO_INCREMENT', () => {
+  const ddl = 'CREATE TABLE `t` (`id` int NOT NULL AUTO_INCREMENT, PRIMARY KEY (`id`)) ENGINE=InnoDB AUTO_INCREMENT=42;';
+  assert.match(m.ajustarCreateTable(ddl, true), /AUTO_INCREMENT=42 AUTO_ID_CACHE=1$/);
+  assert.doesNotMatch(m.ajustarCreateTable(ddl, false), /AUTO_ID_CACHE/);
+  assert.doesNotMatch(m.ajustarCreateTable('CREATE TABLE `x` (`a` int)', true), /AUTO_ID_CACHE/);
+});
+
+test('view sem DEFINER', () => {
+  const v = m.ajustarCreateView('CREATE ALGORITHM=UNDEFINED DEFINER=`avnadmin`@`%` SQL SECURITY DEFINER VIEW `v` AS select 1');
+  assert.doesNotMatch(v, /DEFINER=/);
+  assert.match(v, /SQL SECURITY INVOKER/);
+});
+
+function connFake(linhas) {
+  return {
+    escapeId: (n) => '`' + n + '`',
+    query: async (sql, params) => {
+      const limite = params[params.length - 1];
+      const depois = params.length > 1 ? params[0] : null;
+      const resto = linhas.filter((l) => depois === null || l.id > depois).slice(0, limite);
+      return [resto];
+    },
+  };
+}
+
+test('lê em lotes pela chave primária sem repetir nem pular', async () => {
+  const linhas = Array.from({ length: 1203 }, (_, i) => ({ id: i + 1 }));
+  const vistos = [];
+  for await (const lote of m.lerEmLotes(connFake(linhas), 't', ['id'], 500)) vistos.push(...lote.map((l) => l.id));
+  assert.equal(vistos.length, 1203);
+  assert.equal(new Set(vistos).size, 1203);
+});
+
+test('checksum muda quando um valor muda', async () => {
+  const a = await m.checksum(connFake([{ id: 1, n: 'a' }]), 't', ['id']);
+  const b = await m.checksum(connFake([{ id: 1, n: 'b' }]), 't', ['id']);
+  assert.equal(a.linhas, 1);
+  assert.notEqual(a.sha256, b.sha256);
+});

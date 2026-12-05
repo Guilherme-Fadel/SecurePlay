@@ -22,6 +22,8 @@ services:
         sync: false
       - key: PUBLIC_SITE_URL
         sync: false
+      # Banco: TiDB Cloud Starter (compatível com MySQL, porta 4000, TLS com CA pública:
+      # deixe DB_CA_CERT_BASE64 vazio). Roteiro em docs/migracao-banco-tidb.md.
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -38,8 +40,10 @@ services:
         value: "true"
       - key: DB_CA_CERT_BASE64
         sync: false
+      # Schema só por migração (npm run db:migrate). Com synchronize ligado o TypeORM
+      # altera tabelas sozinho no boot, o que o TiDB não aceita em todos os casos.
       - key: DB_SYNCHRONIZE
-        value: "true"
+        value: "false"
       - key: REDIS_URL
         sync: false
       - key: MFA_ENCRYPTION_KEY
