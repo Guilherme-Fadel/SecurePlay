@@ -1,11 +1,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// O dicionário é a fonte da verdade do servidor: a Palavra Secreta é conferida no backend.
 const DICTIONARY_PATH = path.join(
   __dirname,
   '..',
-  'public',
-  'dictionaries',
+  '..',
+  'backend',
+  'src',
+  'arcade',
+  'games',
   'palavra-valid-words-5.txt',
 );
 

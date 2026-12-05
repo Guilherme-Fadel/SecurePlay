@@ -15,7 +15,7 @@ import { CompanyFeaturesService } from '../common/features/company-features.serv
 import { RedisService } from '../redis/redis.service';
 import { TokenService } from './token.service';
 import { ArcadeRun } from './entities/arcade-run.entity';
-import { ArcadeGame } from './entities/arcade-game.entity';
+import { ArcadeGame, spendsToken } from './entities/arcade-game.entity';
 import { ArcadeRunStore } from './arcade-run.store';
 import { UsuarioArcadeStats } from './entities/usuario-arcade-stats.entity';
 import { SubmitRunDto } from './dto/arcade.dto';
@@ -78,18 +78,13 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
       run.id,
     );
     if (replay) return replay;
-    const charged = await this.tokens.hasRunReceipt(user, runId);
-    if (!charged) {
-      await this.features.requireGame(user, run.slug);
-      if (run.expires_at.getTime() <= Date.now())
-        throw new BadRequestException('Partida expirada.');
-      if ((await this.tokens.getState(user)).balance <= 0)
-        throw new ForbiddenException('Sem tentativas no momento.');
-    }
+    const paid = spendsToken(run.game_type);
+    const charged = paid && (await this.tokens.hasRunReceipt(user, runId));
+    if (!charged) await this.assertFirstCharge(run, paid);
     // Persistir a correção antes do débito permite recuperar automaticamente um
     // crash/rollback SQL posterior ao recibo Redis sem pedir nova resposta ao aluno.
     const initialDebit = await this.runs.reserve(run, dto);
-    if (!initialDebit && !charged) {
+    if (paid && !initialDebit && !charged) {
       // Outro processo pode estar entre a reserva e o recibo. Aguardar brevemente
       // sem segurar conexão/lock SQL. Recibo perdido nunca autoriza novo débito.
       for (let attempt = 0; attempt < 20; attempt++) {
@@ -106,11 +101,23 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
     return this.finish(run, initialDebit);
   }
 
+  /** Toda primeira cobrança exige a permissão atual, prazo válido e saldo. */
+  private async assertFirstCharge(run: ArcadeRun, paid: boolean) {
+    await this.features.requireGame(run.usuario_id, run.slug);
+    // Jogo gratuito já corrigido no servidor (última tentativa gravada) não perde o
+    // resultado por virar o dia entre a tentativa e a confirmação.
+    if (run.expires_at.getTime() <= Date.now() && (paid || !run.correction))
+      throw new BadRequestException('Partida expirada.');
+    if (paid && (await this.tokens.getState(run.usuario_id)).balance <= 0)
+      throw new ForbiddenException('Sem tentativas no momento.');
+  }
+
   private async finish(
     run: ArcadeRun,
     initialDebit = false,
   ): Promise<ArcadeResult> {
     const user = run.usuario_id;
+    const paid = spendsToken(run.game_type);
     let debitAttempted = false;
     let result: ArcadeResult;
     try {
@@ -129,7 +136,10 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
           const correction = current.correction;
           // Uma cobrança já confirmada é finalizada mesmo após expiração/desativação;
           // toda primeira cobrança ainda exige a permissão atual e prazo válido.
-          if (!(await this.tokens.hasRunReceipt(user, current.run_id))) {
+          if (
+            paid &&
+            !(await this.tokens.hasRunReceipt(user, current.run_id))
+          ) {
             if (!initialDebit)
               throw new ServiceUnavailableException(
                 'Partida aguardando recuperação; nenhuma ficha adicional foi cobrada.',
@@ -144,11 +154,19 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
             context.createdAt,
           );
           debitAttempted = true;
-          const consumed = await this.tokens.consumeForRun(
-            user,
-            current.run_id,
-            current.expires_at,
-          );
+          // Jogo gratuito: não há débito; a trava da partida (completed + registro de
+          // conclusão) é o que impede receber a recompensa duas vezes.
+          const consumed = paid
+            ? await this.tokens.consumeForRun(
+                user,
+                current.run_id,
+                current.expires_at,
+              )
+            : {
+                ok: true,
+                expired: false,
+                state: await this.tokens.getState(user),
+              };
           if (consumed.expired) {
             debitAttempted = false;
             throw new BadRequestException('Partida expirada.');
@@ -192,7 +210,7 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
         },
       );
     } catch (error) {
-      if (initialDebit && !debitAttempted) {
+      if (paid && initialDebit && !debitAttempted) {
         try {
           await this.releaseUncharged(run);
         } catch {
@@ -247,7 +265,10 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
       for (const run of pending) {
         this.cursor = run.id;
         try {
-          if (await this.tokens.hasRunReceipt(run.usuario_id, run.run_id))
+          if (
+            !spendsToken(run.game_type) ||
+            (await this.tokens.hasRunReceipt(run.usuario_id, run.run_id))
+          )
             await this.finish(run);
           else if (
             run.submitted_at &&

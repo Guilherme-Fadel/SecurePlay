@@ -4,10 +4,14 @@ const path = require('node:path');
 const ENGLISH_WORDS = require('an-array-of-english-words');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
+// O dicionário é a fonte da verdade do servidor: a Palavra Secreta é conferida no backend.
 const OUTPUT_PATH = path.join(
   ROOT_DIR,
-  'public',
-  'dictionaries',
+  '..',
+  'backend',
+  'src',
+  'arcade',
+  'games',
   'palavra-valid-words-5.txt',
 );
 

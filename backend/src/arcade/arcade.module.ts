@@ -10,8 +10,10 @@ import { questionProviders } from '../question/question.providers';
 import { QuizRelampagoHandler } from './games/quiz-relampago.handler';
 import { PhishingHandler } from './games/phishing.handler';
 import { DataClassifyHandler } from './games/data-classify.handler';
+import { PalavraHandler } from './games/palavra.handler';
 import { ArcadeSubmissionService } from './arcade-submission.service';
 import { ArcadeRunStore } from './arcade-run.store';
+import { PalavraRunService } from './palavra-run.service';
 import { ArcadeConteudoController } from './admin/arcade-conteudo.controller';
 import { ArcadeConteudoService } from './admin/arcade-conteudo.service';
 
@@ -25,9 +27,11 @@ import { ArcadeConteudoService } from './admin/arcade-conteudo.service';
     QuizRelampagoHandler,
     PhishingHandler,
     DataClassifyHandler,
+    PalavraHandler,
     ArcadeService,
     ArcadeSubmissionService,
     ArcadeRunStore,
+    PalavraRunService,
     ArcadeConteudoService,
   ],
   exports: [TokenService],

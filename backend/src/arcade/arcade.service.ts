@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Logger,
   OnModuleInit,
 } from '@nestjs/common';
 import { Repository } from 'typeorm';
@@ -15,7 +16,8 @@ import { GameHandler } from './games/game-handler';
 import { QuizRelampagoHandler } from './games/quiz-relampago.handler';
 import { PhishingHandler } from './games/phishing.handler';
 import { DataClassifyHandler } from './games/data-classify.handler';
-import { SubmitRunDto } from './dto/arcade.dto';
+import { PalavraRunService } from './palavra-run.service';
+import { PalavraGuessDto, SubmitRunDto } from './dto/arcade.dto';
 import { ArcadeSubmissionService } from './arcade-submission.service';
 import { CompanyFeaturesService } from '../common/features/company-features.service';
 const RUN_TTL_SECONDS = 30 * 60;
@@ -28,6 +30,7 @@ interface StoredRun {
 }
 @Injectable()
 export class ArcadeService implements OnModuleInit {
+  private readonly logger = new Logger(ArcadeService.name);
   constructor(
     @Inject('ARCADE_GAME_REPOSITORY')
     private readonly gameRepository: Repository<ArcadeGame>,
@@ -40,6 +43,7 @@ export class ArcadeService implements OnModuleInit {
     private readonly dataItemRepository: Repository<DataItem>,
     private readonly companyFeatures: CompanyFeaturesService,
     private readonly submissions: ArcadeSubmissionService,
+    private readonly palavra: PalavraRunService,
   ) {}
   async onModuleInit() {
     const seeds: Partial<ArcadeGame>[] = [
@@ -83,7 +87,7 @@ export class ArcadeService implements OnModuleInit {
       },
       {
         slug: 'termotech',
-        game_type: ArcadeGameType.CLIENT_ONLY,
+        game_type: ArcadeGameType.PALAVRA,
         title: 'Termo Tech',
         description: 'Decifre a palavra de tecnologia do dia em 6 tentativas.',
         tag: 'Puzzle diario',
@@ -109,7 +113,32 @@ export class ArcadeService implements OnModuleInit {
         await this.gameRepository.save(existing);
       }
     }
+    await this.promotePalavra();
     await this.seedDataItems();
+  }
+  /**
+   * A Palavra Secreta deixou de ser `client_only`. A migração 1794960000000 faz a troca;
+   * aqui só cobre bancos com synchronize (enum já atualizado) em que ela ainda não rodou.
+   * Só atualiza quando o enum já aceita `palavra`, para nunca gravar valor inválido.
+   */
+  private async promotePalavra() {
+    try {
+      const [column] = await this.gameRepository.query<Array<{ type: string }>>(
+        "SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'arcade_game' AND COLUMN_NAME = 'game_type'",
+      );
+      if (!column?.type.includes(`'${ArcadeGameType.PALAVRA}'`)) {
+        this.logger.warn(
+          'Palavra Secreta aguardando a migração ArcadePalavraServidor1794960000000',
+        );
+        return;
+      }
+      await this.gameRepository.update(
+        { slug: 'termotech', game_type: ArcadeGameType.CLIENT_ONLY },
+        { game_type: ArcadeGameType.PALAVRA },
+      );
+    } catch {
+      this.logger.warn('Não foi possível atualizar o tipo da Palavra Secreta');
+    }
   }
   private async seedDataItems() {
     const count = await this.dataItemRepository.count();
@@ -227,6 +256,9 @@ export class ArcadeService implements OnModuleInit {
     if (game.game_type === ArcadeGameType.CLIENT_ONLY) {
       throw new BadRequestException('Este jogo não usa fichas.');
     }
+    // Diária e sem ficha: devolve a partida do dia e conclui recompensa pendente.
+    if (game.game_type === ArcadeGameType.PALAVRA)
+      return this.palavra.start(usuario_id, game);
     const tokens = await this.tokenService.getState(usuario_id);
     if (tokens.balance <= 0) {
       const secs = tokens.nextRegenInSeconds;
@@ -267,5 +299,8 @@ export class ArcadeService implements OnModuleInit {
   }
   submit(usuario_id: number, runId: string, dto: SubmitRunDto) {
     return this.submissions.submit(usuario_id, runId, dto);
+  }
+  guess(usuario_id: number, runId: string, dto: PalavraGuessDto) {
+    return this.palavra.guess(usuario_id, runId, dto);
   }
 }

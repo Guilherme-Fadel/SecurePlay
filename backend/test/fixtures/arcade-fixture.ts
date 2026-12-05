@@ -33,10 +33,12 @@ import { TokenService } from '../../src/arcade/token.service';
 import { QuizRelampagoHandler } from '../../src/arcade/games/quiz-relampago.handler';
 import { PhishingHandler } from '../../src/arcade/games/phishing.handler';
 import { DataClassifyHandler } from '../../src/arcade/games/data-classify.handler';
+import { PalavraHandler } from '../../src/arcade/games/palavra.handler';
 import { CompanyFeaturesService } from '../../src/common/features/company-features.service';
 import { ArcadeSubmissionService } from '../../src/arcade/arcade-submission.service';
 import { ArcadeRunStore } from '../../src/arcade/arcade-run.store';
 import { ArcadeService } from '../../src/arcade/arcade.service';
+import { PalavraRunService } from '../../src/arcade/palavra-run.service';
 import { ActivityCompletion1793232000000 } from '../../src/database/migrations/1793232000000-activity-completion';
 import { ArcadeRunCompletion1793318400000 } from '../../src/database/migrations/1793318400000-arcade-run-completion';
 import { DailyCheckin1793404800000 } from '../../src/database/migrations/1793404800000-daily-checkin';
@@ -151,6 +153,7 @@ export async function arcadeFixture() {
   const quiz = new QuizRelampagoHandler(source.getRepository(Question));
   const phishing = new PhishingHandler(source.getRepository(PhishingSample));
   const classify = new DataClassifyHandler(source.getRepository(DataItem));
+  const palavra = new PalavraHandler();
   const runs = new ArcadeRunStore(
     source,
     redis,
@@ -158,6 +161,7 @@ export async function arcadeFixture() {
     quiz,
     phishing,
     classify,
+    palavra,
   );
   const submissions = new ArcadeSubmissionService(
     source,
@@ -177,6 +181,7 @@ export async function arcadeFixture() {
     source.getRepository(DataItem),
     features,
     submissions,
+    new PalavraRunService(runs, submissions, features, tokens, palavra),
   );
   const company = await source
     .getRepository(Empresa)

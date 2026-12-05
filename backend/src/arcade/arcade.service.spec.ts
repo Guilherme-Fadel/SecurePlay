@@ -68,6 +68,7 @@ describe('ArcadeService — catálogo e início durável', () => {
       {} as never,
       features as never,
       submissions as never,
+      handler as never,
     );
     return {
       service,

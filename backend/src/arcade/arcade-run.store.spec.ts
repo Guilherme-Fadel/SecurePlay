@@ -51,6 +51,7 @@ describe('ArcadeRunStore.openOrCreate — sorteio fora da trava', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     return { store, build, save, ordem };
   };
