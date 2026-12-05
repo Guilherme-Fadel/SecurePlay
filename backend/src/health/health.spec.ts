@@ -22,6 +22,65 @@ describe('comTimeout', () => {
   });
 });
 
+describe('HealthService: cache e check único em voo', () => {
+  const montar = () => {
+    const dataSource = { query: jest.fn().mockResolvedValue([{ 1: 1 }]) };
+    const redis = { ping: jest.fn().mockResolvedValue(true) };
+    const service = new HealthService(
+      dataSource as never,
+      redis as never,
+      50,
+      2000,
+    );
+    return { service, dataSource, redis };
+  };
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('reaproveita o resultado por 2 s e consulta de novo depois', async () => {
+    const { service, dataSource, redis } = montar();
+    const agora = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await service.verificar();
+    agora.mockReturnValue(1_001_999);
+    await expect(service.verificar()).resolves.toMatchObject({
+      status: 'ok',
+    });
+    expect(dataSource.query).toHaveBeenCalledTimes(1);
+    expect(redis.ping).toHaveBeenCalledTimes(1);
+    agora.mockReturnValue(1_002_000);
+    await service.verificar();
+    expect(dataSource.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('chamadas simultâneas compartilham um único check', async () => {
+    const { service, dataSource, redis } = montar();
+    let liberar!: (valor: unknown) => void;
+    dataSource.query.mockReturnValue(
+      new Promise((resolve) => (liberar = resolve)),
+    );
+    const pendentes = Array.from({ length: 20 }, () => service.verificar());
+    liberar([{ 1: 1 }]);
+    const resultados = await Promise.all(pendentes);
+    expect(new Set(resultados).size).toBe(1);
+    expect(dataSource.query).toHaveBeenCalledTimes(1);
+    expect(redis.ping).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha também fica em cache pelo mesmo prazo e continua indisponível', async () => {
+    const { service, dataSource } = montar();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    dataSource.query.mockRejectedValue(new Error('down'));
+    await expect(service.verificar()).resolves.toMatchObject({
+      status: 'indisponivel',
+    });
+    dataSource.query.mockResolvedValue([{ 1: 1 }]);
+    await expect(service.verificar()).resolves.toMatchObject({
+      status: 'indisponivel',
+    });
+    expect(dataSource.query).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('GET /health', () => {
   let app: NestFastifyApplication;
   const dataSource = { query: jest.fn() };
@@ -35,6 +94,8 @@ describe('GET /health', () => {
         { provide: 'DATA_SOURCE', useValue: dataSource },
         { provide: RedisService, useValue: redis },
         { provide: 'HEALTH_TIMEOUT_MS', useValue: 50 },
+        // Sem cache aqui: cada teste HTTP vê o estado que montou.
+        { provide: 'HEALTH_CACHE_MS', useValue: 0 },
       ],
     }).compile();
     app = module.createNestApplication<NestFastifyApplication>(
