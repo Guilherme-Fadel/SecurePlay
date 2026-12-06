@@ -25,6 +25,7 @@ import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
 import { JogosPage } from '@/components/admin/jogos/JogosPage';
 import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
 import { AulasPage } from '@/components/admin/aulas/AulasPage';
+import { RelatorioEscolaPage } from '@/components/admin/relatorios/RelatorioEscolaPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
 import { CompanyRegistryTab } from '@/components/admin/console/CompanyRegistryTab';
@@ -106,7 +107,7 @@ function AdminConsoleFrame({ onSignOut, scope }: { onSignOut: () => Promise<void
         </header>
 
         <main className={`admin-console-content${page.list ? ' is-list-page' : ''}`}>
-          <AdminConsolePage isOverview={isOverview} scope={scope} companyId={companyId} />
+          <AdminConsoleRoute isOverview={isOverview} scope={scope} companyId={companyId} />
         </main>
       </div>
     </div>
@@ -167,6 +168,29 @@ function PlatformTurmas() {
   if (resolveConsolePage(location.pathname).id !== 'classes') return <Navigate to="/admin/turmas" replace />;
   const filtroEmpresa = <PlatformCompanyFilter empresaId={empresaId} onChange={(id) => navigate(`/admin/turmas${id ? `?empresa=${id}` : ''}`)} compact />;
   return <TurmasListPage key={empresaId ?? 'all'} escopo={{ base: '/admin', gestao: true }} plataforma={{ empresaId, filtroEmpresa }} />;
+}
+
+function AdminConsoleRoute(props: { isOverview: boolean; scope: NonNullable<ReturnType<typeof resolveAdminConsoleScope>>; companyId: number | null }) {
+  const { pathname } = useLocation();
+  return resolveConsolePage(pathname).id === 'school-report' ? <RelatorioEscolaRota scope={props.scope} companyId={props.companyId} /> : <AdminConsolePage {...props} />;
+}
+
+/** Relatório da escola: direção da própria escola, ou plataforma com a escola na rota ou no filtro. Professor não acessa. */
+function RelatorioEscolaRota({ scope, companyId }: { scope: NonNullable<ReturnType<typeof resolveAdminConsoleScope>>; companyId: number | null }) {
+  const { pathname } = useLocation();
+  if (scope.kind === 'teacher') return <Navigate to="/admin/turmas" replace />;
+  if (scope.kind === 'company') return pathname.startsWith('/admin/empresas') ? <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Esta rota pertence ao contexto da plataforma.</p><Link to="/admin/inicio">Voltar</Link></section> : <RelatorioEscolaPage />;
+  return companyId === null ? <PlatformRelatorioEscola /> : <RelatorioEscolaPage key={companyId} plataforma empresaId={companyId} />;
+}
+
+/** Plataforma em /admin/relatorios/escola: escolhe a escola no filtro (?empresa=), como em Turmas. */
+function PlatformRelatorioEscola() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const bruto = Number(new URLSearchParams(location.search).get('empresa'));
+  const empresaId = Number.isSafeInteger(bruto) && bruto > 0 ? bruto : undefined;
+  const filtroEmpresa = <PlatformCompanyFilter empresaId={empresaId} allowAll={false} onChange={(id) => navigate(`/admin/relatorios/escola${id ? `?empresa=${id}` : ''}`)} compact />;
+  return <RelatorioEscolaPage key={empresaId ?? 'nenhuma'} plataforma empresaId={empresaId} filtroEmpresa={filtroEmpresa} />;
 }
 
 function ResolvedCompany({ companyId }: { companyId: number }) {

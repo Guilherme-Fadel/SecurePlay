@@ -1,11 +1,15 @@
-import { useId, useState } from 'react';
+import { useId, useState, type SVGProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, Building2, ChevronLeft, ChevronRight, FileText, Gamepad2, Gem, History, LayoutDashboard, Library, MailPlus, Palette, School, ScrollText, UserRoundPen, Users, type LucideIcon } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { resolveConsolePage, type AdminConsoleScope } from './consoleNavigation';
 
-interface Item { label: string; to: string; icon: LucideIcon; active: boolean; }
+/** Desenho próprio (colunas sobre a linha de base), no mesmo tamanho e traço dos demais itens do menu. */
+function IconeRelatorio({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...props}><path d="M4 20h16M7 16v-4M12 16V6M17 16V10" /></svg>;
+}
+interface Item { label: string; to: string; icon: LucideIcon | typeof IconeRelatorio; active: boolean; }
 export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { scope: AdminConsoleScope; collapsed?: boolean; onToggle?: () => void }) {
   const location = useLocation();
   const page = resolveConsolePage(location.pathname).id;
@@ -22,6 +26,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
     { label: 'TURMAS', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
   ] : [
     { items: [{ label: 'Visão geral', to: '/admin/inicio', icon: LayoutDashboard, active: page === 'overview' }] },
+    { label: 'RELATÓRIOS', items: [{ label: 'Relatório da escola', to: '/admin/relatorios/escola', icon: IconeRelatorio, active: page === 'school-report' }] },
     { label: 'PESSOAS', items: [
       { label: 'Usuários', to: '/admin/pessoas/usuarios', icon: Users, active: page === 'users' || page === 'edit-user' },
       { label: 'Convites', to: '/admin/pessoas/convites', icon: MailPlus, active: page === 'invitations' || page === 'new-invitation' },
