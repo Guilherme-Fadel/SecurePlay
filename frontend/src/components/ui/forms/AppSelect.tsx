@@ -30,7 +30,6 @@ export function AppSelect({ className, children, disabled, value, defaultValue, 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const selectingRef = useRef(false);
   const searchRef = useRef({ text: '', time: 0 });
   const listId = useId();
 
@@ -139,14 +138,16 @@ export function AppSelect({ className, children, disabled, value, defaultValue, 
     }
   };
 
+  // O menu segura o mousedown para o botão não perder o foco: no celular o mousedown vem depois do
+  // toque, e o blur fechava o menu antes do click escolher a opção.
   return <div ref={wrapperRef} className={cn('app-filter-select', 'app-select-wrap', disabled && 'is-disabled', className)} aria-invalid={props['aria-invalid']}>
     <button ref={buttonRef} id={id} title={title} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined} aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined} aria-label={props['aria-label'] ?? inferredLabel} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} aria-required={required || undefined} disabled={disabled}
       onClick={() => { setActiveIndex(selectedIndex); setOpen((current) => !current); }}
-      onKeyDown={handleKeyDown} onFocus={onFocus} onBlur={(event) => { if (!selectingRef.current) setOpen(false); onBlur?.(event); }}>
+      onKeyDown={handleKeyDown} onFocus={onFocus} onBlur={(event) => { setOpen(false); onBlur?.(event); }}>
       <span>{options[selectedIndex]?.label ?? ''}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
     <select ref={selectRef} className="app-select-native" tabIndex={-1} aria-hidden="true" disabled={disabled} required={required} value={value} defaultValue={defaultValue} onChange={onChange} {...props}>{children}</select>
-    {open && createPortal(<div ref={menuRef} id={listId} className="app-select-menu" role="listbox" aria-label={props['aria-label'] ?? inferredLabel} onPointerDown={() => { selectingRef.current = true; }} onPointerUp={() => { selectingRef.current = false; }} onPointerCancel={() => { selectingRef.current = false; }} style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}>
+    {open && createPortal(<div ref={menuRef} id={listId} className="app-select-menu" role="listbox" aria-label={props['aria-label'] ?? inferredLabel} onMouseDown={(event) => event.preventDefault()} style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}>
       {options.map((option, index) => <div key={`${option.value}-${index}`} id={`${listId}-${index}`} role="option" aria-selected={index === selectedIndex} aria-disabled={option.disabled || undefined} className={cn('app-select-option', index === selectedIndex && 'is-current', index === activeIndex && 'is-active')} onMouseEnter={() => { if (!option.disabled) setActiveIndex(index); }} onClick={() => choose(index)}>
         <span>{option.label}</span>{index === selectedIndex && <Check size={16} aria-hidden="true" />}
       </div>)}
