@@ -31,6 +31,7 @@ import { sentryModules } from './observability/sentry';
 import { HealthModule } from './health/health.module';
 import { CertificadoModule } from './certificado/certificado.module';
 import { ResponsaveisModule } from './responsaveis/responsaveis.module';
+import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { ResponsaveisModule } from './responsaveis/responsaveis.module';
     HealthModule,
     CertificadoModule,
     ResponsaveisModule,
+    RelatoriosEmailModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

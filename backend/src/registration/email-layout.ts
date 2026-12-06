@@ -15,6 +15,8 @@ export interface EmailContent {
   showFallbackLink?: boolean;
   /** Bloco de números/linhas depois do destaque (ex.: resumo da semana). */
   details?: EmailDetails;
+  /** Mais blocos do mesmo tipo, depois de `details` (ex.: um por turma). */
+  sections?: EmailDetails[];
   safety: string;
   /** Título do bloco da dica; padrão "Dica de segurança". */
   safetyTitle?: string;
@@ -28,6 +30,8 @@ export interface EmailDetails {
   title: string;
   items: Array<{ label: string; value: string }>;
   note?: string;
+  /** Link discreto no fim do bloco (ex.: abrir a turma no console). */
+  link?: EmailLink;
 }
 
 export interface EmailBrand {
@@ -98,6 +102,7 @@ ${spacer(18)}
         .join('')}
     </table>
     ${details.note ? `<p class="sp-mu" style="margin:12px 0 0;font-family:${BODY};font-size:14px;line-height:1.5;color:#4E5D73;">${escapeHtml(details.note)}</p>` : ''}
+    ${details.link ? `<p style="margin:12px 0 0;font-family:${BODY};font-size:14px;font-weight:700;line-height:1.5;"><a class="sp-link" href="${escapeHtml(details.link.url)}" target="_blank" style="color:#1D50C2;text-decoration:underline;">${escapeHtml(details.link.label)}</a></p>` : ''}
   </td>
 </tr>`;
 
@@ -188,7 +193,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
             ${note}
           </td>
         </tr>
-        ${content.details ? detailsCard(content.details) : ''}
+        ${[...(content.details ? [content.details] : []), ...(content.sections ?? [])].map(detailsCard).join('')}
         ${content.showFallbackLink ? fallbackCard(content.action.url) : ''}
         ${spacer(18)}
         <tr>
