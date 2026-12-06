@@ -77,7 +77,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-breadcrumb a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
 .admin-console-breadcrumb-title { color: var(--admin-console-text); font-size: 12px; font-weight: 600; }
 .admin-console-account { display: flex; align-items: center; gap: 12px; }
-.admin-console-account-name { max-width: 220px; overflow: hidden; color: var(--admin-console-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-console-account-name { max-width: 220px; overflow: hidden; color: var(--admin-console-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.admin-console-account-name:hover { text-decoration: underline; }
+.admin-console-account-name:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .admin-console-icon-button, .admin-console-signout { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 36px; height: 36px; padding: 0 9px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 8px; background: transparent; cursor: pointer; }
 .admin-console-icon-button:focus-visible, .admin-console-signout:focus-visible, .admin-console-nav-link:focus-visible { outline: 2px solid var(--primary, #818cf8); outline-offset: 2px; }
 .admin-console-signout { color: var(--admin-console-muted); font-size: 12px; }

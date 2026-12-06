@@ -40,7 +40,7 @@ export function adminConsolePath(routeId: AdminConsoleRouteId): string {
   return adminConsoleRoutes[routeId].path;
 }
 
-export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'unavailable';
+export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'account' | 'unavailable';
 const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; list?: boolean }> = [
   { pattern: /^\/admin\/(?:inicio|visao-geral)\/?$/, id: 'overview', title: 'Visão geral' },
   { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro de empresas', list: true },
@@ -68,6 +68,7 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/modulos\/[1-9]\d*(?:\/(?:aulas|dados))?\/?$/, id: 'module-detail', title: 'Módulo' },
   { pattern: /^\/admin\/aulas\/[1-9]\d*(?:\/(?:dados|conteudo|quiz|publicar))?\/?$/, id: 'lesson-editor', title: 'Editar aula' },
   { pattern: /^\/admin\/relatorios\/escola\/?$/, id: 'school-report', title: 'Relatório da escola' },
+  { pattern: /^\/admin\/conta\/?$/, id: 'account', title: 'Minha conta' },
   { pattern: /^\/admin\/turmas\/?$/, id: 'classes', title: 'Turmas', list: true },
   { pattern: /^\/admin\/turmas\/nova\/?$/, id: 'new-class', title: 'Nova turma' },
   { pattern: /^\/admin\/turmas\/[1-9]\d*(?:\/(?:jornada|painel|tarefas|desafio|alunos|professores|dados))?\/?$/, id: 'class-detail', title: 'Turma' },

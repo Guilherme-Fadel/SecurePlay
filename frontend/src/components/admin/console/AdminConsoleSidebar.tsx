@@ -9,6 +9,10 @@ import { resolveConsolePage, type AdminConsoleScope } from './consoleNavigation'
 function IconeRelatorio({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...props}><path d="M4 20h16M7 16v-4M12 16V6M17 16V10" /></svg>;
 }
+/** Desenho próprio (cabeça e ombros), no mesmo traço dos demais itens. */
+function IconeConta({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...props}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>;
+}
 interface Item { label: string; to: string; icon: LucideIcon | typeof IconeRelatorio; active: boolean; }
 export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { scope: AdminConsoleScope; collapsed?: boolean; onToggle?: () => void }) {
   const location = useLocation();
@@ -22,8 +26,10 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   const companies = ['companies', 'new-company', 'edit-company', 'data', 'summary', 'appearance', 'features'].includes(page);
   // Ordem pensada pela frequência de uso: painel, pessoas, ensino; cadastro e auditoria ficam no fim.
   // Professor só gerencia as próprias turmas; o restante do console é da gestão.
+  const conta = { label: 'MINHA CONTA', items: [{ label: 'Minha conta', to: '/admin/conta', icon: IconeConta, active: page === 'account' }] };
   const groups: { label?: string; items: Item[] }[] = scope.kind === 'teacher' ? [
     { label: 'TURMAS', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
+    conta,
   ] : [
     { items: [{ label: 'Visão geral', to: '/admin/inicio', icon: LayoutDashboard, active: page === 'overview' }] },
     { label: 'RELATÓRIOS', items: [{ label: 'Relatório da escola', to: '/admin/relatorios/escola', icon: IconeRelatorio, active: page === 'school-report' }] },
@@ -55,6 +61,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
         { label: 'Dados da empresa', to: '/admin/configuracoes/dados', icon: FileText, active: page === 'data' },
         { label: 'Aparência', to: '/admin/configuracoes/aparencia', icon: Palette, active: page === 'appearance' },
       ] },
+      conta,
     ]),
   ];
   const showTooltip = (element: HTMLElement, item: Item) => {

@@ -26,6 +26,7 @@ import { JogosPage } from '@/components/admin/jogos/JogosPage';
 import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
 import { AulasPage } from '@/components/admin/aulas/AulasPage';
 import { RelatorioEscolaPage } from '@/components/admin/relatorios/RelatorioEscolaPage';
+import { MinhaContaPage } from '@/components/admin/conta/MinhaContaPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
 import { CompanyRegistryTab } from '@/components/admin/console/CompanyRegistryTab';
@@ -172,6 +173,8 @@ function PlatformTurmas() {
 
 function AdminConsoleRoute(props: { isOverview: boolean; scope: NonNullable<ReturnType<typeof resolveAdminConsoleScope>>; companyId: number | null }) {
   const { pathname } = useLocation();
+  // Minha conta: preferências da própria pessoa, para qualquer papel do console.
+  if (resolveConsolePage(pathname).id === 'account') return <MinhaContaPage />;
   return resolveConsolePage(pathname).id === 'school-report' ? <RelatorioEscolaRota scope={props.scope} companyId={props.companyId} /> : <AdminConsolePage {...props} />;
 }
 
@@ -290,7 +293,7 @@ function AdminConsoleAccount({ name, onSignOut }: { name: string; onSignOut: () 
   const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
   return (
     <div className="admin-console-account">
-      <span className="admin-console-account-name">{name}</span>
+      <Link className="admin-console-account-name" to="/admin/conta" title="Minha conta">{name}</Link>
       <Link className="admin-console-learning-link" to={paths.inicio()} aria-label="Abrir ambiente de aprendizagem" title="Abrir ambiente de aprendizagem"><GraduationCap size={17} aria-hidden="true" /><span>Home do aluno</span></Link>
       <NotificationsMenu variant="console" open={notificationsOpen} onToggle={() => setNotificationsOpen((value) => !value)} onClose={closeNotifications} />
       <button type="button" className="admin-console-icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}>
