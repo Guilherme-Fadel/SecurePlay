@@ -195,8 +195,8 @@ describe('resumo semanal dos responsáveis', () => {
       confirmacao_enviada_em: null,
       confirmacao_token_hash: null,
     });
-    // Confirmação é transacional (sem 5º argumento = padrão).
-    expect((email.sendComposed.mock.calls[0] as unknown[])[4]).toBeUndefined();
+    // Confirmação usa a categoria resumo: respeita a reserva de senha, convite e MFA.
+    expect((email.sendComposed.mock.calls[0] as unknown[])[4]).toBe('resumo');
   });
 
   it('aluno inativo ou anonimizado: marca a semana sem e-mail e sem gastar cota', async () => {

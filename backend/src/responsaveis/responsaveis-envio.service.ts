@@ -178,6 +178,8 @@ export class ResponsaveisEnvioService {
         }),
         `responsavel-confirmacao-${hashToken(token)}`,
         this.cabecalhosDescadastro(reservado),
+        // Não é urgente: respeita a reserva diária de senha, convite e MFA.
+        'resumo',
       );
       return 'enviada';
     } catch (error) {
