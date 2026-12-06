@@ -213,6 +213,14 @@ export class LgpdService {
     await manager.query('DELETE FROM certificado WHERE usuario_id = ?', [
       alvo.id,
     ]);
+    // E-mails dos responsáveis e links do relatório do aluno saem junto.
+    await manager.query(
+      'DELETE FROM responsavel_relatorio_link WHERE aluno_id = ?',
+      [alvo.id],
+    );
+    await manager.query('DELETE FROM responsavel_aluno WHERE aluno_id = ?', [
+      alvo.id,
+    ]);
     await manager.query(
       'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
       [NOME_ANONIMO, alvo.id],

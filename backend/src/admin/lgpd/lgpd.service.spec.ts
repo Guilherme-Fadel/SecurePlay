@@ -94,3 +94,25 @@ describe('LgpdService.aplicarAnonimizacao', () => {
     );
   });
 });
+
+describe('LgpdService.aplicarAnonimizacao — responsáveis', () => {
+  it('apaga os e-mails dos responsáveis e os links do relatório do aluno', async () => {
+    const manager = {
+      update: jest.fn().mockResolvedValue({}),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    await servico().aplicarAnonimizacao(
+      manager as never,
+      { id: 9, email: null, session_version: 0 } as never,
+    );
+
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM responsavel_relatorio_link WHERE aluno_id = ?',
+      [9],
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM responsavel_aluno WHERE aluno_id = ?',
+      [9],
+    );
+  });
+});
