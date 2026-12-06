@@ -1,4 +1,8 @@
-import { serializeRequestForLog, urlWithoutQuery } from './request-log';
+import {
+  serializeRequestForLog,
+  urlParaLog,
+  urlWithoutQuery,
+} from './request-log';
 
 describe('log de requisições sem query string', () => {
   it('remove a query string e o fragmento da URL', () => {
@@ -28,5 +32,24 @@ describe('log de requisições sem query string', () => {
       remotePort: 4433,
     });
     expect(JSON.stringify(logged)).not.toMatch(/Maria|segredo/);
+  });
+
+  it('troca o token do caminho por :token e mantém ids e slugs', () => {
+    const token = 'Ab3dEf_hIjKlMnOpQrStUvWxYz0123456789-abcdef';
+    expect(urlParaLog(`/responsaveis/relatorio/${token}?x=1`)).toBe(
+      '/responsaveis/relatorio/:token',
+    );
+    expect(
+      serializeRequestForLog({
+        method: 'GET',
+        url: `/responsaveis/relatorio/${token}`,
+      }).url,
+    ).toBe('/responsaveis/relatorio/:token');
+    expect(urlParaLog('/turmas/12/alunos/34/responsaveis')).toBe(
+      '/turmas/12/alunos/34/responsaveis',
+    );
+    expect(urlParaLog('/conteudos/seguranca-de-senhas-fortes-na-escola')).toBe(
+      '/conteudos/seguranca-de-senhas-fortes-na-escola',
+    );
   });
 });

@@ -8,6 +8,7 @@ import {
 import { BaseExceptionFilter } from '@nestjs/core';
 import { reportException } from '../../observability/sentry';
 import { descreverErro } from '../utils/erro-log';
+import { urlParaLog } from '../security/request-log';
 
 export const MENSAGEM_ERRO_INTERNO = 'Erro interno do servidor';
 
@@ -73,7 +74,7 @@ function resumoDoErro(exception: unknown): string {
 }
 
 function rota(request: RequisicaoHttp | undefined): string {
-  const caminho = (request?.url ?? '').split('?')[0] || '-';
+  const caminho = urlParaLog(request?.url ?? '') || '-';
   return `${request?.method ?? '-'} ${caminho}`;
 }
 
