@@ -184,12 +184,25 @@ export class EmailService {
     headers: Record<string, string> = {},
     categoria: CategoriaEmail = 'transacional',
   ): Promise<void> {
+    // Nomes de turma e escola entram no assunto: quebra de linha ou caractere de
+    // controle vira espaço, e cabeçalho com CR/LF é descartado (sem injeção).
+    const assunto = subject
+      .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     return this.sendMessage(
       to,
-      { subject, text, html: renderEmailHtml(subject, content, this.brand()) },
+      {
+        subject: assunto,
+        text,
+        html: renderEmailHtml(assunto, content, this.brand()),
+      },
       idempotencyKey,
       Object.fromEntries(
-        Object.entries(headers).filter(([name]) => /^List-/.test(name)),
+        Object.entries(headers).filter(
+          ([name, valor]) =>
+            /^List-[A-Za-z-]+$/.test(name) && !/[\r\n]/.test(valor),
+        ),
       ),
       categoria,
     );

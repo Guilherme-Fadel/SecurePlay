@@ -150,4 +150,25 @@ describe('Orçamento diário global de e-mails', () => {
     expect(chave).toMatch(/^email:orcamento:total:\d{4}-\d{2}-\d{2}$/);
     expect(avisos.mock.calls.flat().join(' ')).not.toContain('pessoa@x.com');
   });
+
+  it('assunto sem quebra de linha e só cabeçalhos List-* sem CR/LF', async () => {
+    const email = new EmailService(redisFalso() as unknown as RedisService);
+    await email.sendComposed(
+      'a@x.com',
+      { ...conteudo, subject: 'Turma 7A\r\nBcc: x@y.com' },
+      'k',
+      {
+        'List-Unsubscribe': '<https://secureplaybr.com/x>',
+        'List-Help': 'a\r\nBcc: x@y.com',
+        Bcc: 'x@y.com',
+      },
+    );
+    const corpo = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, { body: string }])[1].body,
+    ) as { subject: string; headers: Record<string, string> };
+    expect(corpo.subject).toBe('Turma 7A Bcc: x@y.com');
+    expect(corpo.headers).toEqual({
+      'List-Unsubscribe': '<https://secureplaybr.com/x>',
+    });
+  });
 });
