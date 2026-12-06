@@ -3,7 +3,9 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Optional,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { createHash, randomBytes } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { Role } from '../auth/roles.enum';
@@ -18,12 +20,17 @@ import { Turma } from './entities/turma.entity';
 import { TurmaAluno } from './entities/turma-aluno.entity';
 import { duplicado } from './turma-validacao';
 import {
+  avisarResponsaveisCadastrados,
+  criarResponsaveisDaPlanilha,
+} from '../responsaveis/responsaveis-planilha';
+import {
   LinhaPlanilha,
   assinaturaDaPrevia,
   lerPlanilha,
   marcarDuplicadas,
   marcarExistentesNaEscola,
 } from './importacao-alunos';
+import { mascararLinhas } from '../responsaveis/responsaveis-planilha';
 
 /** Mesma validade da folha de convites da turma. */
 const PRIMEIRO_ACESSO_DIAS = 14;
@@ -70,6 +77,7 @@ export class ImportacaoAlunosService {
     @Inject('DATA_SOURCE') private readonly dataSource: DataSource,
     private readonly acesso: TurmaAcessoService,
     private readonly audit: AdminAuditService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   private async validarTurma(manager: EntityManager, turma: Turma) {
@@ -171,7 +179,7 @@ export class ImportacaoAlunosService {
       duplicadas: contar('duplicada'),
       ja_na_escola: linhas.filter((linha) => linha.avisos?.length).length,
       assinatura: assinaturaDaPrevia(turma.id, linhas),
-      linhas,
+      linhas: mascararLinhas(linhas),
     };
   }
 
@@ -195,7 +203,7 @@ export class ImportacaoAlunosService {
       throw new ConflictException(TURMA_MUDOU);
     const credenciais = this.credenciais(validasDe(linhas).length);
     await ensurePendingRankingSeasonsClosed(this.dataSource);
-    return this.dataSource
+    const resultado = await this.dataSource
       .transaction(async (manager) => {
         await this.travarTurma(manager, turmaId);
         const atual = await this.avaliar(
@@ -213,6 +221,12 @@ export class ImportacaoAlunosService {
           validas,
           credenciais,
         );
+        const responsaveis = await criarResponsaveisDaPlanilha(manager, {
+          atorId,
+          empresaId: atual.turma.empresa_id,
+          emails: validas.map((linha) => linha.email_responsavel),
+          alunoIds: acessos.map((acesso) => acesso.id),
+        });
         await this.audit.registrar(
           {
             empresaId: atual.turma.empresa_id,
@@ -225,6 +239,7 @@ export class ImportacaoAlunosService {
               usuario_ids: acessos.map((acesso) => acesso.id),
               criados: acessos.length,
               ignoradas: atual.linhas.length - validas.length,
+              responsaveis: responsaveis.length,
             },
           },
           manager,
@@ -233,7 +248,10 @@ export class ImportacaoAlunosService {
           turma: { id: atual.turma.id, nome: atual.turma.nome },
           criados: acessos.length,
           ignoradas: atual.linhas.length - validas.length,
+          // Só a contagem: o e-mail do responsável não volta na folha de acesso.
+          responsaveis: responsaveis.length,
           acessos,
+          responsavelIds: responsaveis,
         };
       })
       .catch((error: unknown) => {
@@ -244,6 +262,9 @@ export class ImportacaoAlunosService {
           );
         throw error;
       });
+    const { responsavelIds, ...resposta } = resultado;
+    avisarResponsaveisCadastrados(this.events, responsavelIds);
+    return resposta;
   }
 
   /**

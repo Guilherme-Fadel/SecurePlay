@@ -2,17 +2,24 @@ import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { NICKNAME_PATTERN } from '../common/validators/nickname';
 import { toCsv } from '../common/utils/csv';
+import { validarEmailResponsavel } from '../responsaveis/responsaveis-planilha';
 
 /**
  * Planilha de alunos (CSV UTF-8, `;` ou `,`, BOM opcional) com as colunas `nome`
- * (obrigatória), `apelido` e `data_nascimento`. Tudo aqui é puro: o service decide
- * escopo, duplicidade na turma e gravação.
+ * (obrigatória), `apelido`, `data_nascimento` e `email_responsavel` (opcional: o
+ * responsável recebe um pedido de confirmação antes de qualquer resumo). Tudo aqui
+ * é puro: o service decide escopo, duplicidade na turma e gravação.
  */
 export const IMPORTACAO_MAX_LINHAS = 300;
 export const IMPORTACAO_MAX_BYTES = 200 * 1024;
-export const IMPORTACAO_COLUNAS = ['nome', 'apelido', 'data_nascimento'];
+export const IMPORTACAO_COLUNAS = [
+  'nome',
+  'apelido',
+  'data_nascimento',
+  'email_responsavel',
+];
 
-type Coluna = 'nome' | 'apelido' | 'data_nascimento';
+type Coluna = 'nome' | 'apelido' | 'data_nascimento' | 'email_responsavel';
 export type Situacao = 'valida' | 'invalida' | 'duplicada';
 
 export interface LinhaPlanilha {
@@ -21,6 +28,8 @@ export interface LinhaPlanilha {
   nome: string;
   apelido: string | null;
   data_nascimento: string | null;
+  /** E-mail do responsável (normalizado). Só a gestão vê, e mascarado na prévia. */
+  email_responsavel: string | null;
   situacao: Situacao;
   motivos: string[];
   /** Alertas que não impedem a criação (ex.: nome que já existe em outra turma da escola). */
@@ -37,8 +46,13 @@ const ALIASES: Record<string, Coluna> = {
   data_nascimento: 'data_nascimento',
   data_de_nascimento: 'data_nascimento',
   nascimento: 'data_nascimento',
+  email_responsavel: 'email_responsavel',
+  email_do_responsavel: 'email_responsavel',
+  e_mail_responsavel: 'email_responsavel',
+  e_mail_do_responsavel: 'email_responsavel',
 };
-// Dados que a escola não deve mandar sobre a criança: o arquivo inteiro é recusado.
+// Dados que a escola não deve mandar sobre a criança: o arquivo inteiro é recusado
+// (o e-mail do responsável entra só pelas colunas reconhecidas acima).
 const PROIBIDAS =
   /^(e_?mail|email_.*|telefone.*|celular.*|whats_?app|fone|cpf|rg|documento|endereco|responsavel.*)$/;
 const CONTROLE = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
@@ -122,16 +136,18 @@ function separadorDoCabecalho(primeira: string): string {
 
 function lerCabecalho(celulas: string[]): Coluna[] {
   const nomes = celulas.map(nomeDaColuna);
-  const proibidas = nomes.filter((nome) => PROIBIDAS.test(nome));
+  const proibidas = nomes.filter(
+    (nome) => !ALIASES[nome] && PROIBIDAS.test(nome),
+  );
   if (proibidas.length)
     erro(
-      'A planilha não pode ter e-mail, telefone, documento ou dados do responsável. Deixe só nome, apelido e data_nascimento.',
+      'A planilha não pode ter e-mail, telefone, documento ou endereço do aluno. O e-mail do responsável vai só na coluna email_responsavel.',
     );
   const colunas = nomes.map((nome, indice) => {
     const coluna = ALIASES[nome];
     if (!coluna)
       erro(
-        `Coluna não reconhecida: "${limparTexto(celulas[indice]).slice(0, 40) || '(vazia)'}". Use o modelo: nome, apelido, data_nascimento.`,
+        `Coluna não reconhecida: "${limparTexto(celulas[indice]).slice(0, 40) || '(vazia)'}". Use o modelo: nome, apelido, data_nascimento, email_responsavel.`,
       );
     return coluna;
   });
@@ -220,11 +236,16 @@ function lerLinha(
   const nome = validarNome(valor('nome'), motivos);
   const apelido = validarApelido(valor('apelido'), motivos);
   const data_nascimento = validarNascimento(valor('data_nascimento'), motivos);
+  const email_responsavel = validarEmailResponsavel(
+    valor('email_responsavel'),
+    motivos,
+  );
   return {
     linha,
     nome,
     apelido,
     data_nascimento,
+    email_responsavel,
     situacao: motivos.length ? 'invalida' : 'valida',
     motivos,
   };
@@ -306,7 +327,13 @@ export function assinaturaDaPrevia(
 ): string {
   const validas = linhas
     .filter((linha) => linha.situacao === 'valida')
-    .map((l) => [l.linha, l.nome, l.apelido, l.data_nascimento]);
+    .map((l) => [
+      l.linha,
+      l.nome,
+      l.apelido,
+      l.data_nascimento,
+      l.email_responsavel,
+    ]);
   return createHash('sha256')
     .update(JSON.stringify({ turmaId, validas }))
     .digest('hex');

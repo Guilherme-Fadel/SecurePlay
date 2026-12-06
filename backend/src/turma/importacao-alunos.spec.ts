@@ -36,6 +36,7 @@ describe('importação de alunos: leitura do CSV', () => {
         nome: 'Ana Souza',
         apelido: 'Aninha',
         data_nascimento: '2015-03-20',
+        email_responsavel: null,
         situacao: 'valida',
         motivos: [],
       },
@@ -44,6 +45,7 @@ describe('importação de alunos: leitura do CSV', () => {
         nome: 'João da Silva',
         apelido: null,
         data_nascimento: '2014-11-02',
+        email_responsavel: null,
         situacao: 'valida',
         motivos: [],
       },
@@ -68,6 +70,31 @@ describe('importação de alunos: leitura do CSV', () => {
     falhaCom('nome;turma\nAna;5A', 'Coluna não reconhecida');
     falhaCom('apelido\nAna', 'precisa ter a coluna "nome"');
     falhaCom('nome;nome\nAna;Ana', 'colunas repetidas');
+  });
+
+  it('aceita email_responsavel (e apelidos da coluna), normaliza e invalida e-mail ruim', () => {
+    const linhas = lerPlanilha(
+      'nome;E-mail do responsável\nAna Souza; Mae.Ana@Exemplo.com \nBia Reis;nao-e-email\nCaio Lima;\n',
+    );
+    expect(
+      linhas.map((l) => [l.email_responsavel, l.situacao, l.motivos]),
+    ).toEqual([
+      ['mae.ana@exemplo.com', 'valida', []],
+      [null, 'invalida', ['E-mail do responsável inválido.']],
+      [null, 'valida', []],
+    ]);
+  });
+
+  it('continua recusando outros dados do responsável e o e-mail do aluno', () => {
+    falhaCom('nome;telefone_responsavel\nAna;119', 'não pode ter e-mail');
+    falhaCom('nome;responsavel\nAna;Maria', 'não pode ter e-mail');
+    falhaCom('nome;email_aluno\nAna;a@x.com', 'não pode ter e-mail');
+  });
+
+  it('a assinatura muda quando muda o e-mail do responsável', () => {
+    const a = lerPlanilha('nome;email_responsavel\nAna Souza;a@x.com');
+    const b = lerPlanilha('nome;email_responsavel\nAna Souza;b@x.com');
+    expect(assinaturaDaPrevia(1, a)).not.toBe(assinaturaDaPrevia(1, b));
   });
 
   it('recusa arquivo vazio, sem alunos, grande demais ou fora de UTF-8', () => {
@@ -194,7 +221,9 @@ describe('importação de alunos: duplicadas e assinatura', () => {
 
 describe('importação de alunos: modelo CSV', () => {
   it('é só o cabeçalho, com BOM e ponto e vírgula', () => {
-    expect(modeloCsv()).toBe('\uFEFFnome;apelido;data_nascimento\r\n');
+    expect(modeloCsv()).toBe(
+      '\uFEFFnome;apelido;data_nascimento;email_responsavel\r\n',
+    );
   });
 });
 

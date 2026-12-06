@@ -14,6 +14,8 @@ import { TurmaAcessoService } from './turma-acesso.service';
 import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { senhaUtilizavel } from '../auth/senha-inutilizavel';
 import { AVISO_JA_NA_ESCOLA } from './importacao-alunos';
+import { ResponsavelAluno } from '../responsaveis/responsavel-aluno.entity';
+import { EVENTO_RESPONSAVEIS_CADASTRADOS } from '../responsaveis/responsaveis-planilha';
 
 jest.mock('../dashboard/ranking-history', () => ({
   ensurePendingRankingSeasonsClosed: jest.fn().mockResolvedValue(undefined),
@@ -184,6 +186,15 @@ function montar() {
       },
     ],
   ]);
+  const responsaveis: Array<Partial<ResponsavelAluno>> = [];
+  repos.set(ResponsavelAluno, {
+    create: (dados: Partial<ResponsavelAluno>) => ({ ...dados }),
+    save: jest.fn((novas: Array<Partial<ResponsavelAluno>>) => {
+      novas.forEach((nova, i) => (nova.id = 900 + responsaveis.length + i));
+      responsaveis.push(...novas);
+      return Promise.resolve(novas);
+    }),
+  });
   const manager = { getRepository: (entity: unknown) => repos.get(entity) };
   const dataSource = {
     manager,
@@ -193,12 +204,23 @@ function montar() {
     }),
   };
   const audit = { registrar: jest.fn().mockResolvedValue(undefined) };
+  const events = { emit: jest.fn() };
   const service = new ImportacaoAlunosService(
     dataSource as never,
     new TurmaAcessoService(dataSource as never),
     audit as never,
+    events as never,
   );
-  return { service, audit, contas, vinculos, dataSource, leituras };
+  return {
+    service,
+    audit,
+    contas,
+    vinculos,
+    dataSource,
+    leituras,
+    responsaveis,
+    events,
+  };
 }
 
 const ARQUIVO =
@@ -375,5 +397,56 @@ describe('ImportacaoAlunosService: confirmação', () => {
     // A leitura de nomes fora da transação (checagem rápida) continua sem trava.
     const antes = leituras.slice(0, leituras.indexOf('<transação>'));
     expect(antes).toContain('TurmaAluno.nomes:sem trava');
+  });
+});
+
+describe('ImportacaoAlunosService: e-mail do responsável', () => {
+  const COM_EMAIL =
+    'nome;email_responsavel\nAna Souza;Mae.Ana@Exemplo.com\nDavi Melo;\n';
+
+  it('a prévia mostra o e-mail mascarado; a confirmação cria o responsável pendente', async () => {
+    process.env.JWT_SECRET = 'segredo-de-teste';
+    const { service, responsaveis, events, audit } = montar();
+    const previa = await service.previa(1, 1, COM_EMAIL);
+    expect(previa.linhas[0].email_responsavel).toBe('m***@exemplo.com');
+    expect(JSON.stringify(previa)).not.toContain('mae.ana@exemplo.com');
+
+    const resultado = await service.confirmar(
+      1,
+      1,
+      COM_EMAIL,
+      previa.assinatura,
+    );
+    expect(resultado).toMatchObject({ criados: 2, responsaveis: 1 });
+    // Folha de acesso vai para o aluno: nunca leva o e-mail do responsável.
+    expect(JSON.stringify(resultado)).not.toMatch(
+      /exemplo\.com|responsavelIds/,
+    );
+    expect(responsaveis).toEqual([
+      expect.objectContaining({
+        aluno_id: resultado.acessos[0].id,
+        empresa_id: 10,
+        email: 'mae.ana@exemplo.com',
+        status: 'pendente',
+        confirmacao_enviada_em: null,
+        criado_por: 1,
+      }),
+    ]);
+    expect(responsaveis[0].descadastro_token_hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(events.emit).toHaveBeenCalledWith(EVENTO_RESPONSAVEIS_CADASTRADOS, {
+      ids: [responsaveis[0].id],
+    });
+    const detalhes = (
+      audit.registrar.mock.calls[0] as [{ detalhes: unknown }]
+    )[0].detalhes;
+    expect(JSON.stringify(detalhes)).not.toContain('exemplo.com');
+  });
+
+  it('sem e-mail na planilha, nenhum responsável e nenhum evento', async () => {
+    const { service, responsaveis, events } = montar();
+    const { assinatura } = await service.previa(1, 1, ARQUIVO);
+    await service.confirmar(1, 1, ARQUIVO, assinatura);
+    expect(responsaveis).toEqual([]);
+    expect(events.emit).not.toHaveBeenCalled();
   });
 });

@@ -160,6 +160,8 @@ describe('HTTP — importação de alunos por planilha', () => {
       'attachment; filename="modelo-importacao-alunos.csv"',
     );
     expect(resposta.headers['cache-control']).toBe('no-store');
-    expect(resposta.body).toBe('\uFEFFnome;apelido;data_nascimento\r\n');
+    expect(resposta.body).toBe(
+      '\uFEFFnome;apelido;data_nascimento;email_responsavel\r\n',
+    );
   });
 });
