@@ -81,6 +81,31 @@ export const EXPLICACOES = {
     dados: 'Alunos com acesso ativo de cada instituição e suas conclusões (sem check-in) e aulas concluídas.',
     calculo: 'Ativos na semana: alunos com atividade nos últimos 7 dias. Porcentagem: ativos ÷ alunos × 100. Ordena por ativos e mostra as 8 primeiras.',
   },
+  relatorioParticipacao: {
+    para: 'Acompanhar mês a mês quanto da base de alunos usou a plataforma.',
+    dados: `Alunos ativos: ${ATIVO.replace('no período', 'no mês')} Cadastrados: alunos com acesso ativo hoje cuja conta já existia no fim do mês.`,
+    calculo: 'Engajamento do mês: alunos ativos ÷ cadastrados × 100, arredondado. Meses de calendário no horário de Brasília; o mês atual ainda está em andamento.',
+  },
+  relatorioAtividades: {
+    para: 'Ver o volume de aprendizagem e de prática ao longo dos meses.',
+    dados: 'Aulas concluídas e partidas de jogos concluídas pelos alunos com acesso ativo, pelo mês da conclusão no horário de Brasília.',
+    calculo: 'Cada coluna empilha aulas + partidas do mês. A altura é proporcional ao maior mês do período.',
+  },
+  relatorioTarefas: {
+    para: 'Medir se as tarefas com prazo dadas pelos professores estão sendo feitas.',
+    dados: 'Tarefas abertas das turmas da escola com prazo já vencido dentro do período, e os alunos atuais de cada turma. Tarefas canceladas ou com prazo ainda por vir não entram.',
+    calculo: 'Cada aluno conta uma vez por tarefa, com a mesma regra do acompanhamento do professor: no prazo (feita até o prazo, inclusive aula concluída antes da tarefa), com atraso (feita depois) ou pendente (ainda não feita).',
+  },
+  relatorioDesafios: {
+    para: 'Ver quantos desafios da semana as turmas conseguiram bater.',
+    dados: 'Desafios da semana já encerrados das turmas da escola, pela segunda-feira da semana dentro do período. Desafios cancelados ou em andamento não entram.',
+    calculo: 'Batidos: a turma chegou à meta de partidas até domingo. Não batidos: a semana terminou sem chegar à meta.',
+  },
+  relatorioTurmas: {
+    para: 'Comparar as turmas ativas da escola no período escolhido, sem expor nenhum aluno.',
+    dados: 'Turmas ativas e os alunos com acesso ativo que estão nelas hoje; toda a atividade do período desses alunos conta para a turma atual.',
+    calculo: 'Engajamento: alunos da turma com atividade no período ÷ alunos da turma × 100. XP médio: XP somado ÷ alunos ativos. Acerto nos quizzes: média das notas dos quizzes de aula feitos no período. Tarefas: no prazo · com atraso · pendentes.',
+  },
 } satisfies Record<string, Explicacao>;
 
 export type ChaveExplicacao = keyof typeof EXPLICACOES;

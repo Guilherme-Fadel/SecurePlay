@@ -1,0 +1,52 @@
+/* Relatório da escola (R5). Usa os blocos da Visão geral (admin-overview.css); aqui só as séries
+   próprias, a tabela larga e a impressão. Sem ícones decorativos. */
+.relatorio-escola .is-engajamento, .relatorio-escola .is-no-prazo, .relatorio-escola .is-batido { background: var(--painel-seq-1); }
+.relatorio-escola .is-atraso { background: var(--painel-seq-2); }
+.relatorio-escola .is-pendente, .relatorio-escola .is-nao-batido { background: var(--painel-seq-4); box-shadow: inset 0 0 0 1px var(--painel-borda); }
+.relatorio-escola :where(.painel-legenda, .painel-dica) i { flex-shrink: 0; }
+.relatorio-escola-colunas { height: 170px; }
+.relatorio-escola-tabela thead tr:first-child th { vertical-align: bottom; }
+.relatorio-escola-tabela thead tr + tr th { padding-top: 0; }
+.relatorio-escola-tabela .relatorio-escola-grupo { padding-bottom: 4px; border-bottom: 1px solid var(--painel-borda); text-align: center; }
+.relatorio-escola-tabela tfoot th, .relatorio-escola-tabela tfoot td { border-top: 2px solid var(--painel-borda); font-weight: 700; }
+.relatorio-escola-tabela tfoot th { padding-left: 0; text-align: left; }
+.relatorio-escola-tabela tbody th::first-letter { text-transform: uppercase; }
+.relatorio-escola-impressao { display: none; }
+
+/*
+ * Impressão só do relatório (classe no body vem de `imprimirTrecho`), como o relatório da turma:
+ * os ancestrais viram blocos comuns e o resto da tela sai. Cores claras mesmo no tema escuro.
+ */
+@media print {
+  html:has(body.imprimindo-relatorio), body.imprimindo-relatorio { overflow: visible !important; height: auto !important; }
+  body.imprimindo-relatorio { background: #fff !important; }
+  body.imprimindo-relatorio :has(.relatorio-escola) {
+    position: static !important; display: block !important; overflow: visible !important;
+    width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
+    background: none !important; transform: none !important; opacity: 1 !important; backdrop-filter: none !important;
+  }
+  body.imprimindo-relatorio :has(.relatorio-escola) > :not(:has(.relatorio-escola), .relatorio-escola) { display: none !important; }
+  body.imprimindo-relatorio .relatorio-escola {
+    --painel-borda: #D0D5DD; --painel-superficie: #FFF; --painel-suave: #F2F4F7; --painel-texto: #101828; --painel-apoio: #475467;
+    --painel-aulas: #2662E7; --painel-jogos: #C2185B; --painel-seq-1: #1D50C2; --painel-seq-2: #6F95EE; --painel-seq-3: #B9CBF5; --painel-seq-4: #E3E8EF;
+    --app-heading: #101828; --app-eyebrow: #475467;
+    gap: 12px; padding: 0; background: #fff; color: #101828;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  body.imprimindo-relatorio .relatorio-escola :is(h1, h2) { color: #101828 !important; }
+  body.imprimindo-relatorio .relatorio-escola :is(.admin-page-header-end, .admin-help-tip, .painel-info, .painel-link, .painel-dica, [role='alert']) { display: none !important; }
+  body.imprimindo-relatorio .relatorio-escola-impressao { display: block; margin: 0; color: #475467; font-size: 11px; }
+  body.imprimindo-relatorio .relatorio-escola :is(.painel-kpis, .painel-secao) { break-inside: avoid; }
+  body.imprimindo-relatorio .relatorio-escola .painel-tabela-wrap { overflow: visible; }
+  body.imprimindo-relatorio .relatorio-escola .relatorio-escola-tabela { font-size: 9px; }
+  body.imprimindo-relatorio .relatorio-escola .relatorio-escola-tabela :is(th, td, thead th, small, b) { padding: 4px 3px; font-size: 9px; white-space: normal; }
+  body.imprimindo-relatorio .relatorio-escola .relatorio-escola-tabela tbody th { white-space: nowrap; }
+  body.imprimindo-relatorio .relatorio-escola .painel-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  body.imprimindo-relatorio .relatorio-escola .painel-kpi { border-top: 0; border-left: 1px solid var(--painel-borda); }
+  body.imprimindo-relatorio .relatorio-escola .painel-kpi:first-child { border-left: 0; }
+  body.imprimindo-relatorio .relatorio-escola .painel-kpi strong { font-size: 24px; }
+  body.imprimindo-relatorio .relatorio-escola .relatorio-escola-tabela .painel-mini { display: none; }
+  body.imprimindo-relatorio .relatorio-escola .relatorio-escola-tabela a { color: inherit; text-decoration: none; }
+  body.imprimindo-relatorio .relatorio-escola .painel-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
