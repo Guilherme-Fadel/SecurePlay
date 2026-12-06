@@ -180,7 +180,7 @@ describe('resumo semanal dos responsáveis', () => {
     expect(tabelas.ResponsavelRelatorioLink.linhas).toHaveLength(0);
     await resumo.enviarResumos(TERCA);
     // O resumo é da categoria `resumo` do orçamento global.
-    expect(email.sendComposed.mock.calls[1][4]).toBe('resumo');
+    expect((email.sendComposed.mock.calls[1] as unknown[])[4]).toBe('resumo');
   });
 
   it('confirmação sem orçamento global volta para a fila como sem cota', async () => {
@@ -196,7 +196,7 @@ describe('resumo semanal dos responsáveis', () => {
       confirmacao_token_hash: null,
     });
     // Confirmação é transacional (sem 5º argumento = padrão).
-    expect(email.sendComposed.mock.calls[0][4]).toBeUndefined();
+    expect((email.sendComposed.mock.calls[0] as unknown[])[4]).toBeUndefined();
   });
 
   it('aluno inativo ou anonimizado: marca a semana sem e-mail e sem gastar cota', async () => {
