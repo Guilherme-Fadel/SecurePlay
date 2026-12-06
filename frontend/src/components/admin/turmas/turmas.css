@@ -213,3 +213,7 @@
 .turma-status.turma-desafio-status { white-space: nowrap; }
 .turma-status.turma-desafio-status.is-concluido { background: var(--success-soft); color: var(--success); }
 .turma-status.turma-desafio-status.is-nao_batido, .turma-status.turma-desafio-status.is-cancelado { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }
+
+/* Responsáveis do aluno: detalhe da situação abaixo do selo e o formulário depois da tabela. */
+.responsaveis-detalhe { display: block; margin-top: 4px; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.responsaveis-form { margin-top: 14px; }
