@@ -35,7 +35,8 @@ const ParseEmpresaOuTodas = new (class implements PipeTransform<
 })();
 const sim = (valor?: string) => valor === '1' || valor === 'true';
 
-function enviar(resposta: FastifyReply, arquivo: Arquivo) {
+/** Envia o CSV como anexo, sem cache. */
+export function enviar(resposta: FastifyReply, arquivo: Arquivo) {
   void resposta
     .header('Content-Type', 'text/csv; charset=utf-8')
     .header('Content-Disposition', `attachment; filename="${arquivo.nome}"`)

@@ -1,0 +1,124 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { AdminAuditService } from '../../admin-audit.service';
+import { EscopoPainel, num, type Linha } from '../../painel/painel-consultas';
+import type { Arquivo } from '../relatorios.service';
+import {
+  ativosPorMesETurma,
+  cadastradosPorMesETurma,
+  certificadosPorMesETurma,
+  desafiosPorMesETurma,
+  eventosPorMesETurma,
+  quizzesPorMesETurma,
+  tarefasPorMesETurma,
+  turmasAtivas,
+} from './relatorio-instituicao.consultas';
+import {
+  nomeDaPlanilha,
+  planilhaDoRelatorio,
+} from './relatorio-instituicao.planilha';
+import {
+  janelaDeMeses,
+  montarRelatorio,
+  type MesesDoRelatorio,
+  type RelatorioInstituicao,
+} from './relatorio-instituicao.regras';
+
+/**
+ * Relatório da instituição para a direção (admin da escola) e a plataforma:
+ * evolução por mês, comparação entre turmas e engajamento. Só agregados por
+ * escola, mês e turma: nenhum nome ou dado individual de aluno.
+ */
+@Injectable()
+export class RelatorioInstituicaoService {
+  constructor(
+    @Inject('DATA_SOURCE') private readonly dataSource: DataSource,
+    private readonly auditoria: AdminAuditService,
+  ) {}
+
+  /** Escola do próprio administrador; o id nunca vem da requisição. */
+  async empresaDoAdministrador(userId: number): Promise<number> {
+    const [row] = await this.dataSource.query<Linha[]>(
+      'SELECT empresa_id FROM usuario WHERE id = ?',
+      [userId],
+    );
+    const empresaId = num(row?.empresa_id);
+    if (!empresaId)
+      throw new NotFoundException(
+        'Empresa não encontrada para este administrador',
+      );
+    return empresaId;
+  }
+
+  async relatorio(
+    empresaId: number,
+    meses: MesesDoRelatorio,
+    now = new Date(),
+  ): Promise<RelatorioInstituicao> {
+    const [empresa] = await this.dataSource.query<Linha[]>(
+      'SELECT id, nome FROM empresa WHERE id = ?',
+      [empresaId],
+    );
+    if (!empresa) throw new NotFoundException('Empresa não encontrada');
+    const e = new EscopoPainel(this.dataSource, empresaId, now);
+    const janela = janelaDeMeses(now, meses);
+    const [eventos, ativos, quizzes, certificados] = await Promise.all([
+      eventosPorMesETurma(e, janela.inicio),
+      ativosPorMesETurma(e, janela.inicio),
+      quizzesPorMesETurma(e, janela.inicio),
+      certificadosPorMesETurma(e, janela.inicio),
+    ]);
+    const [cadastrados, tarefas, desafios, turmas] = await Promise.all([
+      cadastradosPorMesETurma(e, janela.inicio),
+      tarefasPorMesETurma(e, janela.inicio),
+      desafiosPorMesETurma(e, janela.inicioKey, janela.hojeKey),
+      turmasAtivas(e),
+    ]);
+    return montarRelatorio(
+      {
+        eventos,
+        ativos,
+        quizzes,
+        certificados,
+        cadastrados,
+        tarefas,
+        desafios,
+        turmas,
+      },
+      janela,
+      {
+        empresa: {
+          id: num(empresa.id),
+          nome: typeof empresa.nome === 'string' ? empresa.nome : '',
+        },
+        meses,
+        now,
+      },
+    );
+  }
+
+  /** Planilha do relatório; a exportação fica na auditoria da escola. */
+  async planilha(
+    empresaId: number,
+    atorId: number,
+    meses: MesesDoRelatorio,
+  ): Promise<Arquivo> {
+    const relatorio = await this.relatorio(empresaId, meses);
+    await this.auditoria.registrar({
+      empresaId,
+      atorId,
+      acao: 'relatorio.exportado',
+      alvoTipo: 'relatorio',
+      detalhes: {
+        tipo: 'instituicao',
+        meses,
+        linhas: relatorio.porMes.length + relatorio.turmas.length,
+        dados_pessoais: false,
+      },
+    });
+    return {
+      nome: nomeDaPlanilha(relatorio),
+      conteudo: planilhaDoRelatorio(relatorio),
+    };
+  }
+}
