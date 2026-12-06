@@ -36,6 +36,24 @@ describe('RelatorioInstituicaoService', () => {
     await expect(service.empresaDoAdministrador(1)).resolves.toBe(7);
   });
 
+  it('mês fechado (relatório mensal por e-mail): só aquele mês, nada do seguinte', async () => {
+    const { service, chamadas } = montar();
+    const r = await service.relatorioDoMes(7, '2026-11');
+    expect(r.meses).toBe(1);
+    expect(r.porMes.map((m) => m.mes)).toEqual(['2026-11']);
+    expect(r.inicio).toBe('2026-11-01');
+    expect(r.fim).toBe('2026-11-30');
+    const datas = chamadas
+      .slice(1)
+      .flatMap((c) => c.params)
+      .filter((p): p is Date => p instanceof Date)
+      .map((d) => d.getTime());
+    const inicio = new Date('2026-11-01T03:00:00Z').getTime();
+    const fim = new Date('2026-12-01T03:00:00Z').getTime();
+    expect(Math.min(...datas)).toBe(inicio);
+    expect(Math.max(...datas)).toBe(fim - 1);
+  });
+
   it('escola inexistente: 404 sem consultar os dados', async () => {
     const { service, chamadas } = montar(null);
     await expect(service.relatorio(99, 6, now)).rejects.toBeInstanceOf(

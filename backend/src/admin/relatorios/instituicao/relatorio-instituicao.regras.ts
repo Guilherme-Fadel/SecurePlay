@@ -168,7 +168,8 @@ export interface TurmaDoRelatorio extends Indicadores {
 
 export interface RelatorioInstituicao {
   empresa: { id: number; nome: string };
-  meses: MesesDoRelatorio;
+  /** 1 = um mês fechado (relatório mensal por e-mail). */
+  meses: MesesDoRelatorio | 1;
   inicio: string;
   fim: string;
   resumo: Indicadores;
@@ -249,7 +250,7 @@ export function montarRelatorio(
   janela: Janela,
   contexto: {
     empresa: { id: number; nome: string };
-    meses: MesesDoRelatorio;
+    meses: MesesDoRelatorio | 1;
     now: Date;
   },
 ): RelatorioInstituicao {

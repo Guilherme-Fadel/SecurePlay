@@ -20,9 +20,11 @@ import {
 import {
   janelaDeMeses,
   montarRelatorio,
+  type Janela,
   type MesesDoRelatorio,
   type RelatorioInstituicao,
 } from './relatorio-instituicao.regras';
+import { limitesDoMes } from '../../../relatorios-email/relatorios-email-regras';
 
 /**
  * Relatório da instituição para a direção (admin da escola) e a plataforma:
@@ -55,13 +57,34 @@ export class RelatorioInstituicaoService {
     meses: MesesDoRelatorio,
     now = new Date(),
   ): Promise<RelatorioInstituicao> {
+    return this.montar(empresaId, meses, janelaDeMeses(now, meses), now);
+  }
+
+  /**
+   * Um mês fechado (`YYYY-MM`), para o relatório mensal por e-mail (R7): a
+   * janela é só aquele mês e o "agora" das consultas é o último instante dele,
+   * então nada do mês seguinte entra. Mesmas regras e agregados da tela.
+   */
+  async relatorioDoMes(
+    empresaId: number,
+    mes: string,
+  ): Promise<RelatorioInstituicao> {
+    const fimDoMes = new Date(limitesDoMes(mes).fim.getTime() - 1);
+    return this.montar(empresaId, 1, janelaDeMeses(fimDoMes, 1), fimDoMes);
+  }
+
+  private async montar(
+    empresaId: number,
+    meses: MesesDoRelatorio | 1,
+    janela: Janela,
+    now: Date,
+  ): Promise<RelatorioInstituicao> {
     const [empresa] = await this.dataSource.query<Linha[]>(
       'SELECT id, nome FROM empresa WHERE id = ?',
       [empresaId],
     );
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     const e = new EscopoPainel(this.dataSource, empresaId, now);
-    const janela = janelaDeMeses(now, meses);
     const [eventos, ativos, quizzes, certificados] = await Promise.all([
       eventosPorMesETurma(e, janela.inicio),
       ativosPorMesETurma(e, janela.inicio),
