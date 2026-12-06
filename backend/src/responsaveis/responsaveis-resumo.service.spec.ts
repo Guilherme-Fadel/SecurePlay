@@ -248,6 +248,56 @@ describe('confirmações na fila', () => {
     ]);
   });
 
+  it('escola no limite diário é pulada e não trava as confirmações das outras', async () => {
+    process.env.EMAIL_RESPONSAVEIS_ESCOLA_DAILY_LIMIT = '2';
+    try {
+      const pendentes = Array.from({ length: 150 }, (_, i) =>
+        responsavel(i + 1, {
+          status: 'pendente',
+          confirmacao_enviada_em: null,
+          empresa_id: i < 140 ? 3 : 4,
+        }),
+      );
+      const { envio, email } = montar(pendentes);
+      const enviadas = await envio.enviarConfirmacoesNaFila(
+        new Date('2026-12-09T13:00:00Z'),
+      );
+      expect(enviadas).toBe(4);
+      const destinos = (email.sendComposed.mock.calls as Array<[string]>).map(
+        (c) => c[0],
+      );
+      expect(destinos).toEqual([
+        'responsavel1@exemplo.com',
+        'responsavel2@exemplo.com',
+        'responsavel141@exemplo.com',
+        'responsavel142@exemplo.com',
+      ]);
+    } finally {
+      delete process.env.EMAIL_RESPONSAVEIS_ESCOLA_DAILY_LIMIT;
+    }
+  });
+
+  it('confirmação acima do limite da escola fica na fila sem token', async () => {
+    process.env.EMAIL_RESPONSAVEIS_ESCOLA_DAILY_LIMIT = '1';
+    try {
+      const { envio, email, tabelas } = montar([
+        responsavel(1, { status: 'pendente', confirmacao_enviada_em: null }),
+        responsavel(2, { status: 'pendente', confirmacao_enviada_em: null }),
+      ]);
+      await expect(envio.enviarConfirmacao(1)).resolves.toBe('enviada');
+      await expect(envio.enviarConfirmacao(2)).resolves.toBe('adiada');
+      expect(email.sendComposed).toHaveBeenCalledTimes(1);
+      expect(
+        tabelas.ResponsavelAluno.linhas[1].confirmacao_enviada_em,
+      ).toBeNull();
+      expect(
+        tabelas.ResponsavelAluno.linhas[1].confirmacao_token_hash,
+      ).toBeFalsy();
+    } finally {
+      delete process.env.EMAIL_RESPONSAVEIS_ESCOLA_DAILY_LIMIT;
+    }
+  });
+
   it('falha no envio da confirmação devolve à fila sem token válido', async () => {
     const { envio, email, tabelas } = montar([
       responsavel(1, { status: 'pendente', confirmacao_enviada_em: null }),

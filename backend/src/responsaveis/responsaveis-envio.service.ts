@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { DataSource, IsNull } from 'typeorm';
+import { DataSource, IsNull, MoreThan } from 'typeorm';
 import { EmailService } from '../registration/email.service';
 import { OrcamentoEmailEsgotado } from '../registration/email-orcamento';
 import { RedisService } from '../redis/redis.service';
@@ -19,6 +19,7 @@ import {
   gerarToken,
   hashToken,
   limiteDiarioEmails,
+  limiteDiarioPorEscola,
   tokenDescadastro,
 } from './responsaveis-regras';
 import { carregarAluno } from './responsaveis-dados';
@@ -28,9 +29,17 @@ import {
   type ResponsaveisCadastrados,
 } from './responsaveis-planilha';
 
-export type ResultadoEnvio = 'enviada' | 'sem_cota' | 'falhou' | 'ignorada';
+/** `adiada`: a escola já usou a cota diária dela; outras escolas seguem. */
+export type ResultadoEnvio =
+  | 'enviada'
+  | 'sem_cota'
+  | 'adiada'
+  | 'falhou'
+  | 'ignorada';
 
 const LOTE = 100;
+/** Páginas da fila de confirmações percorridas por rodada (escolas no limite são puladas). */
+const MAX_PAGINAS_FILA = 20;
 const TTL_COTA_SEGUNDOS = 2 * 24 * 60 * 60;
 
 /**
@@ -69,6 +78,27 @@ export class ResponsaveisEnvioService {
     }
   }
 
+  /**
+   * Cota diária de confirmações por escola: uma escola (inclusive em teste
+   * gratuito) não consegue usar o cadastro de responsáveis para mandar e-mail a
+   * endereços quaisquer até esgotar a cota de todas. Sem Redis, não envia.
+   */
+  async reservarCotaDaEscola(
+    empresaId: number,
+    agora: Date = new Date(),
+  ): Promise<boolean> {
+    try {
+      const usados = await this.redis.incrBy(
+        `responsaveis:email:escola:${empresaId}:${getLocalDateKey(agora)}`,
+        1,
+        TTL_COTA_SEGUNDOS,
+      );
+      return usados <= limiteDiarioPorEscola();
+    } catch {
+      return false;
+    }
+  }
+
   /** Contador diário por aluno (cadastros, reenvios); sem Redis, a ação espera (503). */
   async contarNoDia(
     tipo: 'cadastro' | 'reenvio',
@@ -98,8 +128,8 @@ export class ResponsaveisEnvioService {
       const resultado = await this.enviarConfirmacao(id).catch(
         () => 'falhou' as const,
       );
-      // Sem cota, o restante fica na fila do agendador.
-      if (resultado === 'sem_cota') return;
+      // Sem cota (geral ou da escola, que é a mesma no lote), o restante fica na fila.
+      if (resultado === 'sem_cota' || resultado === 'adiada') return;
     }
   }
 
@@ -116,6 +146,8 @@ export class ResponsaveisEnvioService {
     if (!atual || atual.status !== 'pendente') return 'ignorada';
     const aluno = await carregarAluno(this.dataSource.manager, atual.aluno_id);
     if (!aluno) return 'ignorada';
+    if (!(await this.reservarCotaDaEscola(atual.empresa_id, agora)))
+      return 'adiada';
     if (!(await this.reservarCota(agora))) return 'sem_cota';
 
     const token = gerarToken();
@@ -167,24 +199,49 @@ export class ResponsaveisEnvioService {
     }
   }
 
-  /** Confirmações pendentes que ainda não saíram (cadastro sem cota ou falha). */
+  /**
+   * Confirmações pendentes que ainda não saíram (cadastro sem cota ou falha). A
+   * fila é percorrida por id em páginas: escola que já usou a cota do dia é
+   * pulada, para não travar as confirmações das outras.
+   */
   async enviarConfirmacoesNaFila(agora: Date = new Date()): Promise<number> {
     let enviadas = 0;
+    let vistas = 0;
     try {
-      const fila = await this.dataSource.getRepository(ResponsavelAluno).find({
-        select: { id: true },
-        where: { status: 'pendente', confirmacao_enviada_em: IsNull() },
-        order: { id: 'ASC' },
-        take: LOTE,
-      });
-      for (const { id } of fila) {
-        const resultado = await this.enviarConfirmacao(id, agora);
-        if (resultado === 'sem_cota') break;
-        if (resultado === 'enviada') enviadas++;
+      const escolasNoLimite = new Set<number>();
+      let ultimoId = 0;
+      let semCota = false;
+      for (let pagina = 0; pagina < MAX_PAGINAS_FILA && !semCota; pagina++) {
+        const fila = await this.dataSource
+          .getRepository(ResponsavelAluno)
+          .find({
+            select: { id: true, empresa_id: true },
+            where: {
+              status: 'pendente',
+              confirmacao_enviada_em: IsNull(),
+              id: MoreThan(ultimoId),
+            },
+            order: { id: 'ASC' },
+            take: LOTE,
+          });
+        if (!fila.length) break;
+        for (const { id, empresa_id } of fila) {
+          ultimoId = id;
+          if (escolasNoLimite.has(empresa_id)) continue;
+          vistas++;
+          const resultado = await this.enviarConfirmacao(id, agora);
+          if (resultado === 'sem_cota') {
+            semCota = true;
+            break;
+          }
+          if (resultado === 'adiada') escolasNoLimite.add(empresa_id);
+          if (resultado === 'enviada') enviadas++;
+        }
+        if (fila.length < LOTE) break;
       }
-      if (fila.length)
+      if (vistas)
         this.logger.log(
-          `Confirmações de responsáveis: ${enviadas} enviadas de ${fila.length} na fila.`,
+          `Confirmações de responsáveis: ${enviadas} enviadas de ${vistas} tentadas na fila (${escolasNoLimite.size} escolas no limite diário).`,
         );
     } catch (error) {
       this.logger.warn(

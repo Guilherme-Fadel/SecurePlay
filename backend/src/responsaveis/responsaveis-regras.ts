@@ -22,6 +22,8 @@ export const CADASTROS_POR_DIA = 6;
 /** Hora (Brasília) da segunda-feira a partir da qual o resumo da semana anterior sai. */
 export const HORA_RESUMO = 9;
 export const DEFAULT_RESPONSAVEIS_EMAIL_DAILY_LIMIT = 80;
+/** Confirmações por escola e dia: nenhuma escola esgota sozinha a cota de todas. */
+export const DEFAULT_RESPONSAVEIS_EMAIL_ESCOLA_DAILY_LIMIT = 30;
 
 export const RESPONSAVEL_NAO_ENCONTRADO = 'Responsável não encontrado';
 export const ALUNO_NAO_ENCONTRADO = 'Aluno não encontrado';
@@ -142,6 +144,15 @@ export function limiteDiarioEmails(
   return Number.isSafeInteger(valor) && valor > 0
     ? valor
     : DEFAULT_RESPONSAVEIS_EMAIL_DAILY_LIMIT;
+}
+
+export function limiteDiarioPorEscola(
+  bruto: string | undefined = process.env.EMAIL_RESPONSAVEIS_ESCOLA_DAILY_LIMIT,
+): number {
+  const valor = Number(bruto?.trim());
+  return Number.isSafeInteger(valor) && valor > 0
+    ? valor
+    : DEFAULT_RESPONSAVEIS_EMAIL_ESCOLA_DAILY_LIMIT;
 }
 
 /**
