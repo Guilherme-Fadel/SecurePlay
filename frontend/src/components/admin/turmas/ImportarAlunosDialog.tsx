@@ -16,7 +16,7 @@ import { imprimirTrecho, mensagemDeErro } from './turmaUi';
 import './turma-painel.css';
 
 type Arquivo = { nome: string; texto: string };
-type Resultado = { criados: number; ignoradas: number; acessos: AcessoImportado[] };
+type Resultado = { criados: number; ignoradas: number; responsaveis?: number; acessos: AcessoImportado[] };
 
 const SITUACAO: Record<LinhaImportacao['situacao'], { rotulo: string; classe: string }> = {
   valida: { rotulo: 'Pronta', classe: 'is-active' },
@@ -46,7 +46,8 @@ function EscolherArquivo({ turmaId, lendo, onArquivo, onErro }: { turmaId: numbe
     <p>Cada linha da planilha vira uma conta de aluno já dentro desta turma. Os alunos não precisam de e-mail: cada um recebe um código de acesso e um QR code para criar a própria senha.</p>
     <ul className="importacao-regras">
       <li>Arquivo CSV em UTF-8, separado por ponto e vírgula ou vírgula, com até 300 alunos e 200 KB.</li>
-      <li>Colunas: <strong>nome</strong> (obrigatória), <strong>apelido</strong> e <strong>data_nascimento</strong> (DD/MM/AAAA), ambas opcionais.</li>
+      <li>Colunas: <strong>nome</strong> (obrigatória), <strong>apelido</strong>, <strong>data_nascimento</strong> (DD/MM/AAAA) e <strong>email_responsavel</strong>, todas opcionais.</li>
+      <li>O responsável recebe um e-mail para confirmar antes de receber qualquer resumo semanal.</li>
       <li>Não inclua telefone, e-mail ou documentos dos alunos: o arquivo é recusado.</li>
     </ul>
     <div className="importacao-arquivo">
@@ -58,10 +59,11 @@ function EscolherArquivo({ turmaId, lendo, onArquivo, onErro }: { turmaId: numbe
 }
 
 function TabelaPrevia({ linhas }: { linhas: LinhaImportacao[] }) {
+  const comResponsavel = linhas.some((linha) => linha.email_responsavel);
   return <div className="admin-list-table-wrap importacao-previa">
     <table className="admin-list-table">
       <caption className="sr-only">Prévia das linhas da planilha</caption>
-      <thead><tr><th>Linha</th><th>Nome</th><th>Apelido</th><th>Nascimento</th><th>Situação</th></tr></thead>
+      <thead><tr><th>Linha</th><th>Nome</th><th>Apelido</th><th>Nascimento</th>{comResponsavel && <th>Responsável</th>}<th>Situação</th></tr></thead>
       <tbody>{linhas.map((linha) => {
         const situacao = SITUACAO[linha.situacao];
         return <tr key={linha.linha}>
@@ -69,6 +71,7 @@ function TabelaPrevia({ linhas }: { linhas: LinhaImportacao[] }) {
           <td data-label="Nome">{linha.nome || '—'}</td>
           <td data-label="Apelido">{linha.apelido ?? '—'}</td>
           <td data-label="Nascimento">{dataBr(linha.data_nascimento)}</td>
+          {comResponsavel && <td data-label="Responsável">{linha.email_responsavel ?? '—'}</td>}
           <td data-label="Situação">
             <span className={`admin-user-status importacao-situacao ${situacao.classe}`}>{situacao.rotulo}</span>
             {linha.motivos.map((motivo) => <small key={motivo}>{motivo}</small>)}
@@ -105,7 +108,7 @@ function PassoPrevia({ nomeArquivo, previa, ocupado, onRecomecar, onConfirmar }:
 function FolhaDeAcessos({ turmaNome, resultado }: { turmaNome: string; resultado: Resultado }) {
   return <>
     <div className="folha-acesso-acoes">
-      <p>{plural(resultado.criados, 'conta criada', 'contas criadas')}{resultado.ignoradas ? ` e ${plural(resultado.ignoradas, 'linha ignorada', 'linhas ignoradas')}` : ''}. Imprima agora: os QR codes só aparecem nesta tela e valem por 14 dias. Depois disso, use “Redefinir acesso” na lista de alunos.</p>
+      <p>{plural(resultado.criados, 'conta criada', 'contas criadas')}{resultado.ignoradas ? ` e ${plural(resultado.ignoradas, 'linha ignorada', 'linhas ignoradas')}` : ''}.{resultado.responsaveis ? ` ${plural(resultado.responsaveis, 'responsável vai', 'responsáveis vão')} receber o e-mail de confirmação.` : ''} Imprima agora: os QR codes só aparecem nesta tela e valem por 14 dias. Depois disso, use “Redefinir acesso” na lista de alunos.</p>
       <AppButton onClick={() => imprimirTrecho('imprimindo-folha')}>Imprimir folha de acessos</AppButton>
     </div>
     <div className="folha-acesso" aria-label="Acessos para imprimir">

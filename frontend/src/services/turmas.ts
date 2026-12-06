@@ -208,6 +208,8 @@ export interface LinhaImportacao {
   nome: string;
   apelido: string | null;
   data_nascimento: string | null;
+  /** E-mail do responsável já mascarado pelo servidor (m***@dominio). */
+  email_responsavel?: string | null;
   situacao: 'valida' | 'invalida' | 'duplicada';
   motivos: string[];
   /** Alertas que não impedem a criação, como nome que já existe em outra turma da escola. */
@@ -243,7 +245,7 @@ export async function previaImportacaoAlunos(turmaId: number, arquivo: string): 
   return (await api.post(`/turmas/${turmaId}/importacao-alunos/previa`, { arquivo })).data;
 }
 
-export async function confirmarImportacaoAlunos(turmaId: number, arquivo: string, assinatura: string, empresaId?: number): Promise<{ turma: { id: number; nome: string }; criados: number; ignoradas: number; acessos: AcessoImportado[] }> {
+export async function confirmarImportacaoAlunos(turmaId: number, arquivo: string, assinatura: string, empresaId?: number): Promise<{ turma: { id: number; nome: string }; criados: number; ignoradas: number; responsaveis?: number; acessos: AcessoImportado[] }> {
   const response = await api.post(`/turmas/${turmaId}/importacao-alunos`, { arquivo, assinatura });
   mudou(empresaId);
   return response.data;
