@@ -3,6 +3,7 @@ import { ResponsaveisEnvioService } from './responsaveis-envio.service';
 import { ResponsaveisResumoService } from './responsaveis-resumo.service';
 import { bancoFalso, repositorio } from './responsaveis-banco.fake-spec';
 import { gerarToken, hashToken, tokenDescadastro } from './responsaveis-regras';
+import { OrcamentoEmailEsgotado } from '../registration/email-orcamento';
 
 jest.mock('./responsaveis-dados', () => ({
   carregarAluno: jest.fn((_m: unknown, id: number) =>
@@ -165,6 +166,37 @@ describe('resumo semanal dos responsáveis', () => {
     await expect(resumo.enviarResumos(SEGUNDA)).resolves.toMatchObject({
       enviados: 1,
     });
+  });
+
+  it('orçamento global esgotado: desfaz a marca, para a rodada e não conta falha', async () => {
+    const { resumo, email, tabelas } = montar([responsavel(1), responsavel(2)]);
+    email.sendComposed.mockRejectedValueOnce(
+      new OrcamentoEmailEsgotado('resumo'),
+    );
+    const balanco = await resumo.enviarResumos(SEGUNDA);
+    expect(balanco).toMatchObject({ enviados: 0, falhas: 0, adiados: 2 });
+    expect(email.sendComposed).toHaveBeenCalledTimes(1);
+    expect(tabelas.ResponsavelAluno.linhas[0].ultimo_resumo_semana).toBeNull();
+    expect(tabelas.ResponsavelRelatorioLink.linhas).toHaveLength(0);
+    await resumo.enviarResumos(TERCA);
+    // O resumo é da categoria `resumo` do orçamento global.
+    expect(email.sendComposed.mock.calls[1][4]).toBe('resumo');
+  });
+
+  it('confirmação sem orçamento global volta para a fila como sem cota', async () => {
+    const { envio, email, tabelas } = montar([
+      responsavel(1, { status: 'pendente', confirmacao_enviada_em: null }),
+    ]);
+    email.sendComposed.mockRejectedValueOnce(
+      new OrcamentoEmailEsgotado('transacional'),
+    );
+    await expect(envio.enviarConfirmacao(1)).resolves.toBe('sem_cota');
+    expect(tabelas.ResponsavelAluno.linhas[0]).toMatchObject({
+      confirmacao_enviada_em: null,
+      confirmacao_token_hash: null,
+    });
+    // Confirmação é transacional (sem 5º argumento = padrão).
+    expect(email.sendComposed.mock.calls[0][4]).toBeUndefined();
   });
 
   it('aluno inativo ou anonimizado: marca a semana sem e-mail e sem gastar cota', async () => {

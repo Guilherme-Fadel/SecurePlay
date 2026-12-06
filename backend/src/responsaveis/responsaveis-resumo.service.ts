@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DataSource, In, IsNull, LessThan, MoreThan, Or } from 'typeorm';
 import { EmailService } from '../registration/email.service';
+import { OrcamentoEmailEsgotado } from '../registration/email-orcamento';
 import { NotificationScheduler } from '../notification/notification-scheduler';
 import { erroParaLog } from '../common/utils/erro-log';
 import { limitesDaSemana } from '../turma/desafios/desafios-regras';
@@ -204,9 +205,15 @@ export class ResponsaveisResumoService implements OnModuleInit {
         }),
         `responsavel-resumo-${responsavel.id}-${semana}`,
         this.envio.cabecalhosDescadastro(responsavel),
+        'resumo',
       );
       return 'enviada';
     } catch (error) {
+      if (error instanceof OrcamentoEmailEsgotado) {
+        // Orçamento global do dia acabou: a semana volta para a fila sem contar falha.
+        await desfazer(linkId).catch(() => undefined);
+        return 'sem_cota';
+      }
       this.logger.warn(
         `Resumo de responsável não enviado (id ${responsavel.id}): ${erroParaLog(error)}`,
       );

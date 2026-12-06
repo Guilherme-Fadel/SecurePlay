@@ -1,11 +1,18 @@
 import {
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
+import { RedisService } from '../redis/redis.service';
 import { EmailContent, renderEmailHtml } from './email-layout';
 import { currentPublicEmailGate } from './public-email-budget';
+import {
+  CategoriaEmail,
+  OrcamentoEmailEsgotado,
+  OrcamentoEmailGlobal,
+} from './email-orcamento';
 
 const EMAIL_ASSETS_VERSION = '2';
 
@@ -36,6 +43,12 @@ export interface ComposedEmail {
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
+
+  private readonly orcamento: OrcamentoEmailGlobal;
+
+  constructor(@Optional() redis?: RedisService) {
+    this.orcamento = new OrcamentoEmailGlobal(redis, this.logger);
+  }
 
   async sendVerification(to: string, token: string): Promise<void> {
     return this.sendLink(to, token, {
@@ -161,12 +174,15 @@ export class EmailService {
   /**
    * Envia um e-mail montado por outro módulo no layout padrão. Todo texto dinâmico
    * passa pelo escape do layout; `headers` aceita só cabeçalhos List-* de descadastro.
+   * `categoria` decide a prioridade no orçamento diário global (resumos ficam
+   * fora da reserva dos transacionais).
    */
   async sendComposed(
     to: string,
     { subject, text, content }: ComposedEmail,
     idempotencyKey: string,
     headers: Record<string, string> = {},
+    categoria: CategoriaEmail = 'transacional',
   ): Promise<void> {
     return this.sendMessage(
       to,
@@ -175,7 +191,19 @@ export class EmailService {
       Object.fromEntries(
         Object.entries(headers).filter(([name]) => /^List-/.test(name)),
       ),
+      categoria,
     );
+  }
+
+  /**
+   * Leitura sem consumo: o orçamento global do dia ainda tem espaço para a
+   * categoria? Os jobs de resumo perguntam antes de marcar um destinatário.
+   */
+  orcamentoDisponivel(
+    categoria: CategoriaEmail,
+    agora: Date = new Date(),
+  ): Promise<boolean> {
+    return this.orcamento.disponivel(categoria, agora);
   }
 
   /** Endereço absoluto do site (PUBLIC_SITE_URL); o token vai no fragmento, fora dos logs. */
@@ -251,6 +279,7 @@ export class EmailService {
     { subject, text, html }: EmailMessage,
     idempotencyKey: string,
     headers: Record<string, string> = {},
+    categoria: CategoriaEmail = 'transacional',
   ): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.EMAIL_FROM?.trim();
@@ -262,6 +291,12 @@ export class EmailService {
         'Orçamento diário de e-mails públicos esgotado; envio não realizado.',
       );
       throw new ServiceUnavailableException('Envio de e-mail indisponível');
+    }
+    if (!(await this.orcamento.consumir(categoria))) {
+      this.logger.warn(
+        `Orçamento diário global de e-mails esgotado para ${categoria}; envio não realizado.`,
+      );
+      throw new OrcamentoEmailEsgotado(categoria);
     }
     try {
       const response = await fetch('https://api.resend.com/emails', {

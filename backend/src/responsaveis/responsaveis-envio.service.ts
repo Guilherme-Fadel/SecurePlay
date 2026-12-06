@@ -9,6 +9,7 @@ import {
 import { OnEvent } from '@nestjs/event-emitter';
 import { DataSource, IsNull } from 'typeorm';
 import { EmailService } from '../registration/email.service';
+import { OrcamentoEmailEsgotado } from '../registration/email-orcamento';
 import { RedisService } from '../redis/redis.service';
 import { getLocalDateKey } from '../common/utils/date.utils';
 import { erroParaLog } from '../common/utils/erro-log';
@@ -148,9 +149,11 @@ export class ResponsaveisEnvioService {
       );
       return 'enviada';
     } catch (error) {
-      this.logger.warn(
-        `Confirmação de responsável não enviada (id ${responsavelId}): ${erroParaLog(error)}`,
-      );
+      const semOrcamento = error instanceof OrcamentoEmailEsgotado;
+      if (!semOrcamento)
+        this.logger.warn(
+          `Confirmação de responsável não enviada (id ${responsavelId}): ${erroParaLog(error)}`,
+        );
       await repo.update(
         { id: responsavelId, confirmacao_token_hash: hashToken(token) },
         {
@@ -159,7 +162,8 @@ export class ResponsaveisEnvioService {
           confirmacao_enviada_em: null,
         },
       );
-      return 'falhou';
+      // Orçamento global do dia esgotado: a confirmação fica na fila do agendador.
+      return semOrcamento ? 'sem_cota' : 'falhou';
     }
   }
 
