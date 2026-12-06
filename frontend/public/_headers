@@ -13,6 +13,12 @@
 /index.html
   Cache-Control: no-cache
 
+# Páginas do responsável abertas por link com token: sem cache, sem Referer e fora dos buscadores.
+/responsavel/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

@@ -24,6 +24,9 @@ const NotFoundPage = lazy(() => import('@/pages/LegalPages').then((module) => ({
 const CertificadoAlunoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoAlunoPage })));
 const CertificadoGestaoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoGestaoPage })));
 const VerificarCertificadoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.VerificarCertificadoPage })));
+const ConfirmarResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.ConfirmarResponsavelPage })));
+const DescadastrarResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.DescadastrarResponsavelPage })));
+const RelatorioResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.RelatorioResponsavelPage })));
 export default function App() {
     const location = useLocation();
     // A transicao de rota anima por area. Sem isso, navegar entre secoes do aluno
@@ -53,6 +56,10 @@ export default function App() {
         <Route path="/admin/certificados/:id" element={<PrivateRoute><Suspense fallback={<PageLoading />}><CertificadoGestaoPage /></Suspense></PrivateRoute>}/>
         <Route path="/certificado/verificar" element={<Suspense fallback={<PageLoading />}><VerificarCertificadoPage /></Suspense>}/>
         <Route path="/certificado/verificar/:codigo" element={<Suspense fallback={<PageLoading />}><VerificarCertificadoPage /></Suspense>}/>
+        {/* Responsável (sem login): confirmar e descadastrar com o token no fragmento; relatório só leitura. */}
+        <Route path="/responsavel/confirmar" element={<Suspense fallback={<PageLoading />}><ConfirmarResponsavelPage /></Suspense>}/>
+        <Route path="/responsavel/descadastrar" element={<Suspense fallback={<PageLoading />}><DescadastrarResponsavelPage /></Suspense>}/>
+        <Route path="/responsavel/relatorio/:token" element={<Suspense fallback={<PageLoading />}><RelatorioResponsavelPage /></Suspense>}/>
         {/* Links antigos (/home/...) seguem funcionando e caem no caminho novo. */}
         <Route path="/home/*" element={<LegacyHomeRedirect />}/>
         <Route path="/admin/*" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AdminConsole /></Suspense></PrivateRoute>}/>
