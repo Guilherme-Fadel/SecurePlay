@@ -30,6 +30,7 @@ import { TurmaModule } from './turma/turma.module';
 import { sentryModules } from './observability/sentry';
 import { HealthModule } from './health/health.module';
 import { CertificadoModule } from './certificado/certificado.module';
+import { ResponsaveisModule } from './responsaveis/responsaveis.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { CertificadoModule } from './certificado/certificado.module';
     TurmaModule,
     HealthModule,
     CertificadoModule,
+    ResponsaveisModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
