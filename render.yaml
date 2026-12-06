@@ -67,6 +67,10 @@ services:
         sync: false
       - key: EMAIL_RESPONSAVEIS_DAILY_LIMIT
         sync: false
+      - key: EMAIL_TOTAL_DAILY_LIMIT
+        value: "95"
+      - key: EMAIL_RESERVA_TRANSACIONAL
+        value: "30"
       - key: LOGOUT_REVOKES_ALL_SESSIONS
         sync: false
       - key: S3_BUCKET_NAME
