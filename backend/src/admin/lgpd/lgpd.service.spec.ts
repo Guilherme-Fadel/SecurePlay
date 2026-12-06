@@ -114,5 +114,9 @@ describe('LgpdService.aplicarAnonimizacao — responsáveis', () => {
       'DELETE FROM responsavel_aluno WHERE aluno_id = ?',
       [9],
     );
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM relatorio_email_preferencia WHERE usuario_id = ?',
+      [9],
+    );
   });
 });
