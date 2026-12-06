@@ -13,7 +13,21 @@ export interface EmailContent {
   secondary?: EmailLink;
   note?: string;
   showFallbackLink?: boolean;
+  /** Bloco de números/linhas depois do destaque (ex.: resumo da semana). */
+  details?: EmailDetails;
   safety: string;
+  /** Título do bloco da dica; padrão "Dica de segurança". */
+  safetyTitle?: string;
+  /** Troca a frase do rodapé sobre por que o e-mail chegou. */
+  footer?: string;
+  /** Link de descadastro no rodapé. */
+  unsubscribe?: EmailLink;
+}
+
+export interface EmailDetails {
+  title: string;
+  items: Array<{ label: string; value: string }>;
+  note?: string;
 }
 
 export interface EmailBrand {
@@ -68,6 +82,25 @@ ${spacer(18)}
   </td>
 </tr>`;
 
+const detailsCard = (details: EmailDetails): string => `
+${spacer(18)}
+<tr>
+  <td class="sp-card sp-px" bgcolor="#FFFCF7" style="background:#FFFCF7;border:3px solid #000000;border-radius:24px;padding:22px 28px;">
+    <p class="sp-eyebrow" style="margin:0 0 12px;font-family:${BODY};font-size:12px;font-weight:800;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:#1D50C2;">${escapeHtml(details.title)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${details.items
+        .map(
+          (item) => `<tr>
+        <td class="sp-tx" style="padding:7px 12px 7px 0;border-top:1px solid #E3D9C8;font-family:${BODY};font-size:15px;line-height:1.45;color:#142747;">${escapeHtml(item.label)}</td>
+        <td class="sp-tx" align="right" style="padding:7px 0;border-top:1px solid #E3D9C8;font-family:${BODY};font-size:15px;font-weight:800;line-height:1.45;color:#142747;text-align:right;">${escapeHtml(item.value)}</td>
+      </tr>`,
+        )
+        .join('')}
+    </table>
+    ${details.note ? `<p class="sp-mu" style="margin:12px 0 0;font-family:${BODY};font-size:14px;line-height:1.5;color:#4E5D73;">${escapeHtml(details.note)}</p>` : ''}
+  </td>
+</tr>`;
+
 export function renderEmailHtml(
   subject: string,
   content: EmailContent,
@@ -84,6 +117,9 @@ export function renderEmailHtml(
     : '';
   const note = content.note
     ? `<p style="margin:18px 0 0;font-family:${BODY};font-size:14px;line-height:1.5;color:#FFFFFF;">${escapeHtml(content.note)}</p>`
+    : '';
+  const unsubscribe = content.unsubscribe
+    ? ` <a class="sp-link" href="${escapeHtml(content.unsubscribe.url)}" target="_blank" style="color:#1D50C2;text-decoration:underline;">${escapeHtml(content.unsubscribe.label)}</a>`
     : '';
   // Caracteres invisíveis impedem que o cliente complete a prévia com o corpo do e-mail.
   const previewPad = '&#8199;&#65279;&#847; '.repeat(60);
@@ -152,11 +188,12 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
             ${note}
           </td>
         </tr>
+        ${content.details ? detailsCard(content.details) : ''}
         ${content.showFallbackLink ? fallbackCard(content.action.url) : ''}
         ${spacer(18)}
         <tr>
           <td class="sp-tip sp-px" bgcolor="#E7EEFF" style="background:#E7EEFF;border-radius:24px;padding:20px 28px;">
-            <p class="sp-eyebrow" style="margin:0 0 6px;font-family:${BODY};font-size:12px;font-weight:800;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:#1D50C2;">Dica de segurança</p>
+            <p class="sp-eyebrow" style="margin:0 0 6px;font-family:${BODY};font-size:12px;font-weight:800;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:#1D50C2;">${escapeHtml(content.safetyTitle ?? 'Dica de segurança')}</p>
             <p class="sp-tx" style="margin:0;font-family:${BODY};font-size:14px;line-height:1.55;color:#142747;">${escapeHtml(content.safety)} A SecurePlay nunca pede sua senha por e-mail.</p>
           </td>
         </tr>
@@ -166,7 +203,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
         </tr>
         <tr>
           <td class="sp-px" align="center" style="padding:20px 8px 0;text-align:center;">
-            <p class="sp-mu" style="margin:0;font-family:${BODY};font-size:12px;line-height:1.6;color:#4E5D73;">Você recebeu este e-mail porque este endereço foi informado na SecurePlay.<br>&copy; ${new Date().getFullYear()} SecurePlay &middot; Segurança digital para escolas.</p>
+            <p class="sp-mu" style="margin:0;font-family:${BODY};font-size:12px;line-height:1.6;color:#4E5D73;">${escapeHtml(content.footer ?? 'Você recebeu este e-mail porque este endereço foi informado na SecurePlay.')}${unsubscribe}<br>&copy; ${new Date().getFullYear()} SecurePlay &middot; Segurança digital para escolas.</p>
           </td>
         </tr>
       </table>

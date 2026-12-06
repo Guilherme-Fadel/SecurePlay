@@ -26,6 +26,13 @@ interface EmailMessage {
   html: string;
 }
 
+/** E-mail montado por outro módulo sobre o mesmo layout (ex.: responsáveis). */
+export interface ComposedEmail {
+  subject: string;
+  text: string;
+  content: EmailContent;
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -151,6 +158,33 @@ export class EmailService {
     );
   }
 
+  /**
+   * Envia um e-mail montado por outro módulo no layout padrão. Todo texto dinâmico
+   * passa pelo escape do layout; `headers` aceita só cabeçalhos List-* de descadastro.
+   */
+  async sendComposed(
+    to: string,
+    { subject, text, content }: ComposedEmail,
+    idempotencyKey: string,
+    headers: Record<string, string> = {},
+  ): Promise<void> {
+    return this.sendMessage(
+      to,
+      { subject, text, html: renderEmailHtml(subject, content, this.brand()) },
+      idempotencyKey,
+      Object.fromEntries(
+        Object.entries(headers).filter(([name]) => /^List-/.test(name)),
+      ),
+    );
+  }
+
+  /** Endereço absoluto do site (PUBLIC_SITE_URL); o token vai no fragmento, fora dos logs. */
+  siteUrl(path: string, fragment?: string): string {
+    const url = this.siteLink(path);
+    if (fragment) url.hash = fragment;
+    return url.toString();
+  }
+
   private async sendLink(
     to: string,
     token: string,
@@ -216,6 +250,7 @@ export class EmailService {
     to: string,
     { subject, text, html }: EmailMessage,
     idempotencyKey: string,
+    headers: Record<string, string> = {},
   ): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.EMAIL_FROM?.trim();
@@ -242,6 +277,7 @@ export class EmailService {
           subject,
           html,
           text,
+          ...(Object.keys(headers).length ? { headers } : {}),
         }),
         signal: AbortSignal.timeout(10000),
       });
