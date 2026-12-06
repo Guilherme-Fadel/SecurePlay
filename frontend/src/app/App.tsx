@@ -27,6 +27,7 @@ const VerificarCertificadoPage = lazy(() => import('@/pages/Certificado').then((
 const ConfirmarResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.ConfirmarResponsavelPage })));
 const DescadastrarResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.DescadastrarResponsavelPage })));
 const RelatorioResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.RelatorioResponsavelPage })));
+const DescadastrarRelatorioPage = lazy(() => import('@/pages/RelatorioEmail').then((module) => ({ default: module.DescadastrarRelatorioPage })));
 export default function App() {
     const location = useLocation();
     // A transicao de rota anima por area. Sem isso, navegar entre secoes do aluno
@@ -60,6 +61,8 @@ export default function App() {
         <Route path="/responsavel/confirmar" element={<Suspense fallback={<PageLoading />}><ConfirmarResponsavelPage /></Suspense>}/>
         <Route path="/responsavel/descadastrar" element={<Suspense fallback={<PageLoading />}><DescadastrarResponsavelPage /></Suspense>}/>
         <Route path="/responsavel/relatorio/:token" element={<Suspense fallback={<PageLoading />}><RelatorioResponsavelPage /></Suspense>}/>
+        {/* Relatórios agendados (R7): descadastro de um clique, sem login, com o token no fragmento. */}
+        <Route path="/relatorios/descadastrar" element={<Suspense fallback={<PageLoading />}><DescadastrarRelatorioPage /></Suspense>}/>
         {/* Links antigos (/home/...) seguem funcionando e caem no caminho novo. */}
         <Route path="/home/*" element={<LegacyHomeRedirect />}/>
         <Route path="/admin/*" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AdminConsole /></Suspense></PrivateRoute>}/>

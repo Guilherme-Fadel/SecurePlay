@@ -41,7 +41,7 @@ function useSemRastro() {
 }
 
 /** Mesma moldura das páginas públicas (Privacidade, Termos, certificado). */
-function Moldura({ children, acoes }: { children: ReactNode; acoes?: ReactNode }) {
+export function Moldura({ children, acoes }: { children: ReactNode; acoes?: ReactNode }) {
   useSemRastro();
   return (
     <PageTransition>
@@ -58,10 +58,10 @@ function Moldura({ children, acoes }: { children: ReactNode; acoes?: ReactNode }
   );
 }
 
-function Mensagem({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Mensagem({ titulo, children, eyebrow = 'Comunicação com a família' }: { titulo: string; children: ReactNode; eyebrow?: string }) {
   return (
     <section className="resp-estado" aria-labelledby="resp-estado-titulo" role="status">
-      <p className="lgp-eyebrow">Comunicação com a família</p>
+      <p className="lgp-eyebrow">{eyebrow}</p>
       <h1 id="resp-estado-titulo" className="sp-display lgp-title resp-estado-titulo">{titulo}</h1>
       <div className="resp-estado-texto">{children}</div>
     </section>
