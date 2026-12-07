@@ -75,7 +75,7 @@ const LEGACY_QUESTION_PRESENTATION: Array<{
   },
 ];
 
-function presentQuestion(
+export function presentQuestion(
   question: Question,
 ): Pick<Question, 'text' | 'options'> {
   const legacy = LEGACY_QUESTION_PRESENTATION.find(
