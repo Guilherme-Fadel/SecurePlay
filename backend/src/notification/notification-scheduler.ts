@@ -11,11 +11,34 @@ import { RedisService } from '../redis/redis.service';
 import { Notification } from './notification.entity';
 import { executarSql } from './notification-sql';
 import { NotificationJobs } from './notification-jobs';
+import { erroParaLog } from '../common/utils/erro-log';
 
 export interface NotificationJob {
   nome: string;
   executar(): Promise<void>;
 }
+
+/** Última execução de cada job, para o painel de saúde (só nome, horário, duração e erro). */
+export interface EstadoDoJob {
+  nome: string;
+  ultimaExecucao: string | null;
+  duracaoMs: number | null;
+  ok: boolean | null;
+  erro: string | null;
+}
+
+export interface EstadoDoAgendador {
+  habilitado: boolean;
+  intervaloMinutos: number;
+  ultimaRodada: string | null;
+  jobs: EstadoDoJob[];
+}
+
+export const CHAVE_ESTADO_JOBS = 'saude:jobs';
+const CAMPO_RODADA = '__rodada';
+const TTL_ESTADO_JOBS_SEGUNDOS = 14 * 24 * 60 * 60;
+const SCRIPT_GRAVAR_ESTADO =
+  "redis.call('HSET', KEYS[1], ARGV[1], ARGV[2]); redis.call('EXPIRE', KEYS[1], ARGV[3]); return 1";
 
 const INTERVALO_MS = 60 * 60 * 1000;
 const PRIMEIRA_EXECUCAO_MS = 60 * 1000;
@@ -91,15 +114,74 @@ export class NotificationScheduler
     }
     if (!travou) return false;
 
+    await this.gravarEstado(CAMPO_RODADA, { em: new Date().toISOString() });
     for (const job of this.jobs) {
+      const inicio = Date.now();
+      let erro: string | null = null;
       try {
         await job.executar();
-      } catch {
+      } catch (falha) {
+        erro = erroParaLog(falha);
         this.logger.warn(`Job de notificações falhou: ${job.nome}`);
       }
+      await this.gravarEstado(job.nome, {
+        em: new Date(inicio).toISOString(),
+        duracaoMs: Date.now() - inicio,
+        ok: erro === null,
+        erro,
+      });
     }
     // A trava segue até expirar (TTL) para não repetir a rodada em outra instância.
     return true;
+  }
+
+  /** Estado de cada job registrado; job que nunca rodou aparece com campos nulos. */
+  async estado(): Promise<EstadoDoAgendador> {
+    const plano = (await this.redis.eval(
+      "return redis.call('HGETALL', KEYS[1])",
+      [CHAVE_ESTADO_JOBS],
+      [],
+    )) as unknown[] | null;
+    const gravado = new Map<string, Record<string, unknown>>();
+    for (let i = 0; i + 1 < (plano?.length ?? 0); i += 2) {
+      try {
+        gravado.set(
+          String(plano![i]),
+          JSON.parse(String(plano![i + 1])) as Record<string, unknown>,
+        );
+      } catch {
+        // Valor corrompido: o job aparece como sem execução.
+      }
+    }
+    const texto = (v: unknown) => (typeof v === 'string' ? v : null);
+    return {
+      habilitado: this.habilitado(),
+      intervaloMinutos: INTERVALO_MS / 60_000,
+      ultimaRodada: texto(gravado.get(CAMPO_RODADA)?.em),
+      jobs: this.jobs.map(({ nome }) => {
+        const e = gravado.get(nome);
+        return {
+          nome,
+          ultimaExecucao: texto(e?.em),
+          duracaoMs: typeof e?.duracaoMs === 'number' ? e.duracaoMs : null,
+          ok: typeof e?.ok === 'boolean' ? e.ok : null,
+          erro: texto(e?.erro),
+        };
+      }),
+    };
+  }
+
+  /** Falha do Redis aqui nunca interrompe a rodada. */
+  private async gravarEstado(campo: string, valor: object): Promise<void> {
+    try {
+      await this.redis.eval(
+        SCRIPT_GRAVAR_ESTADO,
+        [CHAVE_ESTADO_JOBS],
+        [campo, JSON.stringify(valor), TTL_ESTADO_JOBS_SEGUNDOS],
+      );
+    } catch {
+      // Estado do painel é acessório.
+    }
   }
 
   /** Apaga lidas com mais de 90 dias e não lidas com mais de 180, em lotes. */
