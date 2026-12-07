@@ -36,17 +36,19 @@ interface WorldGuideProps {
   variant?: 'row' | 'col';
   /** Anuncia mudanças do balão para leitor de tela (use quando a fala reage ao jogo). */
   live?: boolean;
+  /** Fala lida pelo botão "Ouvir" do bloco (leitura em voz alta). */
+  ouvir?: boolean;
   className?: string;
 }
 
 /** O personagem amarelo da marca (decorativo) com uma fala. */
-export function WorldGuide({ text, variant = 'row', live = false, className }: WorldGuideProps) {
+export function WorldGuide({ text, variant = 'row', live = false, ouvir = false, className }: WorldGuideProps) {
   return (
     <div className={cn('gw-guide', variant === 'col' && 'col', className)}>
       <span className="gw-pet" aria-hidden="true">
         <BrandCharacter body="#FED501" face="#000000" expression="happy" />
       </span>
-      <p className="gw-say" aria-live={live ? 'polite' : undefined}>{text}</p>
+      <p className="gw-say" aria-live={live ? 'polite' : undefined} data-ouvir={ouvir ? '' : undefined}>{text}</p>
     </div>
   );
 }

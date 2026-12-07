@@ -154,3 +154,9 @@
   background-color: var(--sp-yellow);
   color: var(--sp-black);
 }
+
+/* Papel claro fixo dos jogos (mesmas cores nos dois temas). */
+.sp-ouvir.is-on-paper { border-color: var(--sp-black); color: var(--sp-black); }
+/* Os jogos isolam os botões do tema (.gw button { font: inherit }). */
+.gw .sp-ouvir { font: 800 13px/1 var(--font-family-brand); letter-spacing: 0.04em; }
+.gw .sp-ouvir.is-on-paper:not(.is-lendo) { color: var(--sp-black); }
