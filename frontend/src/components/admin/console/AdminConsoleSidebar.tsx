@@ -17,6 +17,10 @@ function IconeConta({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: 
 function IconeConquista({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M8 3l2.5 6M16 3l-2.5 6" /><circle cx="12" cy="15" r="6" /><path d="M12 12.5v5" /></svg>;
 }
+/** Desenho próprio (linha de pulso), no mesmo traço dos demais itens. */
+function IconeSaude({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12h4l3-7 4 14 3-7h4" /></svg>;
+}
 interface Item { label: string; to: string; icon: LucideIcon | typeof IconeRelatorio; active: boolean; }
 export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { scope: AdminConsoleScope; collapsed?: boolean; onToggle?: () => void }) {
   const location = useLocation();
@@ -69,6 +73,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
         { label: 'Eventos administrativos', to: '/admin/auditoria/eventos', icon: ScrollText, active: page === 'audit-events' },
         { label: 'Configurações alteradas', to: '/admin/auditoria/configuracoes', icon: History, active: page === 'audit-settings' },
       ] },
+      { label: 'PLATAFORMA', items: [{ label: 'Saúde do sistema', to: '/admin/plataforma/saude', icon: IconeSaude, active: page === 'system-health' }] },
     ] : [
       { label: 'MINHA EMPRESA', items: [
         { label: 'Dados da empresa', to: '/admin/configuracoes/dados', icon: FileText, active: page === 'data' },

@@ -28,6 +28,7 @@ import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPa
 import { AchievementsPage } from '@/components/admin/achievements/AchievementsPage';
 import { AulasPage } from '@/components/admin/aulas/AulasPage';
 import { RelatorioEscolaPage } from '@/components/admin/relatorios/RelatorioEscolaPage';
+import { SaudeSistemaPage } from '@/components/admin/saude/SaudeSistemaPage';
 import { MinhaContaPage } from '@/components/admin/conta/MinhaContaPage';
 import { PlatformCompanyFilter } from '@/components/admin/console/PlatformCompanyFilter';
 import { PlatformRecordsTab } from '@/components/admin/console/PlatformRecordsTab';
@@ -153,6 +154,8 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   if (resolveConsolePage(location.pathname).id === 'game-content') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <JogosPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>O conteúdo dos jogos é gerido pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   // Construtor de aulas: conteúdo da plataforma; o backend também exige platform_admin.
   if (['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(resolveConsolePage(location.pathname).id)) return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <AulasPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Módulos e aulas são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
+  // Saúde do sistema: da plataforma; o backend também exige platform_admin.
+  if (resolveConsolePage(location.pathname).id === 'system-health') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <SaudeSistemaPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>A saúde do sistema é acompanhada pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   if (turmaPage && scope.kind === 'company' && !location.pathname.startsWith('/admin/empresas')) return <TurmasPage escopo={{ base: '/admin', gestao: true }} />;
   if (turmaPage && isPlatform && companyId === null) return <PlatformTurmas somenteLeitura={somenteLeitura} />;
   if (isOverview) return scope.kind === 'company' ? <AdminOverviewTab empresaId={undefined} /> : <AdminOverviewTab platform headerActions={<Link className="admin-console-back-link" to="/admin/empresas">Empresas</Link>} />;

@@ -95,6 +95,10 @@ async function main() {
   assert.equal(hasAdminConsoleAccess({ role: 'support' }), true);
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'coordinator' }), '/admin/turmas');
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'support' }), '/admin/inicio');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude').id, 'system-health');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude/').title, 'Saúde do sistema');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude/123').id, 'unavailable');
+  assert.equal(adminBreadcrumbs('/admin/plataforma/saude', true).at(-1).label, 'Saúde do sistema');
   assert.equal(resolveConsolePage('/admin/turmas').id, 'classes');
   assert.equal(resolveConsolePage('/admin/turmas/nova').id, 'new-class');
   assert.equal(resolveConsolePage('/admin/turmas/7').id, 'class-detail');
