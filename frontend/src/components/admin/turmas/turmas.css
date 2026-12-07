@@ -32,7 +32,8 @@
 
 
 .turma-form { display: grid; gap: 16px; max-width: 900px; }
-.turma-archive {
+.turma-archive,
+.turma-jogos {
   display: grid;
   gap: 8px;
   max-width: 900px;
@@ -41,8 +42,8 @@
   border-radius: 10px;
   background: var(--admin-console-surface);
 }
-.turma-archive h2 { margin: 0; font-size: 15px; }
-.turma-archive p { margin: 0; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.turma-archive h2, .turma-jogos h2 { margin: 0; font-size: 15px; }
+.turma-archive p, .turma-jogos > p { margin: 0; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
 .turma-archive .app-button { justify-self: start; }
 
 /* Jornada: usada pelo professor em sala, no celular ou tablet. */

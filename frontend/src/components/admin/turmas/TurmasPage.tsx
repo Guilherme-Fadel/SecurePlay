@@ -9,6 +9,7 @@ import { obterJornada, type JornadaEdicao } from '@/services/turmas';
 import { TurmasListPage } from './TurmasListPage';
 import { TurmaFormPage } from './TurmaFormPage';
 import { TurmaJornadaTab } from './TurmaJornadaTab';
+import { TurmaJogosNivel } from './TurmaJogosNivel';
 import { TurmaAlunosTab } from './TurmaAlunosTab';
 import { TurmaPainelTab } from './TurmaPainelTab';
 import { TurmaTarefasTab } from './TurmaTarefasTab';
@@ -32,6 +33,11 @@ const ABAS: Array<{ id: TurmaTab; label: string; gestao: boolean }> = [
 
 function Indisponivel({ titulo, texto, voltar }: { titulo: string; texto: string; voltar: string }) {
   return <section className="admin-console-unavailable" role="alert"><h1>{titulo}</h1><p>{texto}</p><Link to={voltar}>Voltar</Link></section>;
+}
+
+/** Remonta o formulário de nível quando a turma muda no servidor. */
+function chaveDosJogos(turma: JornadaEdicao['turma']): string {
+  return `${turma.id}:${turma.ativa}:${turma.faixa_etaria}:${turma.nivel_jogos}:${JSON.stringify(turma.niveis_jogos)}`;
 }
 
 /** Turma aberta no console: cabeçalho, abas por rota e o conteúdo da aba. */
@@ -62,13 +68,14 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
         {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined}>{item.label}</Link>)}
       </nav>
       {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} onAtualizada={setLocal} />}
+      {aba === 'jornada' && <TurmaJogosNivel key={chaveDosJogos(turma)} turmaId={turmaId} empresaId={escopo.empresaId} ativa={turma.ativa} jogos={turma} onSalvo={(jogos) => setLocal({ ...jornada, turma: { ...turma, ...jogos } })} />}
       {aba === 'painel' && <TurmaPainelTab escopo={escopo} turmaId={turmaId} />}
       {aba === 'tarefas' && <TurmaTarefasTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'desafio' && <TurmaDesafioTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'ao-vivo' && <TurmaAoVivoTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'alunos' && <TurmaAlunosTab escopo={escopo} turmaId={turmaId} turmaNome={turma.nome} ativa={turma.ativa} />}
       {aba === 'professores' && <TurmaProfessoresTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
-      {aba === 'dados' && <TurmaFormPage key={`${turma.id}:${turma.nome}:${turma.ano_letivo}:${turma.ativa}`} escopo={escopo} turma={turma} onSalvo={query.refetch} />}
+      {aba === 'dados' && <TurmaFormPage key={`${turma.id}:${turma.nome}:${turma.ano_letivo}:${turma.ativa}:${turma.faixa_etaria}`} escopo={escopo} turma={turma} onSalvo={query.refetch} />}
     </div>
   );
 }
