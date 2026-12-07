@@ -8,6 +8,7 @@ import { AdminPageHeader } from '@/components/admin/AdminListLayout';
 import { arquivarTurma, atualizarTurma, criarTurma, reativarTurma, type JornadaEdicao } from '@/services/turmas';
 import { anosLetivos, mensagemDeErro, rotaTurma, type EscopoTurmas } from './turmaUi';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
+import { FAIXAS_ETARIAS, type FaixaEtaria } from '@/lib/nivelJogo';
 
 type DadosTurma = JornadaEdicao['turma'];
 
@@ -18,25 +19,26 @@ interface TurmaFormPageProps {
   onSalvo?: () => void;
 }
 
-/** Cadastro e dados da turma (nome e ano letivo); arquivar e reativar ficam aqui. */
+/** Cadastro e dados da turma (nome, ano letivo e faixa etária dos jogos); arquivar e reativar ficam aqui. */
 export function TurmaFormPage({ escopo, turma, onSalvo }: TurmaFormPageProps) {
   const navigate = useNavigate();
   const [nome, setNome] = useState(turma?.nome ?? '');
   const [ano, setAno] = useState(String(turma?.ano_letivo ?? new Date().getFullYear()));
+  const [faixa, setFaixa] = useState<FaixaEtaria>(turma?.faixa_etaria ?? '9-10');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarArquivo, setConfirmarArquivo] = useState(false);
   const anos = anosLetivos();
   const opcoesAno = turma && !anos.includes(turma.ano_letivo) ? [...anos, turma.ano_letivo] : anos;
-  const alterado = !turma || nome.trim() !== turma.nome || Number(ano) !== turma.ano_letivo;
+  const alterado = !turma || nome.trim() !== turma.nome || Number(ano) !== turma.ano_letivo || faixa !== turma.faixa_etaria;
 
   const salvar = async () => {
     setSalvando(true);
     setErro(null);
     setAviso(null);
     try {
-      const dados = { nome: nome.trim(), ano_letivo: Number(ano) };
+      const dados = { nome: nome.trim(), ano_letivo: Number(ano), faixa_etaria: faixa };
       if (turma) {
         await atualizarTurma(turma.id, dados, escopo.empresaId);
         setAviso('Dados da turma salvos.');
@@ -79,6 +81,11 @@ export function TurmaFormPage({ escopo, turma, onSalvo }: TurmaFormPageProps) {
           <label className="admin-console-setting-field"><span>Ano letivo</span>
             <AppSelect aria-label="Ano letivo" value={ano} onChange={(event) => setAno(event.target.value)}>
               {opcoesAno.map((item) => <option key={item} value={String(item)}>{item}</option>)}
+            </AppSelect>
+          </label>
+          <label className="admin-console-setting-field"><span>Faixa etária dos jogos</span>
+            <AppSelect aria-label="Faixa etária dos jogos" value={faixa} onChange={(event) => setFaixa(event.target.value === '6-8' ? '6-8' : '9-10')}>
+              {FAIXAS_ETARIAS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </AppSelect>
           </label>
         </fieldset>

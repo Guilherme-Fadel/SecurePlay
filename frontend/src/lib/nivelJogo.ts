@@ -40,13 +40,6 @@ export function nivelDoSelect(valor: string): NivelJogo | null {
   return ehNivelJogo(numero) ? numero : null;
 }
 
-/** Trava acima do teto da nova faixa desce para o maior nível permitido. */
-export function nivelNaFaixa(nivel: NivelJogo | null, faixa: FaixaEtaria): NivelJogo | null {
-  if (nivel === null) return null;
-  const permitidos = niveisDaFaixa(faixa);
-  return permitidos.includes(nivel) ? nivel : permitidos[permitidos.length - 1];
-}
-
 /** Nível que o servidor mandou (catálogo, início ou resultado da partida). */
 export interface NivelVisivel {
   nivel: NivelJogo;

@@ -1,6 +1,7 @@
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
 import { baixarCsv } from './exportacao';
+import type { FaixaEtaria, NivelJogo } from '@/lib/nivelJogo';
 
 export interface TurmaResumo {
   id: number;
@@ -37,7 +38,7 @@ export interface ProfessorDaTurma {
 export type EstadoEdicao = 'fechada' | 'agendada' | 'aberta';
 
 export interface JornadaEdicao {
-  turma: { id: number; nome: string; ano_letivo: number; ativa: boolean };
+  turma: { id: number; nome: string; ano_letivo: number; ativa: boolean } & JogosDaTurma;
   resumo: {
     aulasAbertas: number;
     proximaAbertura: { aula_id: number; titulo: string; abre_em: string } | null;
@@ -61,7 +62,17 @@ export interface FiltrosTurmas {
   situacao?: 'ativa' | 'arquivada';
 }
 
-export type DadosTurma = { nome: string; ano_letivo: number };
+/** Faixa etária e travas de nível dos jogos da turma (J8). */
+export interface JogosDaTurma {
+  faixa_etaria: FaixaEtaria;
+  /** Nível travado para todos os jogos; `null` = automático. */
+  nivel_jogos: NivelJogo | null;
+  /** Nível travado por jogo; jogo ausente segue `nivel_jogos`. */
+  niveis_jogos: Partial<Record<string, NivelJogo>>;
+}
+
+/** Faixa etária só no formulário da gestão; ausente = mantém. */
+export type DadosTurma = { nome: string; ano_letivo: number; faixa_etaria?: FaixaEtaria };
 
 /** Gestão da escola do admin ou, com `empresaId`, da escola escolhida pela plataforma. */
 export function turmaAdminPath(empresaId?: number): string {
@@ -167,6 +178,17 @@ export async function definirAberturaAula(turmaId: number, aulaId: number, data:
 
 export async function cancelarAberturaAula(turmaId: number, aulaId: number, empresaId?: number): Promise<JornadaEdicao> {
   const result = await api.delete(`/turmas/${turmaId}/jornada/aulas/${aulaId}/abertura`);
+  jornadaMudou(empresaId);
+  return result.data;
+}
+
+/** Trava de nível dos jogos: professor vinculado e gestão no escopo. `null` destrava. */
+export async function definirNiveisJogos(
+  turmaId: number,
+  travas: { nivel_jogos?: NivelJogo | null; niveis_jogos?: Record<string, NivelJogo | null> },
+  empresaId?: number,
+): Promise<JogosDaTurma> {
+  const result = await api.put(`/turmas/${turmaId}/jogos/nivel`, travas);
   jornadaMudou(empresaId);
   return result.data;
 }
