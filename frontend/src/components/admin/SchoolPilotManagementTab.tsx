@@ -8,7 +8,8 @@ import { adminQueryKey } from '@/lib/adminCache';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { FormEvent } from 'react';
-import { CalendarDays, Pencil, Plus } from 'lucide-react';
+import { CalendarDays, Eye, Pencil, Plus } from 'lucide-react';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { EMPTY_PILOT_FORM, SchoolPilotFormDialog, type PilotForm } from '@/components/admin/SchoolPilotFormDialog';
 import {
@@ -122,6 +123,8 @@ function SchoolPilotMetrics({ empresaId }: { empresaId?: number }) {
 
 export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaNome, headerActions, selectCompany: requestedCompanySelection = false }: { empresaId?: number; empresaNome?: string; headerActions?: ReactNode; selectCompany?: boolean }) {
   const { user } = useCurrentUser();
+  // Suporte só consulta a ficha: sem criar nem salvar.
+  const somenteLeitura = useSomenteLeitura();
   const selectCompany = requestedCompanySelection && user?.role === 'platform_admin';
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
   const empresaId = selectCompany ? selectedCompanyId : initialCompanyId;
@@ -257,27 +260,29 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
     { key: 'status', label: 'Estado', render: (pilot) => <span className={`school-pilot-status is-${pilot.status}`}>{STATUS_LABELS[pilot.status]}</span> },
     { key: 'dates', label: 'Período', render: (pilot) => `${formatDate(pilot.startDate)} – ${formatDate(pilot.agreedEndDate)}` },
     { key: 'next', label: 'Próximo compromisso', render: (pilot) => <>{formatDateTime(pilot.nextWeeklyMeetingAt)}{pilot.nextAction && <small>{pilot.nextAction} · {formatDateTime(pilot.nextActionAt)}</small>}</> },
-    { key: 'actions', label: 'Editar', className: 'admin-grid-icon-column', render: (pilot) => <button type="button" className="admin-grid-icon-action" onClick={() => edit(pilot)} aria-label={`Editar piloto: ${pilot.objective}`} title={`Editar piloto: ${pilot.objective}`}><Pencil size={16} aria-hidden="true" /></button> },
+    somenteLeitura
+      ? { key: 'actions', label: 'Abrir', className: 'admin-grid-icon-column', render: (pilot) => <button type="button" className="admin-grid-icon-action" onClick={() => edit(pilot)} aria-label={`Abrir piloto: ${pilot.objective}`} title={`Abrir piloto: ${pilot.objective}`}><Eye size={16} aria-hidden="true" /></button> }
+      : { key: 'actions', label: 'Editar', className: 'admin-grid-icon-column', render: (pilot) => <button type="button" className="admin-grid-icon-action" onClick={() => edit(pilot)} aria-label={`Editar piloto: ${pilot.objective}`} title={`Editar piloto: ${pilot.objective}`}><Pencil size={16} aria-hidden="true" /></button> },
   ];
 
   return (
     <>{unsavedPrompt}<div className="admin-users-content school-pilot-content">
       <AdminPageHeader
-        title={inlineRoute ? (isEditRoute ? 'Editar piloto' : 'Novo piloto') : 'Piloto da escola'}
+        title={inlineRoute ? (isEditRoute ? (somenteLeitura ? 'Piloto' : 'Editar piloto') : 'Novo piloto') : 'Piloto da escola'}
         description={`Acompanhe objetivo, contato adulto, datas e próximos passos${empresaNome ? ` de ${empresaNome}` : ''}. Esta ficha não altera o acesso ou as funcionalidades da escola.`}
-        action={inlineRoute ? <>{headerActions}<AppButton type="submit" form="admin-console-pilot-form" disabled={saving || loading || !editorRouteReady || !empresaId}>{saving ? 'Salvando…' : 'Salvar ficha'}</AppButton></> : undefined}
+        action={inlineRoute ? <>{headerActions}{!somenteLeitura && <AppButton type="submit" form="admin-console-pilot-form" disabled={saving || loading || !editorRouteReady || !empresaId}>{saving ? 'Salvando…' : 'Salvar ficha'}</AppButton>}</> : undefined}
       />
       {feedback && <AdminFeedback>{feedback}</AdminFeedback>}
       {!inlineRoute && <>
         {location.pathname.startsWith('/admin/') ? <details className="admin-console-pilot-metrics"><summary>Indicadores da escola</summary><SchoolPilotMetrics empresaId={empresaId} /></details> : <SchoolPilotMetrics empresaId={empresaId} />}
-        <AdminDataGrid columns={columns} rows={pageItems} rowKey={(pilot) => pilot.id} loading={loading} error={error ? 'Não foi possível carregar os pilotos.' : undefined} onRetry={pilotsQuery.refetch} empty="Ainda não há pilotos registrados para esta escola." className="admin-pilots-grid" toolbar={<AdminCardHeading title="Acompanhamento dos pilotos" description="Consulte os objetivos, prazos e próximos passos dos pilotos desta escola." icon={<CalendarDays size={19} />} action={<AppButton size="control" onClick={beginNew} icon={<Plus size={16} aria-hidden="true" />}>Novo</AppButton>} />} footer={!loading && !error ? <AdminPagination alwaysVisible={location.pathname.startsWith('/admin/')} page={page} totalPages={totalPages} ariaLabel="Paginação de pilotos escolares" onPageChange={setPage} detail={`${pilotsQuery.data?.total ?? 0} pilotos`} /> : null} />
+        <AdminDataGrid columns={columns} rows={pageItems} rowKey={(pilot) => pilot.id} loading={loading} error={error ? 'Não foi possível carregar os pilotos.' : undefined} onRetry={pilotsQuery.refetch} empty="Ainda não há pilotos registrados para esta escola." className="admin-pilots-grid" toolbar={<AdminCardHeading title="Acompanhamento dos pilotos" description="Consulte os objetivos, prazos e próximos passos dos pilotos desta escola." icon={<CalendarDays size={19} />} action={somenteLeitura ? undefined : <AppButton size="control" onClick={beginNew} icon={<Plus size={16} aria-hidden="true" />}>Novo</AppButton>} />} footer={!loading && !error ? <AdminPagination alwaysVisible={location.pathname.startsWith('/admin/')} page={page} totalPages={totalPages} ariaLabel="Paginação de pilotos escolares" onPageChange={setPage} detail={`${pilotsQuery.data?.total ?? 0} pilotos`} /> : null} />
       </>}
 
       {inlineRoute && (!dialogOpen || !editorRouteReady) && (error
         ? <AdminListState kind="error" onRetry={pilotsQuery.refetch}>Não foi possível carregar os dados dos pilotos.</AdminListState>
         : <AdminListState kind="loading">Carregando os dados do piloto…</AdminListState>)}
 
-      {(!inlineRoute || (dialogOpen && editorRouteReady)) && <SchoolPilotFormDialog
+      {(!inlineRoute || (dialogOpen && editorRouteReady)) && <fieldset className="admin-console-readonly-fieldset" disabled={somenteLeitura}><SchoolPilotFormDialog
         key={empresaId ?? 'no-company'}
         inline={inlineRoute}
         dialogRef={dialogRef}
@@ -296,7 +301,7 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
         onSubmit={save}
         onUpdate={update}
         onDialogClose={handleDialogClose}
-      />}
+      /></fieldset>}
     </div></>
   );
 }

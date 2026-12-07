@@ -8,6 +8,7 @@ import {
   anonimizarUsuario, exportarDadosUsuario, obterPrivacidadeUsuario, registrarConsentimento,
   type StatusConsentimento,
 } from '@/services/privacidade';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
 import { dataHora } from './acessoFormat';
 import './usuario-atividade.css';
 
@@ -29,6 +30,7 @@ function baixarJson(nome: string, conteudo: unknown) {
 
 /** Privacidade da conta: aceite dos termos, consentimento do responsável, cópia dos dados e anonimização. */
 export function UsuarioPrivacidadePanel({ usuarioId, empresaId, onAnonimizado }: { usuarioId: number; empresaId?: number; onAnonimizado?: () => void }) {
+  const somenteLeitura = useSomenteLeitura();
   const { data, loading, error, refetch } = useCachedQuery(adminQueryKey('users', empresaId, { privacidade: usuarioId }), () => obterPrivacidadeUsuario(usuarioId, empresaId));
   const [status, setStatus] = useState<StatusConsentimento>('confirmado');
   const [observacao, setObservacao] = useState('');
@@ -55,6 +57,8 @@ export function UsuarioPrivacidadePanel({ usuarioId, empresaId, onAnonimizado }:
   if (error && !data) return <section className="usuario-atividade" role="alert">Não foi possível carregar a privacidade. <AppButton variant="ghost" size="sm" onClick={refetch}>Tentar novamente</AppButton></section>;
   if (!data) return null;
   const aluno = data.role === 'user';
+  // Suporte só consulta: sem consentimento, cópia dos dados nem anonimização.
+  const edita = !somenteLeitura;
   const anonimizada = Boolean(data.anonimizado_em);
 
   return <section className="usuario-atividade" aria-busy={ocupado}>
@@ -65,7 +69,7 @@ export function UsuarioPrivacidadePanel({ usuarioId, empresaId, onAnonimizado }:
       {anonimizada && <div><dt>Conta</dt><dd><strong>Anonimizada</strong><small>{dataHora(data.anonimizado_em)}</small></dd></div>}
     </dl>
     {aviso && <p className="usuario-atividade-nota" role={aviso.erro ? 'alert' : 'status'}>{aviso.texto}</p>}
-    {aluno && !anonimizada && <form className="admin-user-reason-form" onSubmit={(event) => {
+    {edita && aluno && !anonimizada && <form className="admin-user-reason-form" onSubmit={(event) => {
       event.preventDefault();
       void executar(async () => {
         await registrarConsentimento(usuarioId, status, observacao, empresaId);
@@ -81,14 +85,14 @@ export function UsuarioPrivacidadePanel({ usuarioId, empresaId, onAnonimizado }:
       <AppInput aria-label="Como o consentimento foi obtido" maxLength={255} value={observacao} onChange={(event) => setObservacao(event.target.value)} placeholder="Ex.: termo assinado e arquivado pela escola em 03/12" disabled={ocupado} required={status === 'confirmado'} />
       <div className="flex flex-wrap gap-2"><AppButton type="submit" size="sm" disabled={ocupado}>Salvar consentimento</AppButton></div>
     </form>}
-    {!anonimizada && <div className="flex flex-wrap gap-2">
+    {edita && !anonimizada && <div className="flex flex-wrap gap-2">
       <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void executar(async () => {
         baixarJson(`dados-usuario-${usuarioId}.json`, await exportarDadosUsuario(usuarioId, empresaId));
         return 'Cópia dos dados baixada. Guarde com cuidado: contém dados pessoais.';
       })}>Baixar cópia dos dados (JSON)</AppButton>
       {!confirmando && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => setConfirmando(true)}>Anonimizar conta</AppButton>}
     </div>}
-    {confirmando && !anonimizada && <form className="admin-user-reason-form" onSubmit={(event) => {
+    {edita && confirmando && !anonimizada && <form className="admin-user-reason-form" onSubmit={(event) => {
       event.preventDefault();
       void executar(async () => {
         await anonimizarUsuario(usuarioId, motivo, empresaId);

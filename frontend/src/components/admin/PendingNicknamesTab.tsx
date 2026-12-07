@@ -3,6 +3,7 @@ import { adminQueryKey } from '@/lib/adminCache';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, X } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { AdminListToolbar, AdminPageHeader, AdminPagination } from './AdminListLayout';
@@ -30,6 +31,8 @@ const emptyResult: ApelidosPendentesPaginados = {
 
 export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingNicknamesTabProps) {
   const { user } = useCurrentUser();
+  // Suporte só consulta: sem aprovar nem recusar.
+  const somenteLeitura = useSomenteLeitura();
   const notebook = useNotebookLayout();
   const [recordsPerPage, setRecordsPerPage] = useState(25);
   const pageSize = consoleMode ? recordsPerPage : notebook ? 4 : 25;
@@ -92,7 +95,7 @@ export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingN
     { key: 'nickname', label: 'Apelido solicitado', render: (usuario) => <strong className="admin-nickname-value">{usuario.nickname_pending}</strong> },
     { key: 'name', label: 'Participante', render: (usuario) => usuario.name },
     { key: 'email', label: 'E-mail', render: (usuario) => usuario.email ?? 'Acesso por código da escola' },
-    { key: 'actions', label: 'Ações', render: (usuario) => <div className="admin-nickname-actions"><AppButton size="sm" icon={<Check size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, true)}>Aprovar</AppButton><AppButton variant="ghost" size="sm" icon={<X size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, false)}>Recusar</AppButton></div> },
+    ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Ações', render: (usuario: ApelidosPendentesPaginados['items'][number]) => <div className="admin-nickname-actions"><AppButton size="sm" icon={<Check size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, true)}>Aprovar</AppButton><AppButton variant="ghost" size="sm" icon={<X size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, false)}>Recusar</AppButton></div> }]),
   ];
 
   return (

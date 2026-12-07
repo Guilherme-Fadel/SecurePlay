@@ -3,6 +3,7 @@ import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
 import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 import { adminQueryKey } from '@/lib/adminCache';
 import { DEFAULT_PALETTES } from '@/lib/defaultPalettes';
@@ -27,6 +28,7 @@ function toDraft(theme: TemaEmpresa, parameters: CompanyParameters, cadastro: Pa
 
 export function CompanyEditorTabs({ empresaId, fallbackTab }: { empresaId: number; fallbackTab: CompanyEditorTab }) {
   const location = useLocation();
+  const somenteLeitura = useSomenteLeitura();
   const { user } = useCurrentUser();
   const tab = resolveCompanyEditorTab(location.search, fallbackTab);
   const query = useCachedQuery(adminQueryKey('theme', empresaId, { editor: 'all-settings' }), async () => {
@@ -100,21 +102,23 @@ export function CompanyEditorTabs({ empresaId, fallbackTab }: { empresaId: numbe
       <h2>{theme?.nome ?? `Empresa #${empresaId}`}</h2>
       <div className="admin-company-editor-actions">
         <Link className="admin-console-back-link" to={returnTo} state={{ selectedId: empresaId }}><ArrowLeft size={16} /> Voltar</Link>
+        {!somenteLeitura && <>
         <AppButton variant="ghost" icon={<RotateCcw size={15} />} disabled={!dirty || busy} onClick={reset}>Restaurar</AppButton>
         <AppButton disabled={!dirty || busy || query.loading} onClick={() => void save()}>{saving ? 'Salvando…' : uploading ? 'Enviando…' : 'Salvar'}</AppButton>
+        </>}
       </div>
     </header>
     <nav className="admin-company-editor-tabs" aria-label="Seções do cadastro da empresa">
       {companyEditorTabs.map(item => <Link key={item.id} to={companyEditorPath(empresaId, item.id)} state={{ ...location.state, returnTo }} aria-current={tab === item.id ? 'page' : undefined} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>{item.label}</Link>)}
     </nav>
     {feedback && <AdminFeedback variant={feedback.error ? 'error' : 'success'}>{feedback.text}</AdminFeedback>}
-    {!draft ? query.error ? <AdminFeedback variant="error">Não foi possível carregar a empresa. <button type="button" onClick={query.refetch}>Tentar novamente</button></AdminFeedback> : <LoadingIndicator label="Carregando empresa" /> : <>
+    {!draft ? query.error ? <AdminFeedback variant="error">Não foi possível carregar a empresa. <button type="button" onClick={query.refetch}>Tentar novamente</button></AdminFeedback> : <LoadingIndicator label="Carregando empresa" /> : <fieldset className="admin-console-readonly-fieldset" disabled={somenteLeitura}>
       {tab === 'data' && <section><AdminPageHeader title="Dados cadastrais" description="Identificação da unidade, contato institucional e endereço." /><AdminRecordCard>
         {!query.data?.registration.completo && <p className="company-registration-note">Cadastro ainda incompleto. Os acessos existentes continuam disponíveis.</p>}
         <form ref={dataForm} onSubmit={event => { event.preventDefault(); void save(); }}><CompanyRegistrationFields nome={draft.nome} onNomeChange={nome => setDraft({ ...draft, nome })} value={draft.cadastro} onChange={cadastro => setDraft({ ...draft, cadastro })} disabled={busy || Boolean(query.error)} empresaId={empresaId} /></form>
       </AdminRecordCard></section>}
       {tab === 'appearance' && <section className="admin-console-settings"><AdminPageHeader title="Aparência" description="Personalize o logo e as cores da experiência da empresa." /><CompanyAppearanceFields theme={theme} palette={draft.paleta} setPalette={update => setDraft(current => current ? { ...current, paleta: typeof update === 'function' ? update(current.paleta) : update } : current)} logoKey={draft.logo_url} logoPreview={logoPreview} failedPreview={failedPreview} setFailedPreview={setFailedPreview} saving={saving} uploading={uploading} uploadLogo={uploadLogo} removeLogo={() => { setDraft({ ...draft, logo_url: null }); setLogoPreview(null); releasePreview(); }} user={user} /></section>}
-      {tab === 'features' && <section className="admin-console-settings"><CompanyParametersTab parameters={draft.parametros} setParameters={parametros => setDraft({ ...draft, parametros })} canEdit={!busy} saving={busy} /></section>}
-    </>}
+      {tab === 'features' && <section className="admin-console-settings"><CompanyParametersTab parameters={draft.parametros} setParameters={parametros => setDraft({ ...draft, parametros })} canEdit={!busy && !somenteLeitura} saving={busy} /></section>}
+    </fieldset>}
   </section></>;
 }

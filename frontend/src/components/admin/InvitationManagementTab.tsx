@@ -1,3 +1,5 @@
+import { rotuloDoPapel } from '@/lib/papeis';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
 import { AdminRecordCard } from './console/AdminRecordCard';
 import { PlatformCompanyFilter } from './console/PlatformCompanyFilter';
 import { AdminFeedback } from './console/AdminFeedback';
@@ -37,6 +39,7 @@ const STATUS_CONVITE: Record<Convite['status'], string> = { ativo: 'Ativo', util
 
 export function InvitationManagementTab({ empresaId: initialCompanyId, selectCompany = false, podeCriarAdministrador = false, mode = 'combined', consoleMode = false, headerActions }: InvitationManagementTabProps) {
   const { user } = useCurrentUser();
+  const somenteLeitura = useSomenteLeitura();
   const canSelectCompany = selectCompany && user?.role === 'platform_admin' && mode === 'new';
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId);
   const empresaId = canSelectCompany ? selectedCompanyId : initialCompanyId;
@@ -56,10 +59,12 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
   const [email, setEmail] = useState('');
   const [validade, setValidade] = useState(7);
   const [maxUses, setMaxUses] = useState(1);
-  const [papel, setPapel] = useState<'user' | 'teacher' | 'admin'>('user');
+  const [papel, setPapel] = useState<'user' | 'teacher' | 'coordinator' | 'admin' | 'support'>('user');
   const [turmaId, setTurmaId] = useState('');
   const adulto = papel !== 'user';
-  const rotuloPapel = papel === 'admin' ? 'administrador' : papel === 'teacher' ? 'professor' : 'aluno';
+  const rotuloPapel = { admin: 'administrador', teacher: 'professor', coordinator: 'coordenador', support: 'suporte', user: 'aluno' }[papel];
+  // Administrador e suporte só pela plataforma; o backend recusa os dois vindos da escola.
+  const papelPermitido = (papel === 'admin' || papel === 'support') && !podeCriarAdministrador ? 'user' : papel;
   const [registrationMode, setRegistrationMode] = useState<'legacy_email' | 'school_student'>('school_student');
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<number | null>(null);
@@ -127,7 +132,7 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
     setConviteCopiado(false);
     try {
       const modo = adulto ? 'legacy_email' : registrationMode;
-      const result = await criarConvite({ email: modo === 'legacy_email' ? (email.trim() || undefined) : undefined, validade_dias: validade, max_uses: modo === 'school_student' || adulto ? 1 : maxUses, papel: papel === 'admin' && !podeCriarAdministrador ? 'user' : papel, registration_mode: modo, turma_id: papel === 'user' && turmaId ? Number(turmaId) : undefined }, empresaId);
+      const result = await criarConvite({ email: modo === 'legacy_email' ? (email.trim() || undefined) : undefined, validade_dias: validade, max_uses: modo === 'school_student' || adulto ? 1 : maxUses, papel: papelPermitido, registration_mode: modo, turma_id: papel === 'user' && turmaId ? Number(turmaId) : undefined }, empresaId);
       openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setLinkGerado(`${window.location.origin}/cadastro#${result.token}`);
       setPage(1);
@@ -140,7 +145,7 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
       setRegistrationMode('school_student');
       setPapel('user');
       setTurmaId('');
-      setFeedback(papel === 'admin' ? 'Convite de administrador criado com sucesso.' : papel === 'teacher' ? 'Convite de professor criado com sucesso.' : 'Convite criado com sucesso. Compartilhe o link ou QR code.');
+      setFeedback(papel === 'user' ? 'Convite criado com sucesso. Compartilhe o link ou QR code.' : papel === 'coordinator' ? 'Convite de coordenação criado com sucesso.' : `Convite de ${rotuloPapel} criado com sucesso.`);
     } catch (error: any) {
       setFeedbackError(true);
       setFeedback(error.response?.data?.message ?? 'Não foi possível criar o convite.');
@@ -166,9 +171,9 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
   };
   const ativos = useMemo(() => result.items.filter((convite) => convite.status === 'ativo').length, [result.items]);
   const columns: AdminDataGridColumn<ConvitesPaginados['items'][number]>[] = [
-    { key: 'recipient', label: 'Destinatário', render: (convite) => <><strong>{convite.email ?? (convite.registration_mode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa')}{convite.role === 'admin' ? ' · Administrador' : convite.role === 'teacher' ? ' · Professor' : ''}</strong><small>Expira em {formatDate(convite.expires_at)} · {convite.uses}/{convite.max_uses} usos</small></> },
+    { key: 'recipient', label: 'Destinatário', render: (convite) => <><strong>{convite.email ?? (convite.registration_mode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa')}{rotuloDoPapel(convite.role) ? ` · ${rotuloDoPapel(convite.role)}` : ''}</strong><small>Expira em {formatDate(convite.expires_at)} · {convite.uses}/{convite.max_uses} usos</small></> },
     { key: 'status', label: 'Status', render: (convite) => <span className={`admin-invite-status is-${convite.status}`}>{STATUS_CONVITE[convite.status]}</span> },
-    { key: 'actions', label: 'Revogar', className: 'admin-grid-icon-column', render: (convite) => convite.status === 'ativo' ? <button type="button" className="admin-grid-icon-action" aria-label={`Revogar convite ${convite.id}`} title="Revogar convite" disabled={revoking === convite.id} onClick={() => void revogar(convite.id)}><Trash2 size={16} aria-hidden="true" /></button> : null },
+    ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Revogar', className: 'admin-grid-icon-column', render: (convite: ConvitesPaginados['items'][number]) => convite.status === 'ativo' ? <button type="button" className="admin-grid-icon-action" aria-label={`Revogar convite ${convite.id}`} title="Revogar convite" disabled={revoking === convite.id} onClick={() => void revogar(convite.id)}><Trash2 size={16} aria-hidden="true" /></button> : null }]),
   ];
 
   return <>{unsavedPrompt}<div className="admin-users-content">
@@ -176,10 +181,10 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
     {feedback && <AdminFeedback variant={feedbackError ? 'error' : 'success'}>{feedback}</AdminFeedback>}
     <div className={`admin-invites-workspace${mode === 'new' ? ' is-new-only' : mode === 'list' ? ' is-list-only' : ''}`}>
       {mode !== 'list' && <FormCard className={consoleMode ? 'admin-invite-form-card' : 'admin-users-card admin-invite-form-card'}>
-        {!consoleMode && <AdminCardHeading title="Novo convite" description={papel === 'admin' ? 'O responsável receberá acesso de administrador desta empresa.' : papel === 'teacher' ? 'O professor recebe acesso às turmas a que for vinculado.' : registrationMode === 'school_student' ? 'Acesso individual de aluno por usuário ou e-mail, sem data de nascimento.' : 'Cadastro por e-mail e confirmação.'} icon={<Plus size={19} />} />}
+        {!consoleMode && <AdminCardHeading title="Novo convite" description={papel === 'admin' ? 'O responsável receberá acesso de administrador desta empresa.' : papel === 'teacher' ? 'O professor recebe acesso às turmas a que for vinculado.' : papel === 'coordinator' ? 'A coordenação acompanha e edita o pedagógico de todas as turmas, sem gerir pessoas nem configurações.' : papel === 'support' ? 'O suporte consulta o console da plataforma, sem alterar nada. A conta não fica vinculada à escola.' : registrationMode === 'school_student' ? 'Acesso individual de aluno por usuário ou e-mail, sem data de nascimento.' : 'Cadastro por e-mail e confirmação.'} icon={<Plus size={19} />} />}
         <form id={consoleMode ? "admin-console-invitation-form" : undefined} onSubmit={criar} className="admin-invite-form">
           {canSelectCompany && <div className="admin-invite-company-field"><span>Empresa</span><PlatformCompanyFilter fieldLabel="Empresa do convite" empresaId={empresaId} onChange={id => { setSelectedCompanyId(id); setFeedback(null); }} allowAll={false} compact disabled={creating || Boolean(linkGerado)} /></div>}
-          <label className="admin-invite-email-field"><span>Perfil do convite</span><AppSelect aria-label="Perfil do convite" value={papel} onChange={(event) => { const next = event.target.value as typeof papel; setPapel(next); if (next !== 'user') { setMaxUses(1); setTurmaId(''); } }}><option value="user">Aluno</option><option value="teacher">Professor</option>{podeCriarAdministrador && <option value="admin">Administrador</option>}</AppSelect></label>
+          <label className="admin-invite-email-field"><span>Perfil do convite</span><AppSelect aria-label="Perfil do convite" value={papel} onChange={(event) => { const next = event.target.value as typeof papel; setPapel(next); if (next !== 'user') { setMaxUses(1); setTurmaId(''); } }}><option value="user">Aluno</option><option value="teacher">Professor</option><option value="coordinator">Coordenação</option>{podeCriarAdministrador && <option value="admin">Administrador</option>}{podeCriarAdministrador && <option value="support">Suporte</option>}</AppSelect></label>
           {!adulto && <label className="admin-invite-email-field"><span>Forma de cadastro</span><AppSelect aria-label="Forma de cadastro" value={registrationMode} onChange={(event) => { const next = event.target.value as 'legacy_email' | 'school_student'; setRegistrationMode(next); if (next === 'school_student') setMaxUses(1); }}><option value="school_student">Aluno por usuário ou e-mail</option><option value="legacy_email">Cadastro com e-mail</option></AppSelect></label>}
           {(adulto || registrationMode === 'legacy_email') && <label className="admin-invite-email-field">
             <span className="admin-invite-email-label">E-mail do {rotuloPapel} {!adulto && <small>opcional</small>}</span>

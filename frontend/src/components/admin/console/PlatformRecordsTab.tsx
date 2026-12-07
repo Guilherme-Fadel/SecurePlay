@@ -2,7 +2,7 @@ import { AdminFeedback } from './AdminFeedback';
 import { useAdminListFilters } from '@/hooks/useAdminListFilters';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Eye, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AdminDataGrid, type AdminDataGridColumn } from './AdminDataGrid';
 import { AdminListToolbar, AdminPageHeader } from '../AdminListLayout';
 import { AdminGridPagination } from './AdminGridPagination';
@@ -11,6 +11,8 @@ import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
+import { rotuloDoPapel } from '@/lib/papeis';
 import { listPlatformRecords, type PlatformRecord, type PlatformResource } from '@/services/platformRecords';
 import { aprovarApelido, rejeitarApelido, revogarConvite } from '@/services/convites';
 import { obterAcessosUsuarios } from '@/services/usuarioAtividade';
@@ -23,6 +25,8 @@ const statusLabels: Record<string, string> = { active: 'Ativo', inactive: 'Inati
 
 export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { resource: PlatformResource; empresaId?: number; companyFilter: ReactNode }) {
   const { user } = useCurrentUser();
+  // Suporte só consulta: abre os registros, sem aprovar, revogar, exportar, criar nem agir em lote.
+  const somenteLeitura = useSomenteLeitura();
   const navigate = useNavigate();
   const location = useLocation();
   const storageKey = `platform-list:${user?.userId}:${resource}:${empresaId ?? 'all'}`;
@@ -57,10 +61,12 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
   };
   const iconAction = (label: string, row: PlatformRecord, icon: ReactNode, action: () => void) => <button type="button" className="admin-grid-icon-action" aria-label={`${label} ${row.title ?? `registro ${row.id}`}`} title={label} disabled={busy !== null || (!row.empresaId && !(resource === 'users' && row.id === user?.userId))} onClick={action}>{icon}</button>;
   const columns: AdminDataGridColumn<PlatformRecord>[] = [];
-  if (resource === 'users' || resource === 'pilots') columns.push({ key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (row) => iconAction('Editar', row, <Pencil size={16} />, () => open(row)) });
-  if (resource === 'users') columns.push({ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (row) => row.id !== user?.userId && row.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${row.title ?? `registro ${row.id}`}`} checked={selecionados.has(row.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(row.id); else proximo.delete(row.id); return proximo; })} /> : null });
+  if (resource === 'users' || resource === 'pilots') columns.push(somenteLeitura
+    ? { key: 'edit', label: 'Abrir', className: 'admin-grid-icon-column', render: (row) => iconAction('Abrir', row, <Eye size={16} />, () => open(row)) }
+    : { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (row) => iconAction('Editar', row, <Pencil size={16} />, () => open(row)) });
+  if (resource === 'users' && !somenteLeitura) columns.push({ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (row) => row.id !== user?.userId && row.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${row.title ?? `registro ${row.id}`}`} checked={selecionados.has(row.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(row.id); else proximo.delete(row.id); return proximo; })} /> : null });
   if (resource === 'users') columns.push(
-    { key: 'name', label: 'Nome', render: (row) => <><strong>{row.title ?? 'Indisponível'}</strong>{row.role === 'admin' && <small>Administrador</small>}{row.role === 'platform_admin' && <small>Gestão da plataforma</small>}</> },
+    { key: 'name', label: 'Nome', render: (row) => <><strong>{row.title ?? 'Indisponível'}</strong>{rotuloDoPapel(row.role) && <small>{rotuloDoPapel(row.role)}</small>}</> },
     { key: 'nickname', label: 'Apelido', render: (row) => row.nickname || '—' },
     { key: 'username', label: 'Usuário de acesso', render: (row) => row.username || '—' },
     { key: 'email', label: 'E-mail', width: 'minmax(0, 1.3fr)', render: (row) => row.subtitle || 'Sem e-mail' },
@@ -71,7 +77,7 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
     render: (row) => {
       const title = row.title;
       const subtitle = row.subtitle;
-      return <><strong>{title ?? (resource === 'invitations' ? row.registrationMode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa' : 'Indisponível')}{row.role === 'admin' ? ' · Administrador' : ''}</strong>
+      return <><strong>{title ?? (resource === 'invitations' ? row.registrationMode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa' : 'Indisponível')}{rotuloDoPapel(row.role) ? ` · ${rotuloDoPapel(row.role)}` : ''}</strong>
         {subtitle && <small>{subtitle}</small>}
         {resource === 'nicknames' && <small>{row.detail}</small>}
         {resource === 'invitations' && row.expiresAt && <small>Expira em {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(row.expiresAt))} · {row.uses}/{row.maxUses} usos</small>}
@@ -89,18 +95,18 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
     columns.push({ key: 'date', label: 'Data', render: (row) => row.createdAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(row.createdAt)) : '—' });
     columns.push({ key: 'detail', label: resource === 'audit-events' ? 'Evento' : 'Alteração', render: (row) => row.detail });
   }
-  if (resource === 'nicknames') {
+  if (resource === 'nicknames' && !somenteLeitura) {
     columns.push({ key: 'approve', label: 'Aprovar', className: 'admin-grid-icon-column', render: (row) => iconAction('Aprovar apelido', row, <Check size={16} />, () => void review(row, 'approve')) });
     columns.push({ key: 'reject', label: 'Recusar', className: 'admin-grid-icon-column', render: (row) => iconAction('Recusar apelido', row, <X size={16} />, () => void review(row, 'reject')) });
   }
-  if (resource === 'invitations') columns.push({ key: 'revoke', label: 'Revogar', className: 'admin-grid-icon-column', render: (row) => row.status !== 'revoked' ? iconAction('Revogar convite', row, <Trash2 size={16} />, () => void review(row, 'revoke')) : null });
-  const newPath = resource === 'invitations' || resource === 'users' ? 'pessoas/convites/novo' : resource === 'pilots' ? 'operacao/pilotos/novo' : null;
+  if (resource === 'invitations' && !somenteLeitura) columns.push({ key: 'revoke', label: 'Revogar', className: 'admin-grid-icon-column', render: (row) => row.status !== 'revoked' ? iconAction('Revogar convite', row, <Trash2 size={16} />, () => void review(row, 'revoke')) : null });
+  const newPath = somenteLeitura ? null : resource === 'invitations' || resource === 'users' ? 'pessoas/convites/novo' : resource === 'pilots' ? 'operacao/pilotos/novo' : null;
   return <div className="admin-users-content">
     <AdminPageHeader title={titles[resource]} description="Consulte os registros da plataforma e filtre por empresa." count={query.loading || query.error ? undefined : query.data?.total} countLabel="registros encontrados" />
-    {resource === 'users' && selecionados.size > 0 && <UsuariosLoteBar ids={[...selecionados]} plataforma onLimpar={() => setSelecionados(new Set())} onConcluido={(texto) => { setSelecionados(new Set()); setMessageError(false); setMessage(texto); query.refetch(); }} />}
+    {resource === 'users' && !somenteLeitura && selecionados.size > 0 && <UsuariosLoteBar ids={[...selecionados]} plataforma onLimpar={() => setSelecionados(new Set())} onConcluido={(texto) => { setSelecionados(new Set()); setMessageError(false); setMessage(texto); query.refetch(); }} />}
     {message && <AdminFeedback variant={messageError ? 'error' : 'success'}>{message}</AdminFeedback>}
     <AdminDataGrid columns={columns} rows={query.data?.items ?? []} rowKey={(row) => row.id} selectedKey={selectedId} onSelectRow={(row) => setSelectedId(row.id)} onOpenRow={resource === 'users' || resource === 'pilots' ? open : undefined} loading={query.loading} error={query.error ? 'Não foi possível carregar os registros.' : undefined} onRetry={query.refetch}
-      toolbar={<AdminListToolbar actions={<>{resource === 'users' && <ExportarPlataforma tipo="usuarios" empresaInicial={empresaId} />}{resource === 'audit-events' && <ExportarPlataforma tipo="auditoria" rotulo="Exportar eventos" empresaInicial={empresaId} />}{newPath && <Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/${newPath}` : `/admin/${newPath}`}><Plus size={16} />Novo</Link>}</>}><AppSearchInput label="Buscar registros" value={search} placeholder="Buscar registros" onChange={(event) => setSearch(event.target.value)} />
+      toolbar={<AdminListToolbar actions={<>{resource === 'users' && !somenteLeitura && <ExportarPlataforma tipo="usuarios" empresaInicial={empresaId} />}{resource === 'audit-events' && !somenteLeitura && <ExportarPlataforma tipo="auditoria" rotulo="Exportar eventos" empresaInicial={empresaId} />}{newPath && <Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/${newPath}` : `/admin/${newPath}`}><Plus size={16} />Novo</Link>}</>}><AppSearchInput label="Buscar registros" value={search} placeholder="Buscar registros" onChange={(event) => setSearch(event.target.value)} />
         {companyFilter}
         {resource === 'users' && <AppSelect aria-label="Filtrar usuários" value={state.status} onChange={(event) => setState((previous) => ({ ...previous, status: event.target.value, page: 1 }))}><option value="">Todos os status</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option></AppSelect>}
         <AppSelect aria-label="Ordenar registros" value={state.sort} onChange={(event) => setState((previous) => ({ ...previous, sort: event.target.value, page: 1 }))}><option value="">Mais recentes</option><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></AppSelect>

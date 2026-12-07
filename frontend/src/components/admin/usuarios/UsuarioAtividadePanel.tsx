@@ -10,7 +10,7 @@ const numero = (value: number) => value.toLocaleString('pt-BR');
 /** Acesso, segurança e progresso de uma conta, na ficha do usuário. */
 export function UsuarioAtividadePanel({ usuarioId, empresaId, role, turmaId }: { usuarioId: number; empresaId?: number; role: string; turmaId?: number }) {
   const { data, loading, error, refetch } = useCachedQuery(adminQueryKey('users', empresaId, { atividade: usuarioId, turmaId }), () => (turmaId ? obterAtividadeAlunoDaTurma(turmaId, usuarioId) : obterAtividadeUsuario(usuarioId, empresaId)));
-  const gestao = role === 'admin' || role === 'platform_admin';
+  const gestao = ['admin', 'coordinator', 'platform_admin', 'support'].includes(role);
   return <section className="usuario-atividade" aria-busy={loading}>
     <header><h2>Acesso e atividade</h2><p>Último uso é a última vez que a conta usou a plataforma logada, registrado com intervalo de até 5 minutos. Atividade de aprendizagem considera aulas, quizzes, missões e jogos.</p></header>
     {loading && !data ? <p className="usuario-atividade-nota" role="status">Carregando atividade...</p>

@@ -1,3 +1,4 @@
+import type { Papel as PapelDeConta } from '@/lib/papeis';
 import { invalidatePrefix } from '@/lib/queryCache';
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
@@ -8,7 +9,7 @@ export interface Convite {
   expires_at: string;
   max_uses: number;
   uses: number;
-  role: 'user' | 'admin' | 'teacher';
+  role: PapelDeConta;
   registration_mode: 'legacy_email' | 'school_student';
   status: 'ativo' | 'utilizado' | 'expirado' | 'revogado';
   created_at: string;
@@ -41,7 +42,7 @@ export interface ConvitePublico {
   empresa_nome: string;
   email: string | null;
   expires_at: string;
-  role: 'user' | 'admin' | 'teacher';
+  role: PapelDeConta;
   registration_mode: 'legacy_email' | 'school_student';
 }
 
@@ -55,7 +56,7 @@ export interface ApelidosPendentesPaginados {
 
 export type UsuariosPaginados = ApelidosPendentesPaginados;
 
-export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level' | 'username' | 'phone'>> & { role?: 'user' | 'admin' | 'teacher' };
+export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level' | 'username' | 'phone'>> & { role?: 'user' | 'admin' | 'teacher' | 'coordinator' };
 export async function obterPropriosDadosPlataforma(id: number): Promise<UsuarioEmpresa> {
   return (await api.get(`/platform/admin/usuarios/${id}`)).data;
 }
@@ -87,7 +88,7 @@ function empresaPath(empresaId?: number) {
 }
 
 export async function listarUsuarios(
-  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; papel?: 'user' | 'teacher' | 'admin'; turma?: number | 'nenhuma' },
+  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma?: number | 'nenhuma' },
   empresaId?: number,
 ): Promise<UsuariosPaginados> {
   const params = new URLSearchParams({
@@ -150,7 +151,7 @@ export async function listarConvites(
 }
 
 export async function criarConvite(
-  data: { email?: string; validade_dias: number; max_uses: number; administrador?: boolean; registration_mode?: 'legacy_email' | 'school_student'; papel?: 'user' | 'teacher' | 'admin'; turma_id?: number },
+  data: { email?: string; validade_dias: number; max_uses: number; administrador?: boolean; registration_mode?: 'legacy_email' | 'school_student'; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma_id?: number },
   empresaId?: number,
 ) {
   const response = await api.post(`${empresaPath(empresaId)}/convites`, data);
