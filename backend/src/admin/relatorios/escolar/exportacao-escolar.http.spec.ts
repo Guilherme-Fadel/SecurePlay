@@ -23,7 +23,12 @@ import { ExportacaoEscolarService } from './exportacao-escolar.service';
  * Teste HTTP em memória com o controller, o service e o escopo de turma reais;
  * só o banco é falso. A identidade vem de uma fixture (JWT/CSRF têm testes próprios).
  */
-const USUARIOS: Array<Partial<Usuario>> = [
+const USUARIOS: Array<{
+  id: number;
+  role: Role;
+  empresa_id: number | null;
+  active: boolean;
+}> = [
   { id: 1, role: Role.ADMIN, empresa_id: 10, active: true },
   { id: 2, role: Role.COORDINATOR, empresa_id: 10, active: true },
   { id: 3, role: Role.USER, empresa_id: 10, active: true },
