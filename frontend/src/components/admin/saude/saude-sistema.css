@@ -1,0 +1,16 @@
+/* Saúde do sistema (A10). Usa os blocos da Visão geral (admin-overview.css); aqui só as séries
+   próprias, o texto técnico em fonte mono e a cor de falha. Sem ícones decorativos. */
+.saude-sistema .is-ok, .saude-sistema .is-transacional { background: var(--painel-seq-1); }
+.saude-sistema .is-4xx, .saude-sistema .is-resumo { background: var(--painel-seq-2); }
+.saude-sistema .is-5xx { background: var(--painel-queda); }
+.saude-sistema .is-livre { background: var(--painel-seq-4); box-shadow: inset 0 0 0 1px var(--painel-borda); }
+.saude-sistema :where(.painel-legenda, .painel-dica) i { flex-shrink: 0; }
+.saude-colunas { height: 170px; }
+.saude-colunas.is-denso { gap: 2px; }
+.saude-sistema .saude-mono { font-family: var(--font-family-mono, monospace); font-size: 12px; letter-spacing: 0; }
+.saude-sistema .painel-tabela small.saude-mono { margin-left: 6px; color: var(--painel-apoio); font-size: 11px; }
+.saude-sistema .saude-falha { color: var(--painel-queda); }
+.saude-sistema .painel-faixa-lista dt:not(:has(i)) { grid-template-columns: auto; }
+.saude-sistema .painel-faixa-lista dt:not(:has(i)) small { grid-column: 1; }
+.saude-erros td:nth-child(2), .saude-erros td:nth-child(4) { text-align: left; }
+.saude-erros td:last-child a code { color: inherit; }
