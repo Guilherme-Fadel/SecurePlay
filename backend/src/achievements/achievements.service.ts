@@ -38,6 +38,10 @@ import { executeKitPurchase } from './kit-purchase';
 import { lockPrestigeWallet } from './prestige-ledger';
 import { isOnSale } from './availability';
 import { UnlockFactsLoader } from './unlock-evaluator';
+import {
+  isVisibleInTrail,
+  resolveTrailArtworks,
+} from './achievement-trail-art';
 import { assertUnlocked } from './unlock-requirements';
 import { isRetiredType, RETIRED_TYPE_MESSAGE } from './retired-types';
 import { COSMETIC_COLOR_PATTERN } from './dto/equip-cosmetic.dto';
@@ -72,11 +76,6 @@ export class AchievementsService {
   @OnEvent('progress.changed', { suppressErrors: false })
   async synchronizeProgress(payload: { usuarioId: number }): Promise<void> {
     await this.getTrail(payload.usuarioId);
-  }
-
-  private resolveArtwork(definition: Achievement): string | null {
-    const source = definition.image_url?.trim();
-    return source && !source.startsWith('s3://') ? source : null;
   }
 
   private async addTransaction(
@@ -172,7 +171,6 @@ export class AchievementsService {
     const [wallet, definitions, metrics, records, ledger] = await Promise.all([
       manager.getRepository(PrestigeWallet).findOne({ where: { usuario_id } }),
       manager.getRepository(Achievement).find({
-        where: { active: true },
         order: { order_index: 'ASC', tier: 'ASC' },
       }),
       this.getMetrics(usuario_id, manager),
@@ -190,10 +188,12 @@ export class AchievementsService {
     const recordsByAchievement = new Map(
       records.map((record) => [record.achievement_id, record]),
     );
+    const artwork = await resolveTrailArtworks(definitions, this.s3);
     const unlockedSlugs = new Set<string>();
     const nodes: AchievementTrailNode[] = [];
     for (const definition of definitions) {
       const record = recordsByAchievement.get(definition.id);
+      if (!isVisibleInTrail(definition, record)) continue;
       if (!record) return null;
       const prerequisiteMet =
         !definition.prerequisite_slug ||
@@ -217,7 +217,7 @@ export class AchievementsService {
           record,
           prerequisiteMet,
           concealed,
-          artworkUrl: concealed ? null : this.resolveArtwork(definition),
+          artworkUrl: concealed ? null : (artwork.get(definition.id) ?? null),
         }),
       );
     }
@@ -237,7 +237,6 @@ export class AchievementsService {
       const userAchievements = manager.getRepository(UsuarioAchievement);
       const [definitions, metrics] = await Promise.all([
         manager.getRepository(Achievement).find({
-          where: { active: true },
           order: { order_index: 'ASC', tier: 'ASC' },
         }),
         this.getMetrics(usuario_id, manager),
@@ -264,10 +263,12 @@ export class AchievementsService {
       const recordsByAchievement = new Map(
         records.map((record) => [record.achievement_id, record]),
       );
+      const artwork = await resolveTrailArtworks(definitions, this.s3);
       const unlockedSlugs = new Set<string>();
       const nodes: AchievementTrailNode[] = [];
       for (const definition of definitions) {
         let record = recordsByAchievement.get(definition.id);
+        if (!isVisibleInTrail(definition, record)) continue;
         const prerequisiteMet =
           !definition.prerequisite_slug ||
           unlockedSlugs.has(definition.prerequisite_slug);
@@ -326,7 +327,7 @@ export class AchievementsService {
             record,
             prerequisiteMet,
             concealed,
-            artworkUrl: concealed ? null : this.resolveArtwork(definition),
+            artworkUrl: concealed ? null : (artwork.get(definition.id) ?? null),
           }),
         );
       }
