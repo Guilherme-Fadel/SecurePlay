@@ -63,3 +63,38 @@ export function voltaSegura(valor: string | null): string | null {
 export function percentualDeAcerto(acertos: number, respostas: number): number {
   return respostas > 0 ? Math.round((acertos / respostas) * 100) : 0;
 }
+
+export type FonteAoVivo = 'aula' | 'banco';
+
+/** Valor do select de fonte: `aula:12` ou `banco:3`. */
+export function valorDaFonte(fonte: FonteAoVivo, id: number): string {
+  return `${fonte}:${id}`;
+}
+
+export function lerFonte(valor: string): { fonte: FonteAoVivo; fonte_id: number } | null {
+  const match = /^(aula|banco):([1-9]\d*)$/.exec(valor);
+  return match ? { fonte: match[1] as FonteAoVivo, fonte_id: Number(match[2]) } : null;
+}
+
+/** Quantidades oferecidas no select: de 1 até o que a fonte tem (teto de 15). */
+export function quantidadesPossiveis(disponiveis: number, maximo: number): number[] {
+  const teto = Math.max(0, Math.min(disponiveis, maximo));
+  return Array.from({ length: teto }, (_, indice) => indice + 1);
+}
+
+const FASES: Record<string, string> = {
+  lobby: 'Esperando alunos',
+  pergunta: 'Pergunta aberta',
+  resultado: 'Resposta na tela',
+  placar: 'Placar na tela',
+  encerrada: 'Encerrada',
+};
+
+export function rotuloDaFase(fase: string): string {
+  return FASES[fase] ?? 'Em andamento';
+}
+
+/** Apresentação da sala no console, com a volta para a aba da turma. */
+export function rotaDaApresentacao(salaId: string, volta: string): string {
+  return `/admin/ao-vivo/${encodeURIComponent(salaId)}?volta=${encodeURIComponent(volta)}`;
+}

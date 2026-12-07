@@ -50,3 +50,16 @@ test('volta da apresentação aceita só caminhos do console', () => {
   assert.equal(modelo.voltaSegura('/admin/../x'), null);
   assert.equal(modelo.voltaSegura(null), null);
 });
+
+test('fonte do select e quantidades', () => {
+  assert.equal(modelo.valorDaFonte('aula', 12), 'aula:12');
+  assert.deepEqual({ ...modelo.lerFonte('banco:3') }, { fonte: 'banco', fonte_id: 3 });
+  assert.equal(modelo.lerFonte('banco:0'), null);
+  assert.equal(modelo.lerFonte('outra:3'), null);
+  assert.equal(modelo.lerFonte(''), null);
+  assert.deepEqual([...modelo.quantidadesPossiveis(4, 15)], [1, 2, 3, 4]);
+  assert.equal(modelo.quantidadesPossiveis(40, 15).length, 15);
+  assert.equal(modelo.quantidadesPossiveis(0, 15).length, 0);
+  assert.equal(modelo.rotuloDaFase('lobby'), 'Esperando alunos');
+  assert.equal(modelo.rotaDaApresentacao('ab-12', '/admin/turmas/7/ao-vivo'), '/admin/ao-vivo/ab-12?volta=%2Fadmin%2Fturmas%2F7%2Fao-vivo');
+});

@@ -217,3 +217,11 @@
 /* Responsáveis do aluno: detalhe da situação abaixo do selo e o formulário depois da tabela. */
 .responsaveis-detalhe { display: block; margin-top: 4px; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
 .responsaveis-form { margin-top: 14px; }
+
+/* Ao vivo (J5): campos lado a lado no diálogo e lista de acerto por pergunta. */
+.turma-ao-vivo-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.turma-ao-vivo-perguntas { max-height: min(40vh, 360px); overflow-y: auto; }
+.turma-ao-vivo-perguntas li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 4px; }
+.turma-ao-vivo-perguntas li strong { font-size: 13px; overflow-wrap: anywhere; }
+.turma-ao-vivo-perguntas li > .turma-painel-barra, .turma-ao-vivo-perguntas li small { grid-column: 1 / -1; }
+.turma-ao-vivo-perguntas li small { color: var(--admin-console-muted); font-size: 12px; overflow-wrap: anywhere; }

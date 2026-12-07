@@ -13,6 +13,7 @@ import { TurmaAlunosTab } from './TurmaAlunosTab';
 import { TurmaPainelTab } from './TurmaPainelTab';
 import { TurmaTarefasTab } from './TurmaTarefasTab';
 import { TurmaDesafioTab } from './TurmaDesafioTab';
+import { TurmaAoVivoTab } from './TurmaAoVivoTab';
 import { TurmaProfessoresTab } from './TurmaProfessoresTab';
 import { rotaTurma, statusDoErro, type EscopoTurmas } from './turmaUi';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
@@ -23,6 +24,7 @@ const ABAS: Array<{ id: TurmaTab; label: string; gestao: boolean }> = [
   { id: 'painel', label: 'Painel', gestao: false },
   { id: 'tarefas', label: 'Tarefas', gestao: false },
   { id: 'desafio', label: 'Desafio', gestao: false },
+  { id: 'ao-vivo', label: 'Ao vivo', gestao: false },
   { id: 'alunos', label: 'Alunos', gestao: false },
   { id: 'professores', label: 'Professores', gestao: true },
   { id: 'dados', label: 'Dados', gestao: true },
@@ -63,6 +65,7 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
       {aba === 'painel' && <TurmaPainelTab escopo={escopo} turmaId={turmaId} />}
       {aba === 'tarefas' && <TurmaTarefasTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'desafio' && <TurmaDesafioTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
+      {aba === 'ao-vivo' && <TurmaAoVivoTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'alunos' && <TurmaAlunosTab escopo={escopo} turmaId={turmaId} turmaNome={turma.nome} ativa={turma.ativa} />}
       {aba === 'professores' && <TurmaProfessoresTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'dados' && <TurmaFormPage key={`${turma.id}:${turma.nome}:${turma.ano_letivo}:${turma.ativa}`} escopo={escopo} turma={turma} onSalvo={query.refetch} />}
