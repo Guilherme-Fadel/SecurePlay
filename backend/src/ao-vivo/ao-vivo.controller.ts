@@ -1,0 +1,86 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Request,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Roles } from '../auth/roles.decorator';
+import { Role } from '../auth/roles.enum';
+import { AoVivoService } from './ao-vivo.service';
+import { AoVivoRegistroService } from './ao-vivo-registro.service';
+import { CriarSalaAoVivoDto, ListarSalasAoVivoDto } from './ao-vivo.dto';
+
+type AtorRequest = { user: { userId: number } };
+
+/** Modo ao vivo da turma: professores vinculados, admin da escola e plataforma (escopo no service). */
+@Controller('turmas/:turmaId/ao-vivo')
+@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+export class AoVivoController {
+  constructor(
+    private readonly aoVivo: AoVivoService,
+    private readonly registro: AoVivoRegistroService,
+  ) {}
+
+  @Get('opcoes')
+  opcoes(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+  ) {
+    return this.aoVivo.opcoes(req.user.userId, turmaId);
+  }
+
+  /** Sala aberta da turma (para retomar a apresentação); `null` se não há. */
+  @Get('aberta')
+  async aberta(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+  ) {
+    return { sala: await this.aoVivo.salaAberta(req.user.userId, turmaId) };
+  }
+
+  @Post()
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  criar(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+    @Body() dto: CriarSalaAoVivoDto,
+  ) {
+    return this.aoVivo.criar(req.user.userId, turmaId, dto);
+  }
+
+  @Post(':salaId/encerrar')
+  @HttpCode(200)
+  encerrar(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+    @Param('salaId', new ParseUUIDPipe()) salaId: string,
+  ) {
+    return this.aoVivo.encerrarPelaTurma(req.user.userId, turmaId, salaId);
+  }
+
+  /** Relatório: salas encerradas da turma. */
+  @Get('salas')
+  listar(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+    @Query() filtros: ListarSalasAoVivoDto,
+  ) {
+    return this.registro.listar(req.user.userId, turmaId, filtros);
+  }
+
+  @Get('salas/:id')
+  detalhe(
+    @Request() req: AtorRequest,
+    @Param('turmaId', ParseIntPipe) turmaId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.registro.detalhe(req.user.userId, turmaId, id);
+  }
+}

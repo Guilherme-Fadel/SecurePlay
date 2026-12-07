@@ -32,6 +32,7 @@ import { HealthModule } from './health/health.module';
 import { CertificadoModule } from './certificado/certificado.module';
 import { ResponsaveisModule } from './responsaveis/responsaveis.module';
 import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.module';
+import { AoVivoModule } from './ao-vivo/ao-vivo.module';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.modul
     CertificadoModule,
     ResponsaveisModule,
     RelatoriosEmailModule,
+    AoVivoModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
