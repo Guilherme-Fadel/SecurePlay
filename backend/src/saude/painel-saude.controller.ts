@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom, SemDadosDeAlunos } from '../auth/permissoes';
 import type { JanelaSerie } from './metricas-leitura';
 import {
   PainelSaudeService,
@@ -22,7 +22,8 @@ const JANELAS: readonly JanelaSerie[] = ['1h', '24h'];
  * nível; o limite de taxa cobre a atualização a cada 60 s com folga.
  */
 @Controller('platform/admin/saude')
-@Roles(Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('plataforma.ler'))
+@SemDadosDeAlunos()
 export class PainelSaudeController {
   constructor(private readonly painel: PainelSaudeService) {}
 
