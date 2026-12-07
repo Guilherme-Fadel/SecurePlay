@@ -83,7 +83,11 @@ export class LeituraDoSuporteInterceptor implements NestInterceptor {
     const rota = pedido.routeOptions?.url ?? pedido.url?.split('?')[0] ?? '';
     const params = pedido.params ?? {};
     const turmaId = inteiro(params.turmaId);
-    const usuarioId = inteiro(params.usuarioId) ?? inteiro(params.alunoId);
+    // `/usuarios/:id/...` (atividade da pessoa) também identifica a pessoa lida.
+    const usuarioId =
+      inteiro(params.usuarioId) ??
+      inteiro(params.alunoId) ??
+      (/\/usuarios\/:id(\/|$)/.test(rota) ? inteiro(params.id) : null);
     const alvo = turmaId
       ? { tipo: 'turma', id: turmaId }
       : usuarioId

@@ -95,6 +95,29 @@ describe('A7: leituras do suporte vão para a auditoria', () => {
     );
   });
 
+  it('atividade da pessoa (`usuarios/:id`) registra a pessoa consultada', async () => {
+    const { interceptor, registrar } = montar();
+    interceptor.intercept(
+      contexto({
+        method: 'GET',
+        routeOptions: {
+          url: '/platform/admin/empresas/:empresaId/usuarios/:id/atividade',
+        },
+        params: { empresaId: '20', id: '4' },
+        user: suporte,
+      }),
+      proximo,
+    );
+    await esperar();
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        empresaId: 20,
+        alvoTipo: 'usuario',
+        alvoId: 4,
+      }),
+    );
+  });
+
   it('a mesma leitura repetida entra uma vez na janela', async () => {
     const { interceptor, registrar } = montar();
     const pedido = {
