@@ -3,6 +3,7 @@ import { LockKeyhole } from './world/GameIcons';
 import { spendsToken, type GameCardData } from './games';
 import { deckToneFor } from './gameDeckTheme';
 import { cardNumber, poseTransform, type CardPose } from './gameDeckLayout';
+import { rotuloDoNivel } from '@/lib/nivelJogo';
 
 interface GameDeckFaceProps {
   game: GameCardData;
@@ -10,16 +11,18 @@ interface GameDeckFaceProps {
   total: number;
 }
 
-function footNote(game: GameCardData): string | null {
-  if (game.status === 'SOON') return 'Em breve';
-  return spendsToken(game) ? null : 'Não usa ficha';
+/** Selos do pé da carta: nível do aluno (do servidor) e "Não usa ficha". */
+function footNotes(game: GameCardData): string[] {
+  if (game.status === 'SOON') return ['Em breve'];
+  const notes = game.nivel ? [rotuloDoNivel(game.nivel.nivel)] : [];
+  return spendsToken(game) ? notes : [...notes, 'Não usa ficha'];
 }
 
 /** Frente da carta: faixa colorida por slug, XP, arte pixel, tag, número e texto. */
 export function GameDeckFace({ game, index, total }: GameDeckFaceProps) {
   const [artFailed, setArtFailed] = useState(false);
   const showArt = Boolean(game.image) && !artFailed;
-  const note = footNote(game);
+  const notes = footNotes(game);
   return (
     <div className="dk-face" data-tone={deckToneFor(game.id)}>
       <div className="dk-frame">
@@ -46,7 +49,7 @@ export function GameDeckFace({ game, index, total }: GameDeckFaceProps) {
         </div>
         <p className="dk-type"><span>{game.tag}</span><span>{cardNumber(index, total)}</span></p>
         <p className="dk-text">{game.description}</p>
-        {note && <p className="dk-foot"><span>{note}</span></p>}
+        {notes.length > 0 && <p className="dk-foot">{notes.map((note) => <span key={note}>{note}</span>)}</p>}
       </div>
       <span className="dk-holo" aria-hidden="true" />
     </div>

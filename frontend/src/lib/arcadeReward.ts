@@ -1,4 +1,5 @@
 import type { SubmitRunResponse } from '@/services/arcade';
+import { mensagemDeSubida } from '@/lib/nivelJogo';
 
 /**
  * Aviso de XP reduzido no resultado do jogo. Regra do servidor: 1ª partida do dia 100%,
@@ -14,4 +15,13 @@ export function arcadeRewardNote(
   }
   const base = withBase ? ` da base de ${result.xpBase}` : '';
   return `${result.playsToday}ª vez hoje: XP reduzido para ${Math.round(result.multiplier * 100)}%${base}.`;
+}
+
+/** Nota do resultado: subida de nível (só positiva) e aviso de XP reduzido. */
+export function arcadeResultNote(
+  result: Pick<SubmitRunResponse, 'multiplier' | 'playsToday' | 'xpBase' | 'nivel'>,
+  withBase = false,
+): string | undefined {
+  const partes = [mensagemDeSubida(result.nivel), arcadeRewardNote(result, withBase)].filter(Boolean);
+  return partes.length ? partes.join(' ') : undefined;
 }

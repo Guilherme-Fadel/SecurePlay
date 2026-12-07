@@ -1,3 +1,4 @@
+import type { NivelVisivel } from '@/lib/nivelJogo';
 export type GameStatus = 'AVAILABLE' | 'SOON';
 export interface GameCardData {
     id: string;
@@ -9,6 +10,9 @@ export interface GameCardData {
     tag: string;
     gameType?: string;
     roundSize?: number;
+    roundSeconds?: number;
+    /** Nível do aluno neste jogo (vem do servidor). */
+    nivel?: NivelVisivel;
 }
 
 /** Textos das cartas por slug; o que não estiver aqui usa o texto do catálogo. */

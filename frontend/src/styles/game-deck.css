@@ -301,7 +301,7 @@
 
 .dk-type span:last-child { flex: 0 0 auto; color: var(--sp-muted); }
 .dk-text { margin: 6px 12px 0; color: #39332C; font-size: 13px; font-weight: 600; line-height: 1.35; }
-.dk-foot { margin-top: auto; padding: 8px 10px 10px; }
+.dk-foot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding: 8px 10px 10px; }
 
 .dk-foot span {
   display: inline-flex;
