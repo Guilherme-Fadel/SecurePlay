@@ -65,6 +65,7 @@
 }
 
 .dk-head h1 { color: var(--dk-heading); font-size: 64px; }
+.dk-head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .dk-lead { max-width: 520px; margin-top: 12px; color: var(--dk-muted); font-size: 17px; font-weight: 600; }
 
 .dk-tokens {

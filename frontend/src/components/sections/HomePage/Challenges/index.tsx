@@ -12,8 +12,38 @@ import { useArcadeGames, useTokens } from '@/hooks/useArcade';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
 import { useCurrentUserContext } from '@/contexts/CurrentUserContext';
+import { AppButton } from '@/components/ui/buttons/AppButton';
+import { AoVivoAluno } from '@/components/aoVivo/AoVivoAluno';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+/** Sala ao vivo aberta pelo cartão da Home (estado da navegação) ou pelo botão do cabeçalho. */
+function useSalaAoVivo() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const pedida = (location.state as { aoVivo?: boolean } | null)?.aoVivo === true;
+    const [aberta, setAberta] = useState(pedida);
+    useEffect(() => {
+      if (!pedida) return;
+      setAberta(true);
+      // Limpa o pedido: voltar e recarregar a página não reabre a sala.
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+    }, [pedida, navigate, location.pathname, location.search]);
+    return { aberta, abrir: () => setAberta(true), fechar: () => setAberta(false) };
+}
 
 export function Challenges() {
+    const aoVivo = useSalaAoVivo();
+    const [voltouDaSala, setVoltouDaSala] = useState(false);
+    if (aoVivo.aberta) {
+        return <AoVivoAluno onExit={() => {
+                setVoltouDaSala(true);
+                aoVivo.fechar();
+            }}/>;
+    }
+    return <GameCatalog onAoVivo={aoVivo.abrir} focusOnMount={voltouDaSala}/>;
+}
+
+function GameCatalog({ onAoVivo, focusOnMount }: { onAoVivo: () => void; focusOnMount: boolean }) {
     const features = useCompanyFeatures();
     const [active, setActive] = useState<string | null>(null);
     useEffect(() => {
@@ -42,7 +72,7 @@ export function Challenges() {
         setFocusedSlug(game.id);
         setActive(game.id);
     }, []);
-    const [returning, setReturning] = useState(false);
+    const [returning, setReturning] = useState(focusOnMount);
     const exit = () => {
         setReturning(true);
         setActive(null);
@@ -84,7 +114,10 @@ export function Challenges() {
           <h1 className="dk-display">Jogos</h1>
           <p className="dk-lead">Descubra pistas, proteja seus segredos e treine o que aprendeu nas aulas.</p>
         </div>
-        <TokenCoins tokens={tokens} secondsLeft={secondsLeft}/>
+        <div className="dk-head-side">
+          <AppButton variant="chunky" tone="blue" size="sm" onClick={onAoVivo}>Entrar na sala ao vivo</AppButton>
+          <TokenCoins tokens={tokens} secondsLeft={secondsLeft}/>
+        </div>
       </header>
 
       {gamesLoading && catalogGames.length === 0 ? (<GameDeckSkeleton />)
