@@ -1,16 +1,27 @@
 import { SubmitRunDto } from '../dto/arcade.dto';
+import type { DificuldadePartida } from '../nivel/nivel-regras';
 export interface GameRun {
   payload: unknown;
   answerKey: unknown;
 }
 export interface GameCorrection {
   score: number;
+  /** Acerto da partida (0 a 100) para o nível adaptativo; ausente = `score`. */
+  acerto?: number;
   feedback: unknown;
 }
 export interface GameHandler {
-  /** Quantidade de itens de uma rodada; exposta no catalogo dos jogos. */
+  /** Quantidade de itens de uma rodada no nível médio de 9 a 10 anos (padrão). */
   readonly roundSize?: number;
-  /** Sorteia a rodada; o aluno define o conjunto permitido em jogos que dependem do estudo. */
-  buildRun(usuarioId: number): Promise<GameRun>;
+  /** Quantidade de itens no nível do aluno; exposta no catálogo dos jogos. */
+  roundSizeFor?(dificuldade: DificuldadePartida): number;
+  /**
+   * Sorteia a rodada no nível decidido pelo servidor (J8); o aluno define o conjunto
+   * permitido em jogos que dependem do estudo.
+   */
+  buildRun(
+    usuarioId: number,
+    dificuldade?: DificuldadePartida,
+  ): Promise<GameRun>;
   correct(answerKey: unknown, dto: SubmitRunDto): GameCorrection;
 }

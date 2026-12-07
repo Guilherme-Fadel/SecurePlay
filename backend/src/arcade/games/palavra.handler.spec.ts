@@ -10,7 +10,10 @@ import {
   PalavraView,
   evaluatePalavraGuess,
   palavraScore,
+  palavrasDoNivel,
+  parametrosPalavra,
 } from './palavra.handler';
+import { PALAVRA_FACEIS } from './palavra-answers';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -320,5 +323,74 @@ describe('PalavraGuessDto', () => {
     [{ guess: 'SENHA' }],
   ])('recusa %j', (body) => {
     expect(check(body).errors).not.toHaveLength(0);
+  });
+});
+
+describe('PalavraHandler — parâmetros por nível (J8)', () => {
+  const d = (nivel: 1 | 2 | 3, faixa: '6-8' | '9-10' = '9-10') => ({
+    nivel,
+    faixa,
+    travado: false,
+  });
+  it('médio de 9 a 10 é o jogo de antes; fácil e 6 a 8 dão a dica antes', () => {
+    expect(parametrosPalavra(d(2))).toEqual({
+      dicaAposErros: PALAVRA_HINT_AFTER_WRONG,
+      palavras: 'todas',
+    });
+    expect(parametrosPalavra(d(1))).toEqual({
+      dicaAposErros: 2,
+      palavras: 'faceis',
+    });
+    expect(parametrosPalavra(d(3))).toEqual({
+      dicaAposErros: 4,
+      palavras: 'desafio',
+    });
+    expect(parametrosPalavra(d(1, '6-8'))).toEqual({
+      dicaAposErros: 1,
+      palavras: 'faceis',
+    });
+    expect(parametrosPalavra(d(2, '6-8')).palavras).toBe('faceis');
+  });
+  it('palavras fáceis existem nas respostas; difícil usa as demais', () => {
+    const respostas = new Set(PALAVRA_ANSWERS.map((a) => a.word));
+    for (const word of PALAVRA_FACEIS) expect(respostas.has(word)).toBe(true);
+    const faceis = palavrasDoNivel('faceis').map((a) => a.word);
+    const desafio = palavrasDoNivel('desafio').map((a) => a.word);
+    expect(faceis).toHaveLength(PALAVRA_FACEIS.size);
+    expect(desafio.some((w) => PALAVRA_FACEIS.has(w))).toBe(false);
+    expect(faceis.length + desafio.length).toBe(PALAVRA_ANSWERS.length);
+  });
+  it('sorteia no grupo do nível e mostra a dica após os erros do nível', async () => {
+    const real = new PalavraHandler();
+    for (let i = 0; i < 100; i++) {
+      const run = await real.buildRun(1, d(1, '6-8'));
+      expect(PALAVRA_FACEIS.has((run.answerKey as PalavraAnswer).word)).toBe(
+        true,
+      );
+      expect(run.payload).toMatchObject({ hintAfterWrong: 1 });
+    }
+    const handler = new TestPalavraHandler();
+    const run = await handler.buildRun(1, d(1, '6-8'));
+    const played = handler.play(run.answerKey, 'DADOS', 0);
+    expect(played.view.hint).toBe(handler.fixture.hint);
+    // O gabarito guarda o nível: a próxima tentativa continua com a dica cedo.
+    const again = handler.play(played.answerKey, 'NUVEM', 1);
+    expect(again.view.hintAfterWrong).toBe(1);
+  });
+  it('partida antiga sem hintAfterWrong no gabarito segue com 3', () => {
+    const handler = new TestPalavraHandler();
+    const played = handler.play(
+      { word: 'SENHA', hint: 'x', guesses: ['DADOS', 'NUVEM'] },
+      'REDES',
+      2,
+    );
+    expect(played.view).toMatchObject({ hintAfterWrong: 3, hint: 'x' });
+    expect(() =>
+      handler.play(
+        { word: 'SENHA', hint: 'x', guesses: [], hintAfterWrong: 99 },
+        'DADOS',
+        0,
+      ),
+    ).toThrow(BadRequestException);
   });
 });

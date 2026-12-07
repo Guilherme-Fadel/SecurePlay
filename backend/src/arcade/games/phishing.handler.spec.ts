@@ -1,4 +1,4 @@
-import { PhishingHandler } from './phishing.handler';
+import { PhishingHandler, parametrosPhishing } from './phishing.handler';
 import {
   PhishingSample,
   PhishingKind,
@@ -286,5 +286,45 @@ describe('PhishingHandler.difficultiesFor', () => {
       const escolhidas = await new Exposto(repo).escolher(10);
       expect(escolhidas.map((s) => s.id)).toEqual([1, 2]);
     });
+  });
+});
+
+describe('PhishingHandler — parâmetros por nível (J8)', () => {
+  const d = (nivel: 1 | 2 | 3, faixa: '6-8' | '9-10' = '9-10') => ({
+    nivel,
+    faixa,
+    travado: false,
+  });
+  it('quantidade e dificuldades do banco por nível e faixa', () => {
+    expect(parametrosPhishing(d(1))).toEqual({
+      amostras: 4,
+      dificuldades: ['iniciante'],
+    });
+    expect(parametrosPhishing(d(2))).toEqual({
+      amostras: 5,
+      dificuldades: ['iniciante', 'intermediario'],
+    });
+    expect(parametrosPhishing(d(3))).toEqual({
+      amostras: 6,
+      dificuldades: ['intermediario', 'avancado'],
+    });
+    expect(parametrosPhishing(d(1, '6-8'))).toEqual({
+      amostras: 3,
+      dificuldades: ['iniciante'],
+    });
+    expect(parametrosPhishing(d(2, '6-8')).amostras).toBe(4);
+  });
+  it('sorteia no nível do servidor, sem consultar o nível de XP do aluno', async () => {
+    class Exposto extends PhishingHandler {
+      chamadas: unknown[][] = [];
+      protected pickSamples(...args: unknown[]): Promise<PhishingSample[]> {
+        this.chamadas.push(args);
+        return Promise.resolve([]);
+      }
+    }
+    const handler = new Exposto({} as Repository<PhishingSample>);
+    await handler.buildRun(9, d(1, '6-8'));
+    expect(handler.chamadas[0]).toEqual([3, 9, ['iniciante']]);
+    expect(handler.roundSizeFor(d(3))).toBe(6);
   });
 });

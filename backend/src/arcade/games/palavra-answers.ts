@@ -85,3 +85,41 @@ export const PALAVRA_ANSWERS: readonly PalavraEntry[] = ANSWERS_TABLE.trim()
     const [word, ...hints] = line.split('|').map((part) => part.trim());
     return { word, hints };
   });
+
+/**
+ * Palavras do dia a dia da criança (concretas e frequentes), usadas no nível fácil e em
+ * toda a faixa de 6 a 8 anos (J8). As demais respostas ficam para o médio e o difícil.
+ * Todas continuam com 5 letras: palavras mais curtas pedem dicionário e tabuleiro novos.
+ */
+export const PALAVRA_FACEIS: ReadonlySet<string> = new Set([
+  'SENHA',
+  'EMAIL',
+  'JOGOS',
+  'VIDEO',
+  'MOUSE',
+  'FOTOS',
+  'CHAVE',
+  'SITES',
+  'BOTAO',
+  'AMIGO',
+  'GRUPO',
+  'TELAS',
+  'TECLA',
+  'ROBOS',
+  'TEXTO',
+  'PASTA',
+  'FALSO',
+  'PORTA',
+  'PILHA',
+  'FILME',
+  'LISTA',
+  'LETRA',
+  'AJUDA',
+  'REGRA',
+  'TEMPO',
+  'PAUSA',
+  'MAPAS',
+  'NOMES',
+  'IDADE',
+  'COFRE',
+]);

@@ -12,10 +12,41 @@ import {
   PALAVRA_MAX_ATTEMPTS,
   PALAVRA_WORD_LENGTH,
   PalavraAnswer,
+  PalavraEntry,
   isPalavraShape,
   isValidPalavraWord,
   normalizePalavraWord,
 } from './palavra-words';
+import { PALAVRA_FACEIS } from './palavra-answers';
+import type { DificuldadePartida } from '../nivel/nivel-regras';
+
+/**
+ * Parâmetros da Palavra Secreta por nível (J8). O médio de 9 a 10 anos é o jogo de antes
+ * (todas as palavras, dica após 3 erros). Fácil e 6 a 8 anos sorteiam só palavras do dia a
+ * dia (`PALAVRA_FACEIS`) e mostram a dica antes; difícil usa as demais e a dica mais tarde.
+ */
+export interface ParametrosPalavra {
+  dicaAposErros: number;
+  palavras: 'faceis' | 'todas' | 'desafio';
+}
+
+export function parametrosPalavra(d: DificuldadePartida): ParametrosPalavra {
+  if (d.faixa === '6-8')
+    return { dicaAposErros: d.nivel === 1 ? 1 : 2, palavras: 'faceis' };
+  if (d.nivel === 1) return { dicaAposErros: 2, palavras: 'faceis' };
+  if (d.nivel === 3) return { dicaAposErros: 4, palavras: 'desafio' };
+  return { dicaAposErros: PALAVRA_HINT_AFTER_WRONG, palavras: 'todas' };
+}
+
+export function palavrasDoNivel(
+  grupo: ParametrosPalavra['palavras'],
+): readonly PalavraEntry[] {
+  if (grupo === 'todas') return PALAVRA_ANSWERS;
+  const escolhidas = PALAVRA_ANSWERS.filter(
+    ({ word }) => PALAVRA_FACEIS.has(word) === (grupo === 'faceis'),
+  );
+  return escolhidas.length ? escolhidas : PALAVRA_ANSWERS;
+}
 
 export type PalavraLetterState = 'correct' | 'present' | 'absent';
 export type PalavraStatus = 'playing' | 'won' | 'lost';
@@ -45,6 +76,8 @@ interface PalavraAnswerKey {
   word: string;
   hint: string;
   guesses: string[];
+  /** Erros antes da dica no nível da partida; ausente em partidas antigas (3). */
+  hintAfterWrong?: number;
 }
 
 export interface PalavraPlay {
@@ -106,20 +139,32 @@ function parseKey(answerKey: unknown): PalavraAnswerKey {
     typeof key.hint !== 'string' ||
     !Array.isArray(key.guesses) ||
     key.guesses.length > PALAVRA_MAX_ATTEMPTS ||
-    !key.guesses.every((g) => typeof g === 'string' && isPalavraShape(g))
+    !key.guesses.every((g) => typeof g === 'string' && isPalavraShape(g)) ||
+    (key.hintAfterWrong !== undefined &&
+      (!Number.isInteger(key.hintAfterWrong) ||
+        key.hintAfterWrong < 0 ||
+        key.hintAfterWrong > PALAVRA_MAX_ATTEMPTS))
   )
     throw new BadRequestException('Partida inválida.');
-  return { word: key.word, hint: key.hint, guesses: [...key.guesses] };
+  return {
+    word: key.word,
+    hint: key.hint,
+    guesses: [...key.guesses],
+    ...(key.hintAfterWrong !== undefined
+      ? { hintAfterWrong: key.hintAfterWrong }
+      : {}),
+  };
 }
 
 function viewOf(key: PalavraAnswerKey): PalavraView {
   const status = statusOf(key);
   const wrong = key.guesses.filter((guess) => guess !== key.word).length;
+  const hintAfterWrong = key.hintAfterWrong ?? PALAVRA_HINT_AFTER_WRONG;
   return {
     wordLength: PALAVRA_WORD_LENGTH,
     maxAttempts: PALAVRA_MAX_ATTEMPTS,
-    hintAfterWrong: PALAVRA_HINT_AFTER_WRONG,
-    ...(wrong >= PALAVRA_HINT_AFTER_WRONG ? { hint: key.hint } : {}),
+    hintAfterWrong,
+    ...(wrong >= hintAfterWrong ? { hint: key.hint } : {}),
     guesses: key.guesses.map((word) => ({
       word,
       states: evaluatePalavraGuess(word, key.word),
@@ -132,14 +177,28 @@ function viewOf(key: PalavraAnswerKey): PalavraView {
 @Injectable()
 export class PalavraHandler implements GameHandler {
   /** Sorteia a palavra e uma das dicas dela, para a mesma palavra não ter dica fixa. */
-  protected pickAnswer(): PalavraAnswer {
-    const { word, hints } = PALAVRA_ANSWERS[randomInt(PALAVRA_ANSWERS.length)];
+  protected pickAnswer(
+    pool: readonly PalavraEntry[] = PALAVRA_ANSWERS,
+  ): PalavraAnswer {
+    const { word, hints } = pool[randomInt(pool.length)];
     return { word, hint: hints[randomInt(hints.length)] };
   }
 
-  buildRun(): Promise<GameRun> {
-    const { word, hint } = this.pickAnswer();
-    const answerKey: PalavraAnswerKey = { word, hint, guesses: [] };
+  /** Sem `dificuldade` (testes e chamadas antigas): o jogo de antes do J8. */
+  buildRun(
+    _usuarioId?: number,
+    dificuldade?: DificuldadePartida,
+  ): Promise<GameRun> {
+    const params = dificuldade ? parametrosPalavra(dificuldade) : undefined;
+    const { word, hint } = this.pickAnswer(
+      params ? palavrasDoNivel(params.palavras) : PALAVRA_ANSWERS,
+    );
+    const answerKey: PalavraAnswerKey = {
+      word,
+      hint,
+      guesses: [],
+      ...(params ? { hintAfterWrong: params.dicaAposErros } : {}),
+    };
     return Promise.resolve({ payload: viewOf(answerKey), answerKey });
   }
 

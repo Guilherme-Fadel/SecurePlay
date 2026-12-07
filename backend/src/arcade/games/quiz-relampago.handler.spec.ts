@@ -1,4 +1,8 @@
-import { QuizRelampagoHandler } from './quiz-relampago.handler';
+import {
+  QuizRelampagoHandler,
+  parametrosQuiz,
+  reduzirAlternativas,
+} from './quiz-relampago.handler';
 import { Question } from '../../question/question.entity';
 import { Repository } from 'typeorm';
 class TestQuizHandler extends QuizRelampagoHandler {
@@ -186,5 +190,138 @@ describe('QuizRelampagoHandler — sorteio só de desafios concluídos (M2)', ()
       status: 409,
       message: 'Conclua mais desafios diários para liberar o Quiz Relâmpago.',
     });
+  });
+});
+
+describe('QuizRelampagoHandler — parâmetros por nível (J8)', () => {
+  const d = (nivel: 1 | 2 | 3, faixa: '6-8' | '9-10' = '9-10') => ({
+    nivel,
+    faixa,
+    travado: false,
+  });
+
+  it('médio de 9 a 10 anos é o jogo de antes; fácil e 6 a 8 têm menos e mais tempo', () => {
+    expect(parametrosQuiz(d(2))).toMatchObject({
+      perguntas: 8,
+      alternativas: null,
+      segundos: 60,
+      preferir: [],
+    });
+    expect(parametrosQuiz(d(1))).toMatchObject({
+      perguntas: 6,
+      alternativas: 3,
+      segundos: 90,
+    });
+    expect(parametrosQuiz(d(3))).toMatchObject({
+      perguntas: 8,
+      segundos: 45,
+      preferir: ['avancado', 'intermediario'],
+    });
+    const pequeno = parametrosQuiz(d(1, '6-8'));
+    expect(pequeno).toMatchObject({ alternativas: 3, textoCurto: true });
+    expect(pequeno.perguntas).toBeLessThan(parametrosQuiz(d(1)).perguntas);
+    expect(pequeno.segundos).toBeGreaterThan(parametrosQuiz(d(1)).segundos);
+    // 6 a 8 no "Difícil" (trava acima do teto) cai no mesmo jogo do Médio.
+    expect(parametrosQuiz(d(3, '6-8'))).toEqual(parametrosQuiz(d(2, '6-8')));
+  });
+
+  it('tira distratores e remapeia a resposta certa', () => {
+    const sorteios = [0, 0];
+    const reduzida = reduzirAlternativas(
+      ['a', 'b', 'c', 'd'],
+      2,
+      3,
+      () => sorteios.shift() ?? 0,
+    );
+    expect(reduzida).toEqual({ options: ['b', 'c', 'd'], correctIndex: 1 });
+    expect(reduzirAlternativas(['a', 'b'], 1, 3)).toEqual({
+      options: ['a', 'b'],
+      correctIndex: 1,
+    });
+    for (let i = 0; i < 50; i++) {
+      const r = reduzirAlternativas(['a', 'b', 'c', 'd'], 3, 3);
+      expect(r.options).toHaveLength(3);
+      expect(r.options[r.correctIndex]).toBe('d');
+    }
+  });
+
+  it('rodada no nível: tamanho, alternativas, tempo e correção coerentes', async () => {
+    const handler = new TestQuizHandler({} as Repository<Question>);
+    handler.fixture = Array.from({ length: 6 }, (_, i) =>
+      makeQuestion(i + 1, 3),
+    );
+    const run = await handler.buildRun(7, d(1));
+    const payload = run.payload as {
+      questions: Array<{ id: number; options: string[] }>;
+      tempoSegundos: number;
+    };
+    expect(payload.tempoSegundos).toBe(90);
+    expect(payload.questions.every((q) => q.options.length === 3)).toBe(true);
+    // A resposta certa ('d') continua lá e é a que pontua.
+    const respostas = payload.questions.map((q) => ({
+      questionId: q.id,
+      selectedIndex: q.options.indexOf('d'),
+    }));
+    const result = handler.correct(run.answerKey, { quizAnswers: respostas });
+    expect(result.acerto).toBe(100);
+  });
+
+  it('nível exige só o tamanho da rodada dele no pool', async () => {
+    const handler = new TestQuizHandler({} as Repository<Question>);
+    handler.fixture = Array.from({ length: 5 }, (_, i) =>
+      makeQuestion(i + 1, 0),
+    );
+    await expect(handler.buildRun(7, d(1, '6-8'))).resolves.toBeDefined();
+    await expect(handler.buildRun(7, d(1))).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('acerto ignora o bônus de combo', () => {
+    const handler = new TestQuizHandler({} as Repository<Question>);
+    const result = handler.correct(
+      { correct: { 1: 0, 2: 0, 3: 0, 4: 0 }, order: [1, 2, 3, 4] },
+      {
+        quizAnswers: [
+          { questionId: 1, selectedIndex: 0 },
+          { questionId: 2, selectedIndex: 0 },
+          { questionId: 3, selectedIndex: 0 },
+          { questionId: 4, selectedIndex: 1 },
+        ],
+      },
+    );
+    expect(result.acerto).toBe(75);
+    expect(result.score).toBeGreaterThan(75);
+  });
+
+  it('preferência de nível ordena o sorteio sem liberar desafio não concluído', async () => {
+    const builder: Record<string, jest.Mock> = {};
+    for (const m of ['innerJoin', 'orderBy', 'addOrderBy', 'limit'])
+      builder[m] = jest.fn(() => builder);
+    builder.getMany = jest.fn(() =>
+      Promise.resolve(
+        Array.from({ length: 5 }, (_, i) => makeQuestion(i + 1, 0)),
+      ),
+    );
+    const handler = new QuizRelampagoHandler({
+      createQueryBuilder: () => builder,
+    } as unknown as Repository<Question>);
+    await handler.buildRun(42, d(1, '6-8'));
+    expect(builder.innerJoin).toHaveBeenCalledWith(
+      expect.anything(),
+      'uc',
+      expect.stringContaining('uc.completed = :completed'),
+      { usuarioId: 42, completed: true },
+    );
+    expect(builder.orderBy).toHaveBeenCalledWith(
+      "CASE WHEN c.difficulty IN ('iniciante') THEN 0 ELSE 1 END",
+      'ASC',
+    );
+    expect(builder.addOrderBy).toHaveBeenCalledWith(
+      expect.stringContaining('CHAR_LENGTH(q.text)'),
+      'ASC',
+    );
+    expect(builder.addOrderBy).toHaveBeenLastCalledWith('RAND()');
+    expect(builder.limit).toHaveBeenCalledWith(5);
   });
 });

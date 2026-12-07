@@ -6,7 +6,30 @@ import {
 } from '../entities/phishing-sample.entity';
 import { GameHandler, GameRun, GameCorrection } from './game-handler';
 import { SubmitRunDto } from '../dto/arcade.dto';
+import type { DificuldadePartida } from '../nivel/nivel-regras';
 const SAMPLE_COUNT = 5;
+
+/**
+ * Parâmetros dos Detetives de Mensagens por nível (J8): quantidade de mensagens e as
+ * dificuldades do banco (`phishing_sample.difficulty`) que entram no sorteio. Se faltar
+ * conteúdo no nível, a rodada completa com o restante (ver `pickSamples`).
+ */
+export interface ParametrosPhishing {
+  amostras: number;
+  dificuldades: PhishingDifficulty[];
+}
+
+export function parametrosPhishing(d: DificuldadePartida): ParametrosPhishing {
+  const { INICIANTE, INTERMEDIARIO, AVANCADO } = PhishingDifficulty;
+  if (d.faixa === '6-8')
+    return d.nivel === 1
+      ? { amostras: 3, dificuldades: [INICIANTE] }
+      : { amostras: 4, dificuldades: [INICIANTE, INTERMEDIARIO] };
+  if (d.nivel === 1) return { amostras: 4, dificuldades: [INICIANTE] };
+  if (d.nivel === 3)
+    return { amostras: 6, dificuldades: [INTERMEDIARIO, AVANCADO] };
+  return { amostras: SAMPLE_COUNT, dificuldades: [INICIANTE, INTERMEDIARIO] };
+}
 interface PhishingAnswerKey {
   samples: Record<
     number,
@@ -25,7 +48,14 @@ export class PhishingHandler implements GameHandler {
     @Inject('PHISHING_SAMPLE_REPOSITORY')
     private readonly sampleRepository: Repository<PhishingSample>,
   ) {}
-  /** Níveis liberados conforme o nível do aluno: começa no fácil e abre os difíceis aos poucos. */
+  roundSizeFor(dificuldade: DificuldadePartida): number {
+    return parametrosPhishing(dificuldade).amostras;
+  }
+
+  /**
+   * Antes do J8: níveis liberados conforme o nível de XP do aluno. Só vale quando a
+   * partida não traz dificuldade (o arcade sempre traz a do nível adaptativo).
+   */
   static difficultiesFor(level: number): PhishingDifficulty[] {
     if (level < 3) return [PhishingDifficulty.INICIANTE];
     if (level < 6)
@@ -45,10 +75,11 @@ export class PhishingHandler implements GameHandler {
   protected async pickSamples(
     count: number,
     usuarioId?: number,
+    difficulties?: PhishingDifficulty[],
   ): Promise<PhishingSample[]> {
-    const allowed = PhishingHandler.difficultiesFor(
-      await this.studentLevel(usuarioId),
-    );
+    const allowed =
+      difficulties ??
+      PhishingHandler.difficultiesFor(await this.studentLevel(usuarioId));
     const query = (
       limite: number,
       difficulties?: PhishingDifficulty[],
@@ -72,8 +103,16 @@ export class PhishingHandler implements GameHandler {
     const resto = await query(count - filtered.length, undefined, escolhidos);
     return [...filtered, ...resto.filter((s) => !escolhidos.includes(s.id))];
   }
-  async buildRun(usuarioId?: number): Promise<GameRun> {
-    const samples = await this.pickSamples(this.roundSize, usuarioId);
+  async buildRun(
+    usuarioId?: number,
+    dificuldade?: DificuldadePartida,
+  ): Promise<GameRun> {
+    const params = dificuldade ? parametrosPhishing(dificuldade) : undefined;
+    const samples = await this.pickSamples(
+      params?.amostras ?? this.roundSize,
+      usuarioId,
+      params?.dificuldades,
+    );
     const key: PhishingAnswerKey = { samples: {}, order: [] };
     for (const s of samples) {
       key.samples[s.id] = {
