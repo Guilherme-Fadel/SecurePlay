@@ -59,7 +59,7 @@ function loadRun(api) {
   const services = {
     startRun: async (slug) => {
       api.starts.push(slug);
-      return { runId: 'run-1', payload: api.server(), tokens: {} };
+      return { runId: 'run-1', payload: api.server(), tokens: {}, ...(api.nivel ? { nivel: api.nivel } : {}) };
     },
     guessPalavra: async (runId, guess, attempt) => {
       api.guesses.push([runId, guess, attempt]);
@@ -70,6 +70,7 @@ function loadRun(api) {
     react: h.react,
     '@/services/arcade': services,
     './palavraLogic': logic,
+    '@/lib/nivelJogo': load('src/lib/nivelJogo.ts', {}),
   });
   return { h, use: () => h.render(() => usePalavraRun()) };
 }
@@ -157,4 +158,21 @@ test('usePalavraRun: erro ao abrir mostra a mensagem e permite tentar de novo', 
   state.loadRun();
   await settle();
   assert.equal(use().phase, 'playing');
+});
+
+test('usePalavraRun: nível vem do start e a subida chega no resultado da última tentativa', async () => {
+  const subida = { score: 100, xpEarned: 10, nivel: { nivel: 3, anterior: 2, subiu: true } };
+  const api = {
+    starts: [], guesses: [],
+    nivel: { nivel: 2, nome: 'Médio' },
+    server: () => playing(),
+    reply: async () => ({ payload: { ...playing([{ word: 'SENHA', states: Array(5).fill('correct') }]), status: 'won', answer: 'SENHA' }, result: subida }),
+  };
+  const { use } = loadRun(api);
+  use();
+  await settle();
+  assert.equal(use().nivel, 2);
+  assert.equal(use().resultado, null);
+  await use().send('SENHA');
+  assert.equal(use().resultado.nivel.subiu, true);
 });
