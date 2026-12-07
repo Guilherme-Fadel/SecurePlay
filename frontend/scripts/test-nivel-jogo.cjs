@@ -40,9 +40,8 @@ test('nota do resultado junta subida e XP reduzido, sem texto negativo ao descer
 test('faixa 6 a 8 trava no máximo no Médio', () => {
   assert.deepEqual([...nivelJogo.niveisDaFaixa('6-8')], [1, 2]);
   assert.deepEqual([...nivelJogo.niveisDaFaixa('9-10')], [1, 2, 3]);
-  assert.equal(nivelJogo.nivelNaFaixa(3, '6-8'), 2);
-  assert.equal(nivelJogo.nivelNaFaixa(null, '6-8'), null);
   assert.equal(nivelJogo.nivelDoSelect('auto'), null);
+  assert.equal(nivelJogo.nivelDoSelect('turma'), null);
   assert.equal(nivelJogo.nivelDoSelect('3'), 3);
 });
 

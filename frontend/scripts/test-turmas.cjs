@@ -122,16 +122,18 @@ test('módulo aberto recarrega quando a jornada da turma muda', () => {
 
 function carregarServicoTurmas() {
   const invalidacoes = [];
+  const chamadas = [];
   const source = fs.readFileSync(path.join(__dirname, '..', 'src/services/turmas.ts'), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const module = { exports: {} };
   const resposta = async () => ({ data: { modulos: [], abertasEmCascata: [] } });
   vm.runInNewContext(compiled.outputText, { module, exports: module.exports, require: (name) => {
     if (name === '@/lib/adminCache') return { invalidateAdminResources: (empresaId, ...recursos) => invalidacoes.push([empresaId, ...recursos]) };
-    if (name === './api') return { api: { get: resposta, put: resposta, post: resposta, delete: resposta } };
+    if (name === './api') return { api: { get: resposta, put: async (url, corpo) => { chamadas.push(['PUT', url, corpo]); return resposta(); }, post: resposta, delete: resposta } };
+    if (name === './exportacao') return { baixarCsv: async () => undefined };
     throw new Error(`Import inesperado: ${name}`);
   } });
-  return { servico: module.exports, invalidacoes };
+  return { servico: module.exports, invalidacoes, chamadas };
 }
 
 test('mudar a jornada invalida a lista de turmas do escopo (próxima abertura)', async () => {
@@ -141,6 +143,13 @@ test('mudar a jornada invalida a lista de turmas do escopo (próxima abertura)',
   await servico.cancelarAberturaAula(3, 5);
   assert.equal(invalidacoes.length, 3);
   assert.deepEqual(invalidacoes.map((chamada) => [chamada[0], chamada.includes('classes')]), [[9, true], [9, true], [undefined, true]]);
+});
+
+test('nível dos jogos (J8): trava pela rota da turma e invalida a lista do escopo', async () => {
+  const { servico, invalidacoes, chamadas } = carregarServicoTurmas();
+  await servico.definirNiveisJogos(3, { nivel_jogos: null, niveis_jogos: { termotech: 1, 'quiz-relampago': null } }, 9);
+  assert.deepEqual(chamadas, [['PUT', '/turmas/3/jogos/nivel', { nivel_jogos: null, niveis_jogos: { termotech: 1, 'quiz-relampago': null } }]]);
+  assert.deepEqual(invalidacoes.map((chamada) => [chamada[0], chamada.includes('classes')]), [[9, true]]);
 });
 
 test('409 em "Abrir agora": aula já aberta vira aviso; outra recusa mostra a mensagem do backend', () => {
