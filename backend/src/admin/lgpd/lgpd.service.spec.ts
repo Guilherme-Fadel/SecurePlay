@@ -135,3 +135,21 @@ describe('LgpdService.aplicarAnonimizacao — responsáveis', () => {
     );
   });
 });
+
+describe('LgpdService.aplicarAnonimizacao — acessibilidade', () => {
+  it('apaga as preferências de acessibilidade da conta', async () => {
+    const manager = {
+      update: jest.fn().mockResolvedValue({}),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    await servico().aplicarAnonimizacao(
+      manager as never,
+      { id: 9, email: null, session_version: 0 } as never,
+    );
+
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM usuario_preferencia_acessibilidade WHERE usuario_id = ?',
+      [9],
+    );
+  });
+});

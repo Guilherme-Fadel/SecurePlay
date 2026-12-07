@@ -231,6 +231,11 @@ export class LgpdService {
       'UPDATE sala_ao_vivo_resultado SET apelido = ? WHERE usuario_id = ?',
       [NOME_ANONIMO, alvo.id],
     );
+    // Preferências de acessibilidade (P10) saem junto.
+    await manager.query(
+      'DELETE FROM usuario_preferencia_acessibilidade WHERE usuario_id = ?',
+      [alvo.id],
+    );
     await manager.query(
       'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
       [NOME_ANONIMO, alvo.id],
