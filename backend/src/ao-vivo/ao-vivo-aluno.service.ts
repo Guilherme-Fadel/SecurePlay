@@ -65,6 +65,11 @@ export class AoVivoAlunoService {
     indice: number,
     alternativa: number,
   ): Promise<VisaoAluno> {
+    // Quem saiu da turma (ou da escola) no meio da sala não responde mais.
+    await this.apelidoSePuderEntrar(
+      usuarioId,
+      await this.motor.lerViva(salaId),
+    );
     return this.motor.exclusivo(salaId, async () => {
       const sala = await this.motor.lerViva(salaId);
       const ativos = await this.motor.ativos(salaId);

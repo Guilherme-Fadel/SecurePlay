@@ -98,6 +98,21 @@ describe('AoVivoService — perguntas, respostas e pontos', () => {
     ).rejects.toThrow(SALA_NAO_ENCONTRADA);
   });
 
+  it('aluno que saiu da turma ou foi desativado no meio da sala não responde mais', async () => {
+    const ctx = montar();
+    const sala = await salaPronta(ctx);
+    await ctx.service.comandar(PROFESSOR, sala.id, 'iniciar');
+    ctx.alunos.get(10)!.turma = 99;
+    ctx.alunos.get(11)!.active = false;
+    await expect(
+      ctx.alunosService.responder(10, sala.id, 0, 1),
+    ).rejects.toThrow(SALA_NAO_ENCONTRADA);
+    await expect(
+      ctx.alunosService.responder(11, sala.id, 0, 1),
+    ).rejects.toThrow(SALA_NAO_ENCONTRADA);
+    expect(await ctx.store.respostas(sala.id, 0)).toEqual([]);
+  });
+
   it('o tempo acaba no servidor: fecha sozinha e resposta atrasada é recusada', async () => {
     const ctx = montar();
     const sala = await salaPronta(ctx);
