@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom } from '../auth/permissoes';
 import { AoVivoService } from './ao-vivo.service';
 import { AoVivoRegistroService } from './ao-vivo-registro.service';
 import { CriarSalaAoVivoDto, ListarSalasAoVivoDto } from './ao-vivo.dto';
@@ -21,7 +21,7 @@ type AtorRequest = { user: { userId: number } };
 
 /** Modo ao vivo da turma: professores vinculados, admin da escola e plataforma (escopo no service). */
 @Controller('turmas/:turmaId/ao-vivo')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class AoVivoController {
   constructor(
     private readonly aoVivo: AoVivoService,
@@ -46,6 +46,7 @@ export class AoVivoController {
   }
 
   @Post()
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   criar(
     @Request() req: AtorRequest,
@@ -56,6 +57,7 @@ export class AoVivoController {
   }
 
   @Post(':salaId/encerrar')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   @HttpCode(200)
   encerrar(
     @Request() req: AtorRequest,

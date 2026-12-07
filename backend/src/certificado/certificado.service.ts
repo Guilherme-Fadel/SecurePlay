@@ -9,6 +9,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { Role } from '../auth/roles.enum';
+import { ehDaPlataforma, veTodaAEscola } from '../auth/permissoes';
 import { Usuario } from '../usuario/usuario.entity';
 import { TurmaAluno } from '../turma/entities/turma-aluno.entity';
 import { TurmaAcessoService } from '../turma/turma-acesso.service';
@@ -234,17 +235,17 @@ export class CertificadoService {
       .getRepository(Usuario)
       .findOne({ where: { id: usuarioId } });
     if (!aluno) throw naoEncontrado;
-    if (ator.role === Role.PLATFORM_ADMIN) return aluno;
+    if (ehDaPlataforma(ator.role)) return aluno;
     if (ator.empresa_id === null || aluno.empresa_id !== ator.empresa_id)
       throw naoEncontrado;
-    if (ator.role === Role.ADMIN) return aluno;
+    if (veTodaAEscola(ator.role)) return aluno;
     if (ator.role !== Role.TEACHER) throw naoEncontrado;
     const vinculo = await this.dataSource
       .getRepository(TurmaAluno)
       .findOne({ where: { usuario_id: usuarioId } });
     if (!vinculo) throw naoEncontrado;
     try {
-      await this.acesso.assertPodeEditarJornada(ator, vinculo.turma_id);
+      await this.acesso.assertPodeVerTurma(ator, vinculo.turma_id);
     } catch (error) {
       if (error instanceof NotFoundException) throw naoEncontrado;
       throw error;

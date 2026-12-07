@@ -15,7 +15,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { Public } from '../auth/public.decorator';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom } from '../auth/permissoes';
 import { ResponsaveisService } from './responsaveis.service';
 import { ResponsaveisPublicoService } from './responsaveis-publico.service';
 import { EmailResponsavelDto, TokenResponsavelDto } from './responsaveis.dto';
@@ -27,7 +27,7 @@ type AtorRequest = { user: { userId: number } };
  * e plataforma (escopo no serviço; fora dele, 404). O aluno não tem rota aqui.
  */
 @Controller('turmas/:turmaId/alunos/:alunoId/responsaveis')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.gerir_alunos'))
 export class ResponsaveisGestaoController {
   constructor(private readonly responsaveis: ResponsaveisService) {}
 

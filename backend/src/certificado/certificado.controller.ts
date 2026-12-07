@@ -9,6 +9,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/public.decorator';
 import { Roles } from '../auth/roles.decorator';
+import { papeisCom } from '../auth/permissoes';
 import { Role } from '../auth/roles.enum';
 import { CertificadoService } from './certificado.service';
 
@@ -42,7 +43,7 @@ export class MeusCertificadosController {
 
 /** Gestão: professor da turma, admin da escola e plataforma; escopo no service (404 fora dele). */
 @Controller('gestao/certificados')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class CertificadoGestaoController {
   constructor(private readonly certificados: CertificadoService) {}
 

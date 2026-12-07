@@ -149,7 +149,7 @@ export class ImportacaoAlunosService {
   private async avaliar(contexto: Contexto, arquivo: string) {
     const { manager, atorId, turmaId, lock } = contexto;
     const ator = await this.acesso.carregarAtor(atorId, manager);
-    const turma = await this.acesso.assertPodeEditarJornada(ator, turmaId, {
+    const turma = await this.acesso.assertPodeGerirAlunos(ator, turmaId, {
       manager,
       lock,
     });

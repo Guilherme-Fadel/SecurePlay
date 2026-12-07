@@ -1,8 +1,14 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { TurmaAcessoService } from '../../turma/turma-acesso.service';
 import { UsuarioAtividadeService } from '../usuarios/usuario-atividade.service';
 import { ConvitesService } from '../convites.service';
+import { pode } from '../../auth/permissoes';
 
 type Linha = Record<string, unknown>;
 const num = (valor: unknown) => Number(valor ?? 0);
@@ -25,9 +31,18 @@ export class TurmaPainelService {
     private readonly convites: ConvitesService,
   ) {}
 
-  private async turmaDoAtor(atorId: number, turmaId: number) {
+  /** `ver`: painel, ficha e relatório; `gerir`: redefinir acesso e convites (sem coordenação). */
+  private async turmaDoAtor(
+    atorId: number,
+    turmaId: number,
+    acao: 'ver' | 'exportar' | 'gerir' = 'ver',
+  ) {
     const ator = await this.acesso.carregarAtor(atorId);
-    return this.acesso.assertPodeEditarJornada(ator, turmaId);
+    if (acao === 'gerir')
+      return this.acesso.assertPodeGerirAlunos(ator, turmaId);
+    if (acao === 'exportar' && !pode(ator, 'turma.exportar'))
+      throw new ForbiddenException('Acesso indisponível');
+    return this.acesso.assertPodeVerTurma(ator, turmaId);
   }
 
   private async alunoDaTurma(turmaId: number, alunoId: number) {
@@ -153,7 +168,7 @@ export class TurmaPainelService {
     turmaId: number,
     dadosPessoais: boolean,
   ) {
-    const turma = await this.turmaDoAtor(atorId, turmaId);
+    const turma = await this.turmaDoAtor(atorId, turmaId, 'exportar');
     const alunos = await this.carregarAlunos(turma.id);
     const concluidas = await this.dataSource.query<Linha[]>(
       `SELECT ua.usuario_id, COUNT(*) AS n FROM usuario_aula ua
@@ -193,7 +208,7 @@ export class TurmaPainelService {
   }
 
   async redefinirAcesso(atorId: number, turmaId: number, alunoId: number) {
-    const turma = await this.turmaDoAtor(atorId, turmaId);
+    const turma = await this.turmaDoAtor(atorId, turmaId, 'gerir');
     await this.alunoDaTurma(turma.id, alunoId);
     return this.convites.emitirLinkRedefinicaoAlunoDaEmpresa(
       turma.empresa_id,
@@ -204,7 +219,7 @@ export class TurmaPainelService {
 
   /** Convites de uso único já ligados à turma, para imprimir como folha de acesso. */
   async convitesEmLote(atorId: number, turmaId: number, quantidade: number) {
-    const turma = await this.turmaDoAtor(atorId, turmaId);
+    const turma = await this.turmaDoAtor(atorId, turmaId, 'gerir');
     const total = Math.min(
       MAXIMO_CONVITES,
       Math.max(1, Math.floor(quantidade)),

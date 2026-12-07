@@ -56,7 +56,7 @@ export function montarGestao(opcoes: { cota?: number } = {}) {
   const { dataSource } = bancoFalso(tabelas);
   const acesso = {
     carregarAtor: jest.fn((id: number) => Promise.resolve(atores.get(id))),
-    assertPodeEditarJornada: jest.fn(
+    assertPodeGerirAlunos: jest.fn(
       (
         ator: { id: number; role: Role; empresa_id: number | null },
         id: number,

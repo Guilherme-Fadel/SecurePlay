@@ -10,7 +10,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { IsInt, Max, Min } from 'class-validator';
 import { Roles } from '../../auth/roles.decorator';
-import { Role } from '../../auth/roles.enum';
+import { papeisCom } from '../../auth/permissoes';
 import { TurmaPainelService } from './turma-painel.service';
 
 type AtorRequest = { user: { userId: number } };
@@ -24,7 +24,7 @@ class ConvitesEmLoteDto {
 
 /** Painel e ferramentas da turma para professor, admin da escola e plataforma. */
 @Controller('turmas/:turmaId')
-@Roles(Role.TEACHER, Role.ADMIN, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class TurmaPainelController {
   constructor(private readonly service: TurmaPainelService) {}
 
@@ -46,6 +46,7 @@ export class TurmaPainelController {
   }
 
   @Post('alunos/:alunoId/redefinicao-acesso')
+  @Roles(...papeisCom('turma.gerir_alunos'))
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   redefinir(
     @Request() req: AtorRequest,
@@ -56,6 +57,7 @@ export class TurmaPainelController {
   }
 
   @Post('convites-em-lote')
+  @Roles(...papeisCom('turma.gerir_alunos'))
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   convitesEmLote(
     @Request() req: AtorRequest,

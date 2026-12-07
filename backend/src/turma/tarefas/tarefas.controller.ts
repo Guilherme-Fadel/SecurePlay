@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../auth/roles.decorator';
+import { papeisCom } from '../../auth/permissoes';
 import { Role } from '../../auth/roles.enum';
 import { TarefasService } from './tarefas.service';
 import { MinhasTarefasService } from './minhas-tarefas.service';
@@ -24,7 +25,7 @@ type AtorRequest = { user: { userId: number } };
 
 /** Tarefas da turma: professores vinculados, admin da escola e plataforma (escopo no service). */
 @Controller('turmas/:turmaId/tarefas')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class TarefasController {
   constructor(private readonly tarefas: TarefasService) {}
 
@@ -46,6 +47,7 @@ export class TarefasController {
   }
 
   @Post()
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   criar(
     @Request() req: AtorRequest,
@@ -56,6 +58,7 @@ export class TarefasController {
   }
 
   @Put(':id')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   editar(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -66,6 +69,7 @@ export class TarefasController {
   }
 
   @Post(':id/cancelar')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   cancelar(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,

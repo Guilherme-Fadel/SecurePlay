@@ -64,7 +64,7 @@ export class DesafiosService {
 
   /** Jogos liberados, semanas que podem ser escolhidas e meta sugerida (2 por aluno ativo). */
   async opcoes(atorId: number, turmaId: number): Promise<OpcoesDeDesafio> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     return opcoesDaTurma(this.dataSource.manager, turma, new Date());
   }
 
@@ -74,7 +74,7 @@ export class DesafiosService {
     turmaId: number,
     filtros: ListarDesafiosDto,
   ): Promise<Paginado<DesafioResumo>> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const { page, pageSize } = normalizarPaginacao(filtros);
     const [desafios, total] = await this.dataSource
       .getRepository(TurmaDesafio)
@@ -99,7 +99,7 @@ export class DesafiosService {
     turmaId: number,
     desafioId: number,
   ): Promise<{ desafio: DesafioResumo; contribuicoes: Contribuicao[] }> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const manager = this.dataSource.manager;
     let desafio = await carregarDesafio(manager, turma.id, desafioId);
     let aoVivo = await this.aoVivo(desafio, turma);
@@ -259,6 +259,12 @@ export class DesafiosService {
         return desafio;
       },
     );
+  }
+
+  /** Leitura: inclui o suporte da plataforma (só leitura). */
+  private async turmaVisivel(atorId: number, turmaId: number) {
+    const ator = await this.acesso.carregarAtor(atorId);
+    return this.acesso.assertPodeVerTurma(ator, turmaId);
   }
 
   private async turmaAutorizada(atorId: number, turmaId: number) {

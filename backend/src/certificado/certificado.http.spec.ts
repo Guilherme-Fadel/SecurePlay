@@ -80,7 +80,7 @@ function servicoReal() {
   const acesso = {
     carregarAtor: jest.fn((id: number) => Promise.resolve(atores.get(id))),
     // Professor 5 está na turma 40; professor 6, na 41.
-    assertPodeEditarJornada: jest.fn((ator: { id: number }, turmaId: number) =>
+    assertPodeVerTurma: jest.fn((ator: { id: number }, turmaId: number) =>
       (ator.id === 5 && turmaId === 40) || (ator.id === 6 && turmaId === 41)
         ? Promise.resolve({ id: turmaId })
         : Promise.reject(new NotFoundException(TURMA_NAO_ENCONTRADA)),

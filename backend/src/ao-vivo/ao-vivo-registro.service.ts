@@ -141,7 +141,7 @@ export class AoVivoRegistroService {
     turmaId: number,
     filtros: { page?: number; pageSize?: number },
   ): Promise<Paginado<SalaEncerradaResumo>> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const { page, pageSize } = normalizarPaginacao(filtros);
     const [salas, total] = await this.dataSource
       .getRepository(SalaAoVivo)
@@ -166,7 +166,7 @@ export class AoVivoRegistroService {
     turmaId: number,
     salaId: number,
   ): Promise<SalaEncerradaDetalhe> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const sala = await this.dataSource
       .getRepository(SalaAoVivo)
       .findOne({ where: { id: salaId, turma_id: turma.id } });
@@ -204,8 +204,9 @@ export class AoVivoRegistroService {
     };
   }
 
-  private async turmaAutorizada(atorId: number, turmaId: number) {
+  /** Leitura: inclui o suporte da plataforma (só leitura). */
+  private async turmaVisivel(atorId: number, turmaId: number) {
     const ator = await this.acesso.carregarAtor(atorId);
-    return this.acesso.assertPodeEditarJornada(ator, turmaId);
+    return this.acesso.assertPodeVerTurma(ator, turmaId);
   }
 }

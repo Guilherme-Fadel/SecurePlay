@@ -71,7 +71,7 @@ export class TarefasService {
 
   /** Aulas da jornada da turma (com estado de abertura) e jogos liberados para a escola. */
   async opcoes(atorId: number, turmaId: number): Promise<OpcoesDeTarefa> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     return opcoesDaTurma(this.dataSource.manager, turma, new Date());
   }
 
@@ -81,7 +81,7 @@ export class TarefasService {
     turmaId: number,
     filtros: ListarTarefasDto,
   ): Promise<Paginado<TarefaResumo>> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const { page, pageSize } = normalizarPaginacao(filtros);
     const agora = segundos(new Date());
     const situacao = filtros.situacao ?? 'em_andamento';
@@ -243,7 +243,7 @@ export class TarefasService {
     turmaId: number,
     tarefaId: number,
   ): Promise<{ tarefa: TarefaResumo; alunos: AlunoNaTarefa[] }> {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const manager = this.dataSource.manager;
     const tarefa = await carregarTarefa(manager, turma.id, tarefaId);
     const alunos = await alunosAtivos(manager, turma.id, turma.empresa_id);
@@ -271,6 +271,12 @@ export class TarefasService {
         };
       }),
     };
+  }
+
+  /** Leitura: inclui o suporte da plataforma (só leitura). */
+  private async turmaVisivel(atorId: number, turmaId: number) {
+    const ator = await this.acesso.carregarAtor(atorId);
+    return this.acesso.assertPodeVerTurma(ator, turmaId);
   }
 
   private async turmaAutorizada(atorId: number, turmaId: number) {

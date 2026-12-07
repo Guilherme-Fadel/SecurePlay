@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../auth/roles.decorator';
+import { papeisCom } from '../../auth/permissoes';
 import { Role } from '../../auth/roles.enum';
 import { DesafiosService } from './desafios.service';
 import { MeuDesafioService } from './meu-desafio.service';
@@ -24,7 +25,7 @@ type AtorRequest = { user: { userId: number } };
 
 /** Desafio da semana da turma: professores vinculados, admin da escola e plataforma (escopo no service). */
 @Controller('turmas/:turmaId/desafios')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class DesafiosController {
   constructor(private readonly desafios: DesafiosService) {}
 
@@ -46,6 +47,7 @@ export class DesafiosController {
   }
 
   @Post()
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   criar(
     @Request() req: AtorRequest,
@@ -65,6 +67,7 @@ export class DesafiosController {
   }
 
   @Put(':id')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   editar(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -75,6 +78,7 @@ export class DesafiosController {
   }
 
   @Post(':id/cancelar')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   cancelar(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,

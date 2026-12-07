@@ -10,7 +10,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { Roles } from '../../../auth/roles.decorator';
-import { Role } from '../../../auth/roles.enum';
+import { papeisCom, SemDadosDeAlunos } from '../../../auth/permissoes';
 import { enviar } from '../relatorios.controller';
 import { RelatorioInstituicaoService } from './relatorio-instituicao.service';
 import { mesesDoRelatorio } from './relatorio-instituicao.regras';
@@ -20,16 +20,17 @@ type Req = { user: { userId: number } };
 const LIMITE = { short: { limit: 10, ttl: 60000 } };
 
 /**
- * Relatório da instituição (`?meses=3|6|12`, padrão 6). Direção da escola
- * pela própria conta; plataforma escolhendo a escola. Professor não acessa:
- * ele tem os relatórios da turma.
+ * Relatório da instituição (`?meses=3|6|12`, padrão 6). Direção e coordenação
+ * da escola pela própria conta; plataforma (e suporte, só leitura) escolhendo a
+ * escola. Professor não acessa: ele tem os relatórios da turma. A planilha só
+ * tem agregados, sem dado pessoal.
  */
 @Controller()
 export class RelatorioInstituicaoController {
   constructor(private readonly relatorios: RelatorioInstituicaoService) {}
 
   @Get('admin/empresa/relatorio-instituicao')
-  @Roles(Role.ADMIN)
+  @Roles(...papeisCom('escola.relatorios'))
   @Throttle(LIMITE)
   async daEscola(@Request() req: Req, @Query('meses') meses?: string) {
     const empresaId = await this.relatorios.empresaDoAdministrador(
@@ -39,7 +40,7 @@ export class RelatorioInstituicaoController {
   }
 
   @Get('admin/empresa/relatorio-instituicao/csv')
-  @Roles(Role.ADMIN)
+  @Roles(...papeisCom('escola.relatorios'))
   @Throttle(LIMITE)
   async planilhaDaEscola(
     @Request() req: Req,
@@ -60,7 +61,8 @@ export class RelatorioInstituicaoController {
   }
 
   @Get('platform/admin/empresas/:empresaId/relatorio-instituicao')
-  @Roles(Role.PLATFORM_ADMIN)
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   @Throttle(LIMITE)
   daEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
@@ -70,7 +72,8 @@ export class RelatorioInstituicaoController {
   }
 
   @Get('platform/admin/empresas/:empresaId/relatorio-instituicao/csv')
-  @Roles(Role.PLATFORM_ADMIN)
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   @Throttle(LIMITE)
   async planilhaDaEmpresa(
     @Request() req: Req,

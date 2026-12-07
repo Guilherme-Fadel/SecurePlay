@@ -155,3 +155,46 @@ describe('TurmaAcessoService.assertPodeEditarJornada', () => {
     );
   });
 });
+
+describe('A7: coordenação e suporte', () => {
+  const service = build();
+  const coord = ator(7, Role.COORDINATOR, 10);
+  const suporte = ator(8, Role.SUPPORT, null);
+
+  it('coordenação vê e edita o pedagógico de qualquer turma da própria escola', async () => {
+    await expect(service.assertPodeVerTurma(coord, 1)).resolves.toBe(TURMA_A);
+    await expect(service.assertPodeEditarJornada(coord, 1)).resolves.toBe(
+      TURMA_A,
+    );
+  });
+
+  it('coordenação não enxerga turma de outra escola', async () => {
+    await expect(service.assertPodeVerTurma(coord, 2)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('coordenação não gere os alunos da turma (403)', async () => {
+    await expect(
+      service.assertPodeGerirAlunos(coord, 1),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('suporte lê qualquer turma, sem editar nem gerir alunos', async () => {
+    await expect(service.assertPodeVerTurma(suporte, 2)).resolves.toBe(
+      TURMA_B,
+    );
+    await expect(
+      service.assertPodeEditarJornada(suporte, 2),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.assertPodeGerirAlunos(suporte, 2),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('aluno continua recebendo 404', async () => {
+    await expect(
+      service.assertPodeVerTurma(ator(9, Role.USER, 10), 1),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

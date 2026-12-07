@@ -12,7 +12,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { type Capacidade, papeisCom, pode } from '../auth/permissoes';
 import { TurmaService } from './turma.service';
 import { TurmaAcessoService } from './turma-acesso.service';
 import { SalvarTurmaDto } from './dto/salvar-turma.dto';
@@ -22,18 +22,24 @@ import { AdicionarAlunosDto } from './dto/adicionar-alunos.dto';
 
 type AdminRequest = { user: { userId: number } };
 
-/** Turmas da escola do administrador; a empresa vem do banco, nunca do corpo ou da URL. */
+/**
+ * Turmas da escola; a empresa vem do banco, nunca do corpo ou da URL. Direção e
+ * coordenação leem; só a direção cria, edita, arquiva e vincula pessoas.
+ */
 @Controller('admin/empresa/turmas')
-@Roles(Role.ADMIN)
+@Roles(...papeisCom('escola.ver_turmas'))
 export class TurmaAdminController {
   constructor(
     private readonly turmas: TurmaService,
     private readonly acesso: TurmaAcessoService,
   ) {}
 
-  private async escola(req: AdminRequest) {
+  private async escola(
+    req: AdminRequest,
+    capacidade: Capacidade = 'escola.gerir',
+  ) {
     const ator = await this.acesso.carregarAtor(req.user.userId);
-    if (ator.role !== Role.ADMIN || !ator.empresa_id)
+    if (!pode(ator, capacidade) || !ator.empresa_id)
       throw new ForbiddenException('Empresa inválida');
     return { atorId: ator.id, empresaId: ator.empresa_id };
   }
@@ -43,17 +49,19 @@ export class TurmaAdminController {
     @Request() req: AdminRequest,
     @Query() filtros: ListarTurmasDto,
   ) {
-    const { empresaId } = await this.escola(req);
+    const { empresaId } = await this.escola(req, 'escola.ver_turmas');
     return this.turmas.listar(empresaId, filtros);
   }
 
   @Post()
+  @Roles(...papeisCom('escola.gerir'))
   async criar(@Request() req: AdminRequest, @Body() dto: SalvarTurmaDto) {
     const { atorId, empresaId } = await this.escola(req);
     return this.turmas.criar(atorId, empresaId, dto);
   }
 
   @Put(':turmaId')
+  @Roles(...papeisCom('escola.gerir'))
   async atualizar(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -64,6 +72,7 @@ export class TurmaAdminController {
   }
 
   @Post(':turmaId/arquivar')
+  @Roles(...papeisCom('escola.gerir'))
   async arquivar(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -73,6 +82,7 @@ export class TurmaAdminController {
   }
 
   @Post(':turmaId/reativar')
+  @Roles(...papeisCom('escola.gerir'))
   async reativar(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -86,11 +96,12 @@ export class TurmaAdminController {
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
   ) {
-    const { empresaId } = await this.escola(req);
+    const { empresaId } = await this.escola(req, 'escola.ver_turmas');
     return this.turmas.listarProfessores(empresaId, turmaId);
   }
 
   @Post(':turmaId/professores')
+  @Roles(...papeisCom('escola.gerir'))
   async vincularProfessor(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -107,6 +118,7 @@ export class TurmaAdminController {
   }
 
   @Delete(':turmaId/professores/:usuarioId')
+  @Roles(...papeisCom('escola.gerir'))
   async desvincularProfessor(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -128,11 +140,12 @@ export class TurmaAdminController {
     @Param('turmaId', ParseIntPipe) turmaId: number,
     @Query() filtros: PaginacaoDto,
   ) {
-    const { empresaId } = await this.escola(req);
+    const { empresaId } = await this.escola(req, 'escola.ver_turmas');
     return this.turmas.listarAlunos(empresaId, turmaId, filtros);
   }
 
   @Post(':turmaId/alunos')
+  @Roles(...papeisCom('escola.gerir'))
   async adicionarAlunos(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -148,6 +161,7 @@ export class TurmaAdminController {
   }
 
   @Delete(':turmaId/alunos/:usuarioId')
+  @Roles(...papeisCom('escola.gerir'))
   async removerAluno(
     @Request() req: AdminRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,

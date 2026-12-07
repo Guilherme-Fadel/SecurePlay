@@ -12,7 +12,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom } from '../auth/permissoes';
 import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { modeloCsv } from './importacao-alunos';
 import {
@@ -27,7 +27,7 @@ type AtorRequest = { user: { userId: number } };
  * professor vinculado, admin da escola da turma e plataforma; o serviço decide.
  */
 @Controller('turmas/:turmaId/importacao-alunos')
-@Roles(Role.TEACHER, Role.ADMIN, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.gerir_alunos'))
 export class ImportacaoAlunosController {
   constructor(private readonly service: ImportacaoAlunosService) {}
 

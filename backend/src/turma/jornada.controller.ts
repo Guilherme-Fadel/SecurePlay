@@ -10,7 +10,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom } from '../auth/permissoes';
 import { JornadaEdicaoService } from './jornada-edicao.service';
 import { DefinirAberturaDto, SalvarModulosDto } from './dto/jornada.dto';
 import { PaginacaoDto } from './dto/listar-turmas.dto';
@@ -19,7 +19,7 @@ type AtorRequest = { user: { userId: number } };
 
 /** Jornada da turma: professores vinculados, admin da escola e plataforma (escopo no service). */
 @Controller('turmas')
-@Roles(Role.ADMIN, Role.TEACHER, Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('turma.ver'))
 export class JornadaController {
   constructor(private readonly jornada: JornadaEdicaoService) {}
 
@@ -37,6 +37,7 @@ export class JornadaController {
   }
 
   @Put(':turmaId/jornada/modulos')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   salvarModulos(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -46,6 +47,7 @@ export class JornadaController {
   }
 
   @Put(':turmaId/jornada/aulas/:aulaId/abertura')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   definirAbertura(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -63,6 +65,7 @@ export class JornadaController {
   }
 
   @Delete(':turmaId/jornada/aulas/:aulaId/abertura')
+  @Roles(...papeisCom('turma.editar_pedagogico'))
   cancelarAbertura(
     @Request() req: AtorRequest,
     @Param('turmaId', ParseIntPipe) turmaId: number,

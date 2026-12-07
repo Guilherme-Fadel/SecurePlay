@@ -12,6 +12,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { Roles } from '../../auth/roles.decorator';
+import { papeisCom } from '../../auth/permissoes';
 import { Role } from '../../auth/roles.enum';
 import { TurmaAcessoService } from '../../turma/turma-acesso.service';
 import { TurmaPainelService } from '../professor/turma-painel.service';
@@ -106,7 +107,7 @@ export class RelatoriosController {
 
   /** Alunos de uma turma, para o professor responsável, a escola ou a plataforma. */
   @Get('turmas/:turmaId/exportar')
-  @Roles(Role.TEACHER, Role.ADMIN, Role.PLATFORM_ADMIN)
+  @Roles(...papeisCom('turma.exportar'))
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   async turma(
     @Request() req: Req,

@@ -13,7 +13,10 @@ function servico(respostas: unknown[][]) {
     carregarAtor: jest
       .fn()
       .mockResolvedValue({ id: 5, role: 'teacher', empresa_id: 1 }),
-    assertPodeEditarJornada: jest
+    assertPodeVerTurma: jest
+      .fn()
+      .mockResolvedValue({ id: 9, nome: '3º A', empresa_id: 1 }),
+    assertPodeGerirAlunos: jest
       .fn()
       .mockResolvedValue({ id: 9, nome: '3º A', empresa_id: 1 }),
   };

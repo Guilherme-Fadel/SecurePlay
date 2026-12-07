@@ -65,7 +65,7 @@ export async function alunoNoEscopo(
 ): Promise<Escopo> {
   const { atorId, turmaId, alunoId } = ids;
   const ator = await acesso.carregarAtor(atorId, manager);
-  const turma = await acesso.assertPodeEditarJornada(ator, turmaId, {
+  const turma = await acesso.assertPodeGerirAlunos(ator, turmaId, {
     manager,
   });
   const naoEncontrado = new NotFoundException(ALUNO_NAO_ENCONTRADO);

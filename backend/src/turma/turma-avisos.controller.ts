@@ -10,6 +10,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import { Role } from '../auth/roles.enum';
+import { papeisCom, pode } from '../auth/permissoes';
 import { TurmaService } from './turma.service';
 import { TurmaAcessoService } from './turma-acesso.service';
 import { TurmaAvisosService } from './turma-avisos.service';
@@ -17,9 +18,9 @@ import { EnviarAvisoDto } from './dto/enviar-aviso.dto';
 
 type AdminRequest = { user: { userId: number } };
 
-/** Aviso da gestão da escola; a empresa vem do banco, nunca do corpo ou da URL. */
+/** Aviso da direção ou da coordenação; a empresa vem do banco, nunca do corpo ou da URL. */
 @Controller('admin/empresa/turmas')
-@Roles(Role.ADMIN)
+@Roles(...papeisCom('escola.avisar_turma'))
 export class TurmaAvisosAdminController {
   constructor(
     private readonly avisos: TurmaAvisosService,
@@ -34,7 +35,7 @@ export class TurmaAvisosAdminController {
     @Body() dto: EnviarAvisoDto,
   ) {
     const ator = await this.acesso.carregarAtor(req.user.userId);
-    if (ator.role !== Role.ADMIN || !ator.empresa_id)
+    if (!pode(ator, 'escola.avisar_turma') || !ator.empresa_id)
       throw new ForbiddenException('Empresa inválida');
     return this.avisos.enviar(ator.id, ator.empresa_id, turmaId, dto);
   }

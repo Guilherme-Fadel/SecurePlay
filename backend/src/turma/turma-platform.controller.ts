@@ -11,6 +11,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
+import { papeisCom } from '../auth/permissoes';
 import { Role } from '../auth/roles.enum';
 import { TurmaService } from './turma.service';
 import { SalvarTurmaDto } from './dto/salvar-turma.dto';
@@ -31,6 +32,7 @@ export class TurmaPlatformController {
   constructor(private readonly turmas: TurmaService) {}
 
   @Get()
+  @Roles(...papeisCom('plataforma.ler'))
   async listar(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query() filtros: ListarTurmasDto,
@@ -78,6 +80,7 @@ export class TurmaPlatformController {
   }
 
   @Get(':turmaId/professores')
+  @Roles(...papeisCom('plataforma.ler'))
   professores(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -118,6 +121,7 @@ export class TurmaPlatformController {
   }
 
   @Get(':turmaId/alunos')
+  @Roles(...papeisCom('plataforma.ler'))
   alunos(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Param('turmaId', ParseIntPipe) turmaId: number,
@@ -165,6 +169,7 @@ export class TurmaPlatformGlobalController {
   constructor(private readonly turmas: TurmaService) {}
 
   @Get()
+  @Roles(...papeisCom('plataforma.ler'))
   async listar(@Query() filtros: ListarTurmasPlataformaDto) {
     if (filtros.empresa_id !== undefined)
       await this.turmas.assertEmpresa(filtros.empresa_id);

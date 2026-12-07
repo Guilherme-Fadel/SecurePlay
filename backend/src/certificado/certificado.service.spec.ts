@@ -69,7 +69,7 @@ function montar(
       .mockResolvedValue(
         opcoes.ator ?? { id: 1, role: Role.PLATFORM_ADMIN, empresa_id: null },
       ),
-    assertPodeEditarJornada: jest.fn(() =>
+    assertPodeVerTurma: jest.fn(() =>
       opcoes.professorDaTurma
         ? Promise.resolve({ id: 40 })
         : Promise.reject(new NotFoundException(TURMA_NAO_ENCONTRADA)),
@@ -238,7 +238,7 @@ describe('acesso aos certificados', () => {
     await expect(service.abrirNaGestao(50, 5)).resolves.toMatchObject({
       nome_aluno: 'Ana Clara Souza',
     });
-    expect(acesso.assertPodeEditarJornada).toHaveBeenCalledWith(
+    expect(acesso.assertPodeVerTurma).toHaveBeenCalledWith(
       expect.objectContaining({ id: 50 }),
       40,
     );

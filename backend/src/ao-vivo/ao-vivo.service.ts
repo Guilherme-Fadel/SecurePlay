@@ -77,7 +77,7 @@ export class AoVivoService {
 
   /** O que dá para jogar com a turma: quizzes das aulas da jornada e temas do banco. */
   async opcoes(atorId: number, turmaId: number) {
-    const turma = await this.turmaAutorizada(atorId, turmaId);
+    const turma = await this.turmaVisivel(atorId, turmaId);
     const manager = this.dataSource.manager;
     const [aulas, temas]: [AulaComQuiz[], TemaDoBanco[]] = await Promise.all([
       aulasComQuiz(manager, turma.id),
@@ -153,7 +153,7 @@ export class AoVivoService {
     atorId: number,
     turmaId: number,
   ): Promise<SalaAbertaResumo | null> {
-    await this.turmaAutorizada(atorId, turmaId);
+    await this.turmaVisivel(atorId, turmaId);
     const salaId = await this.store.salaDaTurma(turmaId);
     const sala = salaId ? await this.store.ler(salaId) : null;
     if (!sala || sala.fase === 'encerrada' || sala.turmaId !== turmaId)
@@ -283,6 +283,12 @@ export class AoVivoService {
       await this.motor.salvar(sala);
       await this.motor.publicar(sala);
     });
+  }
+
+  /** Leitura: inclui o suporte da plataforma (só leitura). */
+  private async turmaVisivel(atorId: number, turmaId: number) {
+    const ator = await this.acesso.carregarAtor(atorId);
+    return this.acesso.assertPodeVerTurma(ator, turmaId);
   }
 
   private async turmaAutorizada(
