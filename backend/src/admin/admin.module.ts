@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { LeituraDoSuporteInterceptor } from './leitura-do-suporte.interceptor';
 import { AdminController } from './admin.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { AdminService } from './admin.service';
@@ -83,6 +85,7 @@ import {
     PlatformRecordsService,
     CompanyRegistrationService,
     S3Service,
+    { provide: APP_INTERCEPTOR, useClass: LeituraDoSuporteInterceptor },
   ],
   exports: [AdminService, ...empresaProviders],
 })

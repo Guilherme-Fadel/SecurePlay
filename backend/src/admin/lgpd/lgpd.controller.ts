@@ -10,6 +10,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '../../auth/roles.enum';
 import { Roles } from '../../auth/roles.decorator';
+import { papeisCom } from '../../auth/permissoes';
 import { LgpdService } from './lgpd.service';
 import { AnonimizarUsuarioDto, RegistrarConsentimentoDto } from './lgpd.dto';
 
@@ -77,6 +78,7 @@ export class PlatformLgpdController {
   constructor(private readonly service: LgpdService) {}
 
   @Get('privacidade')
+  @Roles(...papeisCom('plataforma.ler'))
   privacidade(
     @Request() req: AdminRequest,
     @Param('usuarioId', ParseIntPipe) usuarioId: number,

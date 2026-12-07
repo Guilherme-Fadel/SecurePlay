@@ -1,10 +1,10 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '../auth/roles.enum';
+import { papeisCom } from '../auth/permissoes';
 import { PlatformRecordsService } from './platform-records.service';
 
 @Controller('platform/admin/registros')
-@Roles(Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('plataforma.ler'))
 export class PlatformRecordsController {
   constructor(private readonly records: PlatformRecordsService) {}
 

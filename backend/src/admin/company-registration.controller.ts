@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
+import { papeisCom, SemDadosDeAlunos } from '../auth/permissoes';
 import { Role } from '../auth/roles.enum';
 import { CompanyRegistrationService } from './company-registration.service';
 import { LookupCompanyCnpjDto } from './dto/company-registration.dto';
@@ -26,6 +27,8 @@ export class PlatformCompanyRegistrationController {
     return this.service.findCnpj(req.user.userId, dto.cnpj);
   }
   @Get(':empresaId/cadastro')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   @Header('Cache-Control', 'private, no-store')
   detail(
     @Request() req: SessionRequest,
