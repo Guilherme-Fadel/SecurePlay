@@ -474,3 +474,5 @@
 
 /* Fantasma de carregamento (GhostLoading) sobre o azul do card principal: barras claras. */
 .sp-ghost-body > .hv-hero { --ghost-bar: rgba(255, 255, 255, 0.24); }
+/* "Ouvir" no topo de Tarefas e Desafio da semana (só com a leitura em voz alta ligada). */
+.hv-tasks-head > .sp-ouvir { align-self: center; }

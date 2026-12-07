@@ -7,7 +7,8 @@
  *
  * Quem marca o que ler é a tela: `data-ouvir` num elemento (o texto dele, ou um
  * item por <p>/<li> de dentro) ou numa imagem (o `alt`); `data-ouvir-antes` é dito
- * antes do trecho, sem destaque (ex.: "Alternativa A.").
+ * antes do trecho, sem destaque (ex.: "Alternativa A."); `data-ouvir-texto` troca
+ * o que é dito quando o visível não soa bem (ex.: "3 / 10" vira "3 de 10"), sem destaque.
  */
 
 export interface Frase {
@@ -92,6 +93,11 @@ export function coletarTrechos(raiz: Element): TrechoLeitura[] {
   for (const marcado of marcados) {
     if (marcado.closest('[aria-hidden="true"]')) continue;
     const antes = marcado.getAttribute('data-ouvir-antes');
+    const falado = marcado.getAttribute('data-ouvir-texto');
+    if (falado?.trim()) {
+      trechos.push(...trechosDoTexto(falado, null, antes));
+      continue;
+    }
     if (marcado instanceof HTMLImageElement) {
       const alt = marcado.alt.trim();
       if (alt) trechos.push(...trechosDoTexto(alt, null, antes));
