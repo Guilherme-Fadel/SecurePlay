@@ -33,6 +33,7 @@ import { CertificadoModule } from './certificado/certificado.module';
 import { ResponsaveisModule } from './responsaveis/responsaveis.module';
 import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.module';
 import { AoVivoModule } from './ao-vivo/ao-vivo.module';
+import { SaudeModule } from './saude/saude.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { AoVivoModule } from './ao-vivo/ao-vivo.module';
     ResponsaveisModule,
     RelatoriosEmailModule,
     AoVivoModule,
+    SaudeModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

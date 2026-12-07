@@ -5,10 +5,12 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import type { HttpServer } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { reportException } from '../../observability/sentry';
 import { descreverErro } from '../utils/erro-log';
 import { urlParaLog } from '../security/request-log';
+import { normalizarRota } from '../../saude/metricas-rota';
 
 export const MENSAGEM_ERRO_INTERNO = 'Erro interno do servidor';
 
@@ -16,6 +18,7 @@ type RequisicaoHttp = {
   id?: unknown;
   method?: string;
   url?: string;
+  routeOptions?: { url?: string };
   user?: { userId?: unknown } | null;
 };
 
@@ -33,9 +36,24 @@ function idDoUsuario(request: RequisicaoHttp | undefined): string | undefined {
  * ter dados pessoais), vão para o Sentry quando ele está ligado e a resposta leva o
  * `requestId`, o mesmo do cabeçalho x-request-id e do log.
  */
+/** 5xx sanitizado para o painel de saúde: rota normalizada, nome do erro, sem mensagem. */
+export type RegistroDeErro5xx = (erro: {
+  rota: string;
+  status: number;
+  erro: string;
+  requestId?: string;
+}) => void;
+
 @Catch()
 export class SafeExceptionFilter extends BaseExceptionFilter {
   private readonly logger = new Logger('ExceptionsHandler');
+
+  constructor(
+    applicationRef?: HttpServer,
+    private readonly aoErro5xx?: RegistroDeErro5xx,
+  ) {
+    super(applicationRef);
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const status =
@@ -58,6 +76,7 @@ export class SafeExceptionFilter extends BaseExceptionFilter {
       requestId,
       userId: idDoUsuario(request),
     });
+    this.registrarNoPainel(exception, status, request, requestId);
 
     const corpo = corpoDoErro(exception);
     this.applicationRef?.reply(
@@ -65,6 +84,25 @@ export class SafeExceptionFilter extends BaseExceptionFilter {
       requestId ? { ...corpo, requestId } : corpo,
       status,
     );
+  }
+
+  private registrarNoPainel(
+    exception: unknown,
+    status: number,
+    request: RequisicaoHttp | undefined,
+    requestId: string | undefined,
+  ): void {
+    if (!this.aoErro5xx) return;
+    try {
+      this.aoErro5xx({
+        rota: normalizarRota(request?.method, request?.routeOptions?.url),
+        status,
+        erro: resumoDoErro(exception),
+        requestId,
+      });
+    } catch {
+      // O painel de saúde nunca muda a resposta do erro.
+    }
   }
 }
 

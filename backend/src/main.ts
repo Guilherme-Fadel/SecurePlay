@@ -26,6 +26,7 @@ import {
   registerRequestId,
   REQUEST_ID_HEADER,
 } from './observability/request-id';
+import { MetricasService } from './saude/metricas.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -41,10 +42,15 @@ async function bootstrap() {
   await app.register(fastifyCookie);
   registerSecurityHeaders(app.getHttpAdapter().getInstance());
   registerRequestId(app.getHttpAdapter().getInstance());
+  // Painel de saúde: contadores em memória por resposta, enviados ao Redis em lote.
+  const metricas = app.get(MetricasService);
+  metricas.registrar(app.getHttpAdapter().getInstance());
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(
-    new SafeExceptionFilter(app.get(HttpAdapterHost).httpAdapter),
+    new SafeExceptionFilter(app.get(HttpAdapterHost).httpAdapter, (erro) =>
+      metricas.registrarErro(erro),
+    ),
   );
 
   const allowedOrigins = getAllowedOrigins();
