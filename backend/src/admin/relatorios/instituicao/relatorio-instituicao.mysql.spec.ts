@@ -21,6 +21,7 @@ import { TurmaModulo } from '../../../turma/entities/turma-modulo.entity';
 import { TurmaAulaAbertura } from '../../../turma/entities/turma-aula-abertura.entity';
 import { ConviteTurma } from '../../../turma/entities/convite-turma.entity';
 import { CreateTurmas1793577600000 } from '../../../database/migrations/1793577600000-create-turmas';
+import { ArcadeNivelAdaptativo1795651200000 } from '../../../database/migrations/1795651200000-arcade-nivel-adaptativo';
 import { CreateTurmaTarefa1795046400000 } from '../../../database/migrations/1795046400000-create-turma-tarefa';
 import { CreateTurmaDesafio1795132800000 } from '../../../database/migrations/1795132800000-create-turma-desafio';
 import { CreateCertificado1795219200000 } from '../../../database/migrations/1795219200000-create-certificado';
@@ -68,6 +69,7 @@ async function relatorioFixture() {
   const runner = source.createQueryRunner();
   try {
     await new CreateTurmas1793577600000().up(runner);
+    await new ArcadeNivelAdaptativo1795651200000().up(runner);
     await new CreateTurmaTarefa1795046400000().up(runner);
     await new CreateTurmaDesafio1795132800000().up(runner);
     await new CreateCertificado1795219200000().up(runner);

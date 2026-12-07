@@ -21,6 +21,7 @@ import { TurmaAulaAbertura } from '../turma/entities/turma-aula-abertura.entity'
 import { ConviteTurma } from '../turma/entities/convite-turma.entity';
 import { TurmaAcessoService } from '../turma/turma-acesso.service';
 import { CreateTurmas1793577600000 } from '../database/migrations/1793577600000-create-turmas';
+import { ArcadeNivelAdaptativo1795651200000 } from '../database/migrations/1795651200000-arcade-nivel-adaptativo';
 import { CreateCertificado1795219200000 } from '../database/migrations/1795219200000-create-certificado';
 import { Certificado } from './certificado.entity';
 import { CertificadoService } from './certificado.service';
@@ -69,6 +70,7 @@ async function certificadoFixture() {
   const runner = source.createQueryRunner();
   try {
     await new CreateTurmas1793577600000().up(runner);
+    await new ArcadeNivelAdaptativo1795651200000().up(runner);
     await new CreateCertificado1795219200000().up(runner);
   } finally {
     await runner.release();

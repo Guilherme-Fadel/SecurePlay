@@ -20,6 +20,7 @@ import { UsuarioAula } from '../conteudo/usuario-aula/usuario-aula.entity';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { ModuloService } from '../conteudo/modulo/modulo.service';
 import { CreateTurmas1793577600000 } from '../database/migrations/1793577600000-create-turmas';
+import { ArcadeNivelAdaptativo1795651200000 } from '../database/migrations/1795651200000-arcade-nivel-adaptativo';
 import { TurmaAluno } from './entities/turma-aluno.entity';
 import { TurmaProfessor } from './entities/turma-professor.entity';
 import { TurmaAulaAbertura } from './entities/turma-aula-abertura.entity';
@@ -83,6 +84,8 @@ turmaIntegration('Turmas — integração em MySQL descartável', () => {
       for (const tabela of TABELAS)
         expect(await runner.hasTable(tabela)).toBe(true);
       await new CreateTurmas1793577600000().up(runner);
+      // As colunas de jogos (J8) voltam com a migração delas.
+      await new ArcadeNivelAdaptativo1795651200000().up(runner);
     } finally {
       await runner.release();
     }
