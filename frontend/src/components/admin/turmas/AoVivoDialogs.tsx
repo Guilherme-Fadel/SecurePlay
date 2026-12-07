@@ -103,13 +103,13 @@ export function NovaSalaAoVivoDialog({ escopo, turmaId, onClose, onCriada }: { e
               <span>Quantas perguntas</span>
               <AppSelect value={quantidade} disabled={salvando || !fonte} onChange={(event) => setForm({ ...atual, quantidade: event.target.value })}>
                 {!fonte && <option value="">—</option>}
-                {quantidades.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
+                {quantidades.map((valor) => <option key={valor} value={valor}>{String(valor)}</option>)}
               </AppSelect>
             </label>
             <label className="admin-console-setting-field turma-aviso-field">
               <span>Tempo por pergunta</span>
               <AppSelect value={atual.tempo} disabled={salvando} onChange={(event) => setForm({ ...atual, tempo: event.target.value })}>
-                {dados.tempos.map((tempo) => <option key={tempo} value={tempo}>{tempo} segundos</option>)}
+                {dados.tempos.map((tempo) => <option key={tempo} value={tempo}>{`${tempo} segundos`}</option>)}
               </AppSelect>
             </label>
           </div>

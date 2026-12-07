@@ -16,7 +16,8 @@
 .gw.av .bq-pod:disabled:not(.hit):hover { transform: none; box-shadow: 0 0 0 3px #000000, 0 9px 0 3px #000000; }
 .gw.av .bq-pod.is-certa { background: #CFF5D8; }
 .gw.av .bq-pod.is-certa b { background: #1E9E4A; color: #FFFFFF; }
-.gw.av .bq-pod.is-apagada { opacity: .55; }
+.gw.av .bq-pod.is-apagada { background: #E9E0CF; color: #5A534A; }
+.gw.av .bq-pod.is-apagada b { filter: saturate(.3); }
 .gw.av .bq-pod.is-minha:not(.is-certa) { background: #FFE6D1; }
 .gw.av .av-pod-marca { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 
@@ -24,7 +25,7 @@
 .gw.av .av-barra { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: auto; }
 .gw.av .av-barra > span { flex: 1; height: 14px; overflow: hidden; border-radius: 999px; background: #E6D9C2; box-shadow: 0 0 0 2px #000000; }
 .gw.av .av-barra > span > i { display: block; height: 100%; background: #000000; transition: width .6s cubic-bezier(.3, 1.2, .5, 1); }
-.gw.av .av-barra > b { width: auto; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #000000; font-size: 24px; font-variant-numeric: tabular-nums; }
+.gw.av .av-barra > strong { min-width: 1.2em; color: #000000; font-size: 24px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- Código e lobby ---------- */
 .gw.av .av-lobby { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -43,6 +44,9 @@
 /* ---------- Pergunta no telão ---------- */
 .gw.av .av-palco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); gap: 22px; align-items: stretch; }
 .gw.av .av-palco .bq-board { min-height: 200px; justify-content: center; }
+.gw.av .av-palco.is-fechada { grid-template-columns: minmax(0, 1fr); }
+.gw.av .av-palco.is-fechada .bq-board { min-height: 0; padding: 18px 24px 20px; }
+.gw.av .av-palco.is-fechada .bq-marq { padding: 16px; }
 .gw.av-tela .bq-q { font-size: clamp(32px, 3.4cqi, 52px); }
 .gw.av-tela .bq-pods { max-width: 1320px; }
 .gw.av-tela .bq-pod { flex-basis: min(300px, 100%); width: min(300px, 100%); min-height: 170px; font-size: 22px; }
@@ -107,6 +111,8 @@
   .gw.av .bq-pod { min-height: 72px; font-size: 18px; }
   .gw.av .bq-pod b { width: 48px; height: 48px; font-size: 26px; }
   .gw.av .bq-q { font-size: 24px; }
+  .gw.av .av-palco .bq-board { min-height: 0; padding: 16px 18px 18px; }
+  .gw.av .av-palco .bq-marq { padding: 14px; }
   .gw.av .av-entrada .gw-disp.h { font-size: 32px; }
   .gw.av .av-campo { font-size: 36px; min-height: 68px; }
 }

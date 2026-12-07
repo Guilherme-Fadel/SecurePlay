@@ -14,6 +14,7 @@ import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
 import { useCurrentUserContext } from '@/contexts/CurrentUserContext';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AoVivoAluno } from '@/components/aoVivo/AoVivoAluno';
+import { codigoGuardado } from '@/components/aoVivo/useSalaAluno';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 /** Sala ao vivo aberta pelo cartão da Home (estado da navegação) ou pelo botão do cabeçalho. */
@@ -21,7 +22,8 @@ function useSalaAoVivo() {
     const location = useLocation();
     const navigate = useNavigate();
     const pedida = (location.state as { aoVivo?: boolean } | null)?.aoVivo === true;
-    const [aberta, setAberta] = useState(pedida);
+    // Recarregou a página no meio da sala: volta direto para ela.
+    const [aberta, setAberta] = useState(() => pedida || codigoGuardado() !== null);
     useEffect(() => {
       if (!pedida) return;
       setAberta(true);

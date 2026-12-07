@@ -43,8 +43,8 @@ export function feedbackDoAluno(resultado: { acertei: boolean; alternativa: numb
   if (resultado.acertei)
     return { titulo: 'Acertou!', texto: `Você ganhou ${textoDePontos(resultado.pontos)}. Mandou bem!`, tom: 'acerto' };
   if (resultado.alternativa === null)
-    return { titulo: 'O tempo acabou', texto: 'Sem problema! Na próxima você responde.', tom: 'sem-resposta' };
-  return { titulo: 'Quase!', texto: 'Essa não era a certa, mas você está aprendendo. Bora para a próxima!', tom: 'erro' };
+    return { titulo: 'O tempo acabou', texto: 'Sem problema! O importante é participar com a turma.', tom: 'sem-resposta' };
+  return { titulo: 'Quase!', texto: 'Essa não era a certa, mas errar também ensina. Você está indo bem!', tom: 'erro' };
 }
 
 /** Mensagem final para o aluno, conforme a posição. */

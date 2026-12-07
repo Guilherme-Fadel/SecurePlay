@@ -88,7 +88,7 @@ export function PerguntaTelao({ visao, segundos }: { visao: VisaoProfessor; segu
               {resultado && (
                 <div className="av-barra" aria-hidden="true">
                   <span><i style={{ width: `${larguraDaBarra(votos, resultado.distribuicao)}%` }} /></span>
-                  <b>{votos}</b>
+                  <strong>{votos}</strong>
                 </div>
               )}
             </div>

@@ -11,9 +11,9 @@ import '@/styles/games/ao-vivo.css';
 
 const ARTWORK = getChallengeArtwork(null, 'quiz-relampago');
 
-function Entrada({ erro, onEntrar, onExit }: { erro: string | null; onEntrar: (codigo: string) => void; onExit: () => void }) {
+function Entrada({ inicial, erro, onEntrar, onExit }: { inicial: string; erro: string | null; onEntrar: (codigo: string) => void; onExit: () => void }) {
   const id = useId();
-  const [valor, setValor] = useState('');
+  const [valor, setValor] = useState(inicial);
   const enviar = (event: FormEvent) => {
     event.preventDefault();
     if (codigoCompleto(valor)) onEntrar(valor);
@@ -75,7 +75,7 @@ function Pergunta({ visao, segundos, erro, enviando, onResponder }: { visao: Vis
           </div>
         </WorldPaper>
       )}
-      <div className="av-palco">
+      <div className={`av-palco${aberta ? '' : ' is-fechada'}`}>
         <div className="bq-marq">
           <div className={`bq-board gw-swap s${pergunta.indice % 2}`}>
             <div className="bq-top">
@@ -84,11 +84,11 @@ function Pergunta({ visao, segundos, erro, enviando, onResponder }: { visao: Vis
             <h1 className="bq-q">{pergunta.texto}</h1>
           </div>
         </div>
-        <div className="bq-score">
-          {aberta
-            ? <div className={segundos <= 5 ? 'low' : undefined} role="timer" aria-label={`${segundos} segundos restantes`}><small>Tempo</small><b>{segundos}</b><span>segundos</span></div>
-            : <div><small>Seus pontos</small><b>{visao.eu.pontos}</b><span>no total</span></div>}
-        </div>
+        {aberta && (
+          <div className="bq-score">
+            <div className={segundos <= 5 ? 'low' : undefined} role="timer" aria-label={`${segundos} segundos restantes`}><small>Tempo</small><b>{segundos}</b><span>segundos</span></div>
+          </div>
+        )}
       </div>
       <p className="av-aviso" aria-live="polite">{fala}</p>
       <div className="bq-pods" role="group" aria-label="Respostas" data-count={pergunta.alternativas.length}>
@@ -129,7 +129,7 @@ export function AoVivoAluno({ onExit }: { onExit: () => void }) {
     : visao ? <span>{visao.apelido}</span> : undefined;
   return (
     <GameWorld world="quiz" title="Sala ao vivo" artwork={ARTWORK} onExit={sair} className="bq av" deco={<PalcoDecoracao />} celebrate={visao?.fase === 'encerrada'} chip={chip}>
-      {etapa === 'codigo' && <Entrada erro={sala.erro} onEntrar={sala.entrar} onExit={sair} />}
+      {etapa === 'codigo' && <Entrada inicial={sala.tentado} erro={sala.erro} onEntrar={sala.entrar} onExit={sair} />}
       {etapa === 'entrando' && <WorldState title="Entrando na sala" description="Só um instante…" />}
       {etapa === 'removido' && (
         <WorldState tone="empty" title="Você saiu da sala" description="O professor tirou você desta sala. Se foi engano, peça para ele e entre de novo com o código." onExit={onExit}>

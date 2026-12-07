@@ -5,7 +5,8 @@ import { CHAVE_CODIGO, codigoCompleto } from './aoVivoModel';
 
 export type EtapaAluno = 'codigo' | 'entrando' | 'sala' | 'removido';
 
-function codigoGuardado(): string | null {
+/** Código da sala em que o aluno está (sobrevive a recarregar a página, na mesma aba). */
+export function codigoGuardado(): string | null {
   try {
     const valor = sessionStorage.getItem(CHAVE_CODIGO);
     return valor && codigoCompleto(valor) ? valor : null;
@@ -32,6 +33,7 @@ export function useSalaAluno() {
   const [etapa, setEtapa] = useState<EtapaAluno>(() => (codigoGuardado() ? 'entrando' : 'codigo'));
   const [visao, setVisao] = useState<{ dado: VisaoAluno; recebidoEm: number } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentado, setTentado] = useState('');
   const [enviando, setEnviando] = useState(false);
   const { socket, conectado } = useAoVivoSocket(codigo !== null);
   const salaRef = useRef<string | null>(null);
@@ -90,6 +92,7 @@ export function useSalaAluno() {
   const entrar = useCallback((valor: string) => {
     if (!codigoCompleto(valor)) return;
     setErro(null);
+    setTentado(valor);
     setEtapa('entrando');
     setCodigo(valor);
   }, []);
@@ -116,5 +119,5 @@ export function useSalaAluno() {
     largar(null);
   }, [socket, largar]);
 
-  return { etapa, visao: visao?.dado ?? null, recebidoEm: visao?.recebidoEm ?? 0, erro, conectado, enviando, entrar, responder, sair, recomecar: () => largar(null) };
+  return { etapa, tentado, visao: visao?.dado ?? null, recebidoEm: visao?.recebidoEm ?? 0, erro, conectado, enviando, entrar, responder, sair, recomecar: () => largar(null) };
 }
