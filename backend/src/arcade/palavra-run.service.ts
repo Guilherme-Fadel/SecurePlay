@@ -7,6 +7,8 @@ import { PalavraGuessDto } from './dto/arcade.dto';
 import { ArcadeGame, ArcadeGameType } from './entities/arcade-game.entity';
 import { PalavraHandler, PalavraView } from './games/palavra.handler';
 import { TokenService } from './token.service';
+import type { DificuldadePartida } from './nivel/nivel-regras';
+import { NOME_DO_NIVEL } from './nivel/nivel-regras';
 
 export interface PalavraGuessResult {
   payload: PalavraView;
@@ -31,9 +33,16 @@ export class PalavraRunService {
   ) {}
 
   /** Devolve a partida do dia (com tentativas e, se acabou, a resposta). */
-  async start(user: number, game: ArcadeGame) {
-    const daily = await this.runs.openDaily(user, game, () =>
-      this.handler.buildRun(),
+  async start(
+    user: number,
+    game: ArcadeGame,
+    dificuldade: DificuldadePartida | null = null,
+  ) {
+    const daily = await this.runs.openDaily(
+      user,
+      game,
+      () => this.handler.buildRun(user, dificuldade ?? undefined),
+      dificuldade,
     );
     // Terminou, mas a recompensa não foi confirmada (rede/Redis): conclui agora.
     if (daily.awaitingResult) await this.settle(user, daily.runId);
@@ -42,6 +51,14 @@ export class PalavraRunService {
       game: { slug: game.slug, title: game.title, gameType: game.game_type },
       payload: daily.payload,
       tokens: await this.tokens.getState(user),
+      ...(daily.dificuldade
+        ? {
+            nivel: {
+              nivel: daily.dificuldade.nivel,
+              nome: NOME_DO_NIVEL[daily.dificuldade.nivel],
+            },
+          }
+        : {}),
     };
   }
 

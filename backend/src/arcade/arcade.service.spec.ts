@@ -47,16 +47,35 @@ describe('ArcadeService — catálogo e início durável', () => {
           _user: number,
           _game: unknown,
           build: () => Promise<GameRun>,
+          dificuldade: unknown = null,
         ) => {
           const run = await build();
           return {
             runId: 'nova-1',
             payload: run.payload,
             answerKey: run.answerKey,
+            dificuldade,
           };
         },
       ),
       submit: jest.fn(),
+    };
+    const niveis = {
+      dificuldades: jest.fn((_user: number, slugs: string[]) =>
+        Promise.resolve(
+          new Map(
+            slugs.map((slug) => [
+              slug,
+              { nivel: 2, faixa: '9-10', travado: false },
+            ]),
+          ),
+        ),
+      ),
+      dificuldade: jest.fn().mockResolvedValue({
+        nivel: 2,
+        faixa: '9-10',
+        travado: false,
+      }),
     };
     const service = new ArcadeService(
       games as never,
@@ -69,6 +88,7 @@ describe('ArcadeService — catálogo e início durável', () => {
       features as never,
       submissions as never,
       handler as never,
+      niveis as never,
     );
     return {
       service,
@@ -79,6 +99,7 @@ describe('ArcadeService — catálogo e início durável', () => {
       features,
       submissions,
       game,
+      niveis,
     };
   };
 
@@ -182,6 +203,7 @@ describe('ArcadeService — catálogo e início durável', () => {
       7,
       game,
       expect.any(Function),
+      { nivel: 2, faixa: '9-10', travado: false },
     );
     expect(result.runId).toBe('nova-1');
     expect(result.payload).toEqual({ questions: [] });
@@ -216,5 +238,62 @@ describe('ArcadeService — catálogo e início durável', () => {
       'fixture SQL unavailable',
     );
     expect(redis.set).not.toHaveBeenCalled();
+  });
+
+  it('nível da partida vem do servidor (J8): sorteia e devolve o nível do aluno', async () => {
+    const { service, handler, niveis, submissions, game } = setup();
+    niveis.dificuldade.mockResolvedValue({
+      nivel: 1,
+      faixa: '6-8',
+      travado: false,
+    });
+    const result = await service.start(7, 'quiz-relampago');
+    expect(niveis.dificuldade).toHaveBeenCalledWith(7, 'quiz-relampago');
+    expect(handler.buildRun).toHaveBeenCalledWith(7, {
+      nivel: 1,
+      faixa: '6-8',
+      travado: false,
+    });
+    expect(submissions.openOrCreate).toHaveBeenCalledWith(
+      7,
+      game,
+      expect.any(Function),
+      { nivel: 1, faixa: '6-8', travado: false },
+    );
+    expect(result).toMatchObject({ nivel: { nivel: 1, nome: 'Fácil' } });
+  });
+  it('partida aberta mantém o nível com que foi sorteada', async () => {
+    const { service, submissions } = setup();
+    submissions.openOrCreate.mockResolvedValueOnce({
+      runId: 'aberta-1',
+      payload: { questions: [] },
+      dificuldade: { nivel: 3, faixa: '9-10', travado: true },
+    } as never);
+    expect(await service.start(7, 'quiz-relampago')).toMatchObject({
+      nivel: { nivel: 3, nome: 'Difícil' },
+    });
+  });
+  it('catálogo mostra o nível e o tamanho da rodada no nível de cada jogo', async () => {
+    const { service, games, game, niveis } = setup();
+    (service as unknown as { quizHandler: unknown }).quizHandler = {
+      roundSize: 8,
+      roundSizeFor: (d: { nivel: number }) => (d.nivel === 1 ? 6 : 8),
+    };
+    niveis.dificuldades.mockResolvedValue(
+      new Map([
+        ['quiz-relampago', { nivel: 1, faixa: '9-10', travado: false }],
+      ]),
+    );
+    games.find.mockResolvedValue([
+      game,
+      { ...game, slug: 'jogo-antigo', game_type: ArcadeGameType.CLIENT_ONLY },
+    ]);
+    const lista = await service.listGames(7);
+    expect(lista[0]).toMatchObject({
+      slug: 'quiz-relampago',
+      roundSize: 6,
+      nivel: { nivel: 1, nome: 'Fácil' },
+    });
+    expect(niveis.dificuldades).toHaveBeenCalledWith(7, ['quiz-relampago']);
   });
 });

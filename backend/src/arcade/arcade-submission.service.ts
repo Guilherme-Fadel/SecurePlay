@@ -23,6 +23,8 @@ import { UsuarioArcadeStats } from './entities/usuario-arcade-stats.entity';
 import { SubmitRunDto } from './dto/arcade.dto';
 import type { GameRun } from './games/game-handler';
 import { advanceArcadeDay, arcadeReward, ArcadeResult } from './arcade-rewards';
+import { NivelJogoService } from './nivel/nivel-jogo.service';
+import { ehJogoComNivel, type DificuldadePartida } from './nivel/nivel-regras';
 
 @Injectable()
 export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
@@ -39,6 +41,7 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
     private readonly completions: ActivityCompletionService,
     private readonly features: CompanyFeaturesService,
     private readonly runs: ArcadeRunStore,
+    private readonly niveis: NivelJogoService,
     @Optional() private readonly events?: EventEmitter2,
   ) {}
 
@@ -50,8 +53,13 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  openOrCreate(user: number, game: ArcadeGame, build: () => Promise<GameRun>) {
-    return this.runs.openOrCreate(user, game, build);
+  openOrCreate(
+    user: number,
+    game: ArcadeGame,
+    build: () => Promise<GameRun>,
+    dificuldade: DificuldadePartida | null = null,
+  ) {
+    return this.runs.openOrCreate(user, game, build, dificuldade);
   }
 
   submit(
@@ -196,6 +204,14 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
           stats.best_score = Math.max(stats.best_score, correction.score);
           stats.last_played_at = context.createdAt;
           await statsRepository.save(stats);
+          // Nível adaptativo (J8): na mesma transação, idempotente pelo id da partida.
+          const nivel = ehJogoComNivel(current.slug)
+            ? await this.niveis.registrar(
+                manager,
+                current,
+                correction.acerto ?? correction.score,
+              )
+            : undefined;
           current.completed = true;
           current.answer_key = null;
           current.correction = null;
@@ -207,6 +223,7 @@ export class ArcadeSubmissionService implements OnModuleInit, OnModuleDestroy {
               playsToday: plays,
               feedback: correction.feedback,
               tokens: consumed.state,
+              ...(nivel ? { nivel } : {}),
             },
             xp: reward.xpEarned,
           };

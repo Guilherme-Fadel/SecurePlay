@@ -72,7 +72,11 @@ describe('ArcadeRunStore.openOrCreate — sorteio fora da trava', () => {
     const run = await store.openOrCreate(7, game, build);
     expect(ordem).toEqual(['build', 'trava:abre', 'trava:fecha']);
     expect(save).not.toHaveBeenCalled();
-    expect(run).toEqual({ runId: 'aberta-1', payload: aberta.payload });
+    expect(run).toEqual({
+      runId: 'aberta-1',
+      payload: aberta.payload,
+      dificuldade: null,
+    });
     expect(run.answerKey).toBeUndefined();
   });
 

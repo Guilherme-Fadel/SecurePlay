@@ -13,12 +13,15 @@ import { PalavraHandler, PalavraView } from './games/palavra.handler';
 import { endOfDay } from '../common/utils/date.utils';
 import { GameHandler, GameRun } from './games/game-handler';
 import { SubmitRunDto } from './dto/arcade.dto';
+import type { DificuldadePartida } from './nivel/nivel-regras';
 
 /** Partida entregue no start; `answerKey` só existe quando a partida acabou de ser criada. */
 export interface OpenedRun {
   runId: string;
   payload: unknown;
   answerKey?: unknown;
+  /** Nível com que a partida foi sorteada (a aberta mantém o dela). */
+  dificuldade: DificuldadePartida | null;
 }
 
 /** Partida diária da Palavra Secreta, aberta ou já terminada. */
@@ -27,6 +30,7 @@ export interface DailyRun {
   payload: PalavraView;
   /** Terminou no tabuleiro, mas a recompensa ainda não foi confirmada. */
   awaitingResult: boolean;
+  dificuldade: DificuldadePartida | null;
 }
 
 export interface PalavraGuessOutcome {
@@ -55,6 +59,7 @@ export class ArcadeRunStore {
     user: number,
     game: ArcadeGame,
     build: () => Promise<GameRun>,
+    dificuldade: DificuldadePartida | null = null,
   ): Promise<OpenedRun> {
     const run = await build();
     return this.completions.updateProgress(user, async (manager) => {
@@ -70,7 +75,12 @@ export class ArcadeRunStore {
         .orderBy('run.created_at', 'DESC')
         .getOne();
       // Já existe partida aberta: a rodada sorteada é descartada.
-      if (open) return { runId: open.run_id, payload: open.payload };
+      if (open)
+        return {
+          runId: open.run_id,
+          payload: open.payload,
+          dificuldade: open.dificuldade ?? null,
+        };
       const runId = randomUUID();
       await repository.save({
         run_id: runId,
@@ -80,9 +90,15 @@ export class ArcadeRunStore {
         xp_base: game.xp_base,
         answer_key: run.answerKey,
         payload: run.payload,
+        dificuldade,
         expires_at: new Date(Date.now() + 30 * 60_000),
       });
-      return { runId, payload: run.payload, answerKey: run.answerKey };
+      return {
+        runId,
+        payload: run.payload,
+        answerKey: run.answerKey,
+        dificuldade,
+      };
     });
   }
 
@@ -95,6 +111,7 @@ export class ArcadeRunStore {
     user: number,
     game: ArcadeGame,
     build: () => Promise<GameRun>,
+    dificuldade: DificuldadePartida | null = null,
   ): Promise<DailyRun> {
     const run = await build();
     return this.completions.updateProgress(user, async (manager) => {
@@ -114,6 +131,7 @@ export class ArcadeRunStore {
           awaitingResult:
             !today.completed &&
             (today.payload as PalavraView).status !== 'playing',
+          dificuldade: today.dificuldade ?? null,
         };
       const runId = randomUUID();
       await repository.save({
@@ -124,12 +142,14 @@ export class ArcadeRunStore {
         xp_base: game.xp_base,
         answer_key: run.answerKey,
         payload: run.payload,
+        dificuldade,
         expires_at: endOfDay(),
       });
       return {
         runId,
         payload: run.payload as PalavraView,
         awaitingResult: false,
+        dificuldade,
       };
     });
   }

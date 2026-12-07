@@ -16,6 +16,7 @@ import { ArcadeRunStore } from './arcade-run.store';
 import { PalavraRunService } from './palavra-run.service';
 import { ArcadeConteudoController } from './admin/arcade-conteudo.controller';
 import { ArcadeConteudoService } from './admin/arcade-conteudo.service';
+import { NivelJogoService } from './nivel/nivel-jogo.service';
 
 @Module({
   imports: [DatabaseModule, RedisModule, GamificationModule],
@@ -33,6 +34,7 @@ import { ArcadeConteudoService } from './admin/arcade-conteudo.service';
     ArcadeRunStore,
     PalavraRunService,
     ArcadeConteudoService,
+    NivelJogoService,
   ],
   exports: [TokenService],
 })

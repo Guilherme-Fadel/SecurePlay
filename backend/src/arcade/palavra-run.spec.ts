@@ -146,6 +146,11 @@ function setup(opts: { balance?: number } = {}) {
     {} as never,
     palavra,
   );
+  const niveis = {
+    dificuldade: jest.fn().mockResolvedValue(null),
+    dificuldades: jest.fn().mockResolvedValue(new Map()),
+    registrar: jest.fn().mockResolvedValue(undefined),
+  };
   const submissions = new ArcadeSubmissionService(
     source as never,
     redis as never,
@@ -153,6 +158,7 @@ function setup(opts: { balance?: number } = {}) {
     completions as never,
     features as never,
     runs,
+    niveis as never,
   );
   const game = {
     slug: 'termotech',
@@ -179,6 +185,7 @@ function setup(opts: { balance?: number } = {}) {
       tokens as never,
       palavra,
     ),
+    niveis as never,
   );
   const runRows = () => repo(ArcadeRun).rows;
   return {
@@ -190,6 +197,7 @@ function setup(opts: { balance?: number } = {}) {
     credited,
     runRows,
     game,
+    niveis,
   };
 }
 
@@ -260,6 +268,44 @@ describe('Palavra Secreta conferida no servidor', () => {
     });
     expect(credited).toEqual([{ user: 7, xp: 108 }]);
     expect(tokens.consumeForRun).not.toHaveBeenCalled();
+  });
+
+  it('nível adaptativo (J8): sorteio no nível do servidor, registro na conclusão e XP igual', async () => {
+    const { service, credited, niveis, runRows } = setup();
+    niveis.dificuldade.mockResolvedValue({
+      nivel: 1,
+      faixa: '6-8',
+      travado: false,
+    });
+    niveis.registrar.mockResolvedValue({ nivel: 2, anterior: 1, subiu: true });
+    const start = await service.start(7, 'termotech');
+    expect(start).toMatchObject({ nivel: { nivel: 1, nome: 'Fácil' } });
+    expect(view(start.payload).hintAfterWrong).toBe(1);
+    expect(runRows()[0].dificuldade).toEqual({
+      nivel: 1,
+      faixa: '6-8',
+      travado: false,
+    });
+    await service.guess(7, start.runId, { guess: 'DADOS', attempt: 0 });
+    const hit = await service.guess(7, start.runId, {
+      guess: 'SENHA',
+      attempt: 1,
+    });
+    expect(hit.result).toMatchObject({
+      score: 90,
+      xpEarned: 108,
+      nivel: { nivel: 2, anterior: 1, subiu: true },
+    });
+    expect(credited).toEqual([{ user: 7, xp: 108 }]);
+    expect(niveis.registrar).toHaveBeenCalledTimes(1);
+    expect(niveis.registrar).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ run_id: start.runId }),
+      90,
+    );
+    // Reenvio devolve o resultado gravado sem registrar a partida outra vez.
+    await service.submit(7, start.runId, {});
+    expect(niveis.registrar).toHaveBeenCalledTimes(1);
   });
 
   it('derrota revela a resposta e não rende XP', async () => {

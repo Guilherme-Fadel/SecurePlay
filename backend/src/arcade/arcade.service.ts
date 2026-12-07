@@ -20,6 +20,12 @@ import { PalavraRunService } from './palavra-run.service';
 import { PalavraGuessDto, SubmitRunDto } from './dto/arcade.dto';
 import { ArcadeSubmissionService } from './arcade-submission.service';
 import { CompanyFeaturesService } from '../common/features/company-features.service';
+import { NivelJogoService } from './nivel/nivel-jogo.service';
+import {
+  DificuldadePartida,
+  NOME_DO_NIVEL,
+  ehJogoComNivel,
+} from './nivel/nivel-regras';
 const RUN_TTL_SECONDS = 30 * 60;
 interface StoredRun {
   usuario_id: number;
@@ -28,6 +34,11 @@ interface StoredRun {
   xp_base: number;
   answerKey: unknown;
 }
+/** O que o aluno vê do nível: número e nome ("Nível 2 · Médio"). */
+export function nivelVisivel(dificuldade: DificuldadePartida) {
+  return { nivel: dificuldade.nivel, nome: NOME_DO_NIVEL[dificuldade.nivel] };
+}
+
 @Injectable()
 export class ArcadeService implements OnModuleInit {
   private readonly logger = new Logger(ArcadeService.name);
@@ -44,6 +55,7 @@ export class ArcadeService implements OnModuleInit {
     private readonly companyFeatures: CompanyFeaturesService,
     private readonly submissions: ArcadeSubmissionService,
     private readonly palavra: PalavraRunService,
+    private readonly niveis: NivelJogoService,
   ) {}
   async onModuleInit() {
     const seeds: Partial<ArcadeGame>[] = [
@@ -208,24 +220,43 @@ export class ArcadeService implements OnModuleInit {
     }
   }
   /** Tamanho da rodada vindo do handler; sem handler (client_only ou tipo novo), fica sem número em vez de derrubar a lista. */
-  private roundSizeFor(type: ArcadeGameType): number | undefined {
+  private roundSizeFor(
+    type: ArcadeGameType,
+    dificuldade?: DificuldadePartida,
+  ): number | undefined {
     switch (type) {
       case ArcadeGameType.QUIZ:
       case ArcadeGameType.PHISHING:
-      case ArcadeGameType.DATA_CLASSIFY:
-        return this.handlerFor(type).roundSize;
+      case ArcadeGameType.DATA_CLASSIFY: {
+        const handler = this.handlerFor(type);
+        return dificuldade && handler.roundSizeFor
+          ? handler.roundSizeFor(dificuldade)
+          : handler.roundSize;
+      }
       default:
         return undefined;
     }
   }
+  /** Jogos com nível adaptativo (J8): o nível vem sempre do servidor. */
+  private temNivel(game: ArcadeGame): boolean {
+    return (
+      game.game_type !== ArcadeGameType.CLIENT_ONLY && ehJogoComNivel(game.slug)
+    );
+  }
   async listGames(usuario_id: number) {
     const parameters = await this.companyFeatures.forUser(usuario_id);
-    const games = await this.gameRepository.find({ where: { active: true } });
-    return games
-      .filter((game) =>
-        parameters.enabledGames.some((slug) => slug === game.slug),
-      )
-      .map((g) => ({
+    const games = (
+      await this.gameRepository.find({ where: { active: true } })
+    ).filter((game) =>
+      parameters.enabledGames.some((slug) => slug === game.slug),
+    );
+    const niveis = await this.niveis.dificuldades(
+      usuario_id,
+      games.filter((game) => this.temNivel(game)).map((game) => game.slug),
+    );
+    return games.map((g) => {
+      const dificuldade = niveis.get(g.slug);
+      return {
         slug: g.slug,
         title: g.title,
         description: g.description,
@@ -236,8 +267,10 @@ export class ArcadeService implements OnModuleInit {
         colorDark: g.color_dark,
         image: g.image?.startsWith('s3://') ? null : g.image,
         gameType: g.game_type,
-        roundSize: this.roundSizeFor(g.game_type),
-      }));
+        roundSize: this.roundSizeFor(g.game_type, dificuldade),
+        ...(dificuldade ? { nivel: nivelVisivel(dificuldade) } : {}),
+      };
+    });
   }
   getTokens(usuario_id: number) {
     return this.tokenService.getState(usuario_id);
@@ -256,9 +289,13 @@ export class ArcadeService implements OnModuleInit {
     if (game.game_type === ArcadeGameType.CLIENT_ONLY) {
       throw new BadRequestException('Este jogo não usa fichas.');
     }
+    // O nível da partida é decidido aqui, nunca pelo cliente (J8).
+    const dificuldade = this.temNivel(game)
+      ? await this.niveis.dificuldade(usuario_id, game.slug)
+      : null;
     // Diária e sem ficha: devolve a partida do dia e conclui recompensa pendente.
     if (game.game_type === ArcadeGameType.PALAVRA)
-      return this.palavra.start(usuario_id, game);
+      return this.palavra.start(usuario_id, game, dificuldade);
     const tokens = await this.tokenService.getState(usuario_id);
     if (tokens.balance <= 0) {
       const secs = tokens.nextRegenInSeconds;
@@ -273,11 +310,21 @@ export class ArcadeService implements OnModuleInit {
     };
     const handler = this.handlerFor(game.game_type);
     // Repetir o start não sorteia outra partida: devolve a aberta do mesmo jogo (M2).
-    const run = await this.submissions.openOrCreate(usuario_id, game, () =>
-      handler.buildRun(usuario_id),
+    const run = await this.submissions.openOrCreate(
+      usuario_id,
+      game,
+      () => handler.buildRun(usuario_id, dificuldade ?? undefined),
+      dificuldade,
     );
+    const nivel = run.dificuldade ? nivelVisivel(run.dificuldade) : undefined;
     if (run.answerKey === undefined)
-      return { runId: run.runId, game: gameInfo, payload: run.payload, tokens };
+      return {
+        runId: run.runId,
+        game: gameInfo,
+        payload: run.payload,
+        tokens,
+        ...(nivel ? { nivel } : {}),
+      };
     const runId = run.runId;
     const stored: StoredRun = {
       usuario_id,
@@ -295,7 +342,13 @@ export class ArcadeService implements OnModuleInit {
     } catch {
       /* A partida já é durável em SQL; este cache é só compatibilidade. */
     }
-    return { runId, game: gameInfo, payload: run.payload, tokens };
+    return {
+      runId,
+      game: gameInfo,
+      payload: run.payload,
+      tokens,
+      ...(nivel ? { nivel } : {}),
+    };
   }
   submit(usuario_id: number, runId: string, dto: SubmitRunDto) {
     return this.submissions.submit(usuario_id, runId, dto);

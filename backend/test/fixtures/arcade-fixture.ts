@@ -43,6 +43,13 @@ import { ActivityCompletion1793232000000 } from '../../src/database/migrations/1
 import { ArcadeRunCompletion1793318400000 } from '../../src/database/migrations/1793318400000-arcade-run-completion';
 import { DailyCheckin1793404800000 } from '../../src/database/migrations/1793404800000-daily-checkin';
 import { DailyCheckin } from '../../src/dashboard/daily-checkin.entity';
+import { Convite } from '../../src/admin/entities/convite.entity';
+import { Turma } from '../../src/turma/entities/turma.entity';
+import { TurmaAluno } from '../../src/turma/entities/turma-aluno.entity';
+import { ArcadeNivelAluno } from '../../src/arcade/entities/arcade-nivel-aluno.entity';
+import { NivelJogoService } from '../../src/arcade/nivel/nivel-jogo.service';
+import { CreateTurmas1793577600000 } from '../../src/database/migrations/1793577600000-create-turmas';
+import { ArcadeNivelAdaptativo1795651200000 } from '../../src/database/migrations/1795651200000-arcade-nivel-adaptativo';
 import { Achievement } from '../../src/achievements/entities/achievement.entity';
 import { UsuarioAchievement } from '../../src/achievements/entities/usuario-achievement.entity';
 import { PrestigeWallet } from '../../src/achievements/entities/prestige-wallet.entity';
@@ -113,6 +120,10 @@ export async function arcadeFixture() {
       DataItem,
       PhishingSample,
       DailyCheckin,
+      Convite,
+      Turma,
+      TurmaAluno,
+      ArcadeNivelAluno,
       Achievement,
       UsuarioAchievement,
       PrestigeWallet,
@@ -142,6 +153,8 @@ export async function arcadeFixture() {
     await new ActivityCompletion1793232000000().up(runner);
     await new ArcadeRunCompletion1793318400000().up(runner);
     await new DailyCheckin1793404800000().up(runner);
+    await new CreateTurmas1793577600000().up(runner);
+    await new ArcadeNivelAdaptativo1795651200000().up(runner);
   } finally {
     await runner.release();
   }
@@ -163,6 +176,7 @@ export async function arcadeFixture() {
     classify,
     palavra,
   );
+  const niveis = new NivelJogoService(source);
   const submissions = new ArcadeSubmissionService(
     source,
     redis,
@@ -170,6 +184,7 @@ export async function arcadeFixture() {
     completions,
     features,
     runs,
+    niveis,
   );
   const arcade = new ArcadeService(
     source.getRepository(ArcadeGame),
@@ -182,6 +197,7 @@ export async function arcadeFixture() {
     features,
     submissions,
     new PalavraRunService(runs, submissions, features, tokens, palavra),
+    niveis,
   );
   const company = await source
     .getRepository(Empresa)
@@ -233,5 +249,6 @@ export async function arcadeFixture() {
     game,
     quiz,
     runs,
+    niveis,
   };
 }
