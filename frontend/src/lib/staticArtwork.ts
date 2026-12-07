@@ -110,10 +110,29 @@ export function getModuleArtwork(
   return moduleArtAssets['icon-book'];
 }
 
+/** Artes prontas de conquista que o console oferece (mesma lista de `ACHIEVEMENT_GALLERY` no backend). */
+export const ACHIEVEMENT_GALLERY = [
+  'sentinela-primeira-missao', 'sentinela-em-acao', 'sentinela-veterano', 'sentinela-implacavel',
+  'especialista-primeira-aula', 'especialista-dedicado', 'especialista-da-academia', 'mestre-do-conhecimento',
+  'investigador-primeira-partida', 'investigador-dez-partidas', 'investigador-perfeito', 'investigador-lendario',
+  'consistencia-primeiro-dia', 'consistencia-tres-dias', 'consistencia-sete-dias', 'consistencia-trinta-dias',
+  'elite-nivel-dois', 'elite-nivel-cinco', 'elite-nivel-dez', 'elite-vinte-cinco-mil',
+] as const;
+
+export function achievementGalleryArt(key: string): string | null {
+  return (ACHIEVEMENT_GALLERY as readonly string[]).includes(key) ? achievementAssets[key] ?? null : null;
+}
+
+/** Selo enviado pelo console de conquistas (URL assinada do bucket, `collectibles/<uuid>`). */
+const UPLOADED_ACHIEVEMENT_ART = /^https?:\/\/[^?#]*\/collectibles\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:png|svg)(?:[?#]|$)/;
+
 export function getAchievementArtwork(
   slug?: string | null,
   source?: string | null,
 ): string | null {
+  // A arte escolhida no console (galeria ou selo enviado) vence a arte padrão pelo slug.
+  if (source?.startsWith(GALLERY_PREFIX)) return achievementGalleryArt(source.slice(GALLERY_PREFIX.length));
+  if (source && UPLOADED_ACHIEVEMENT_ART.test(source)) return source;
   if (slug && achievementAssets[slug]) return achievementAssets[slug];
   const sourceKey = assetKeyFromReference(source);
   if (sourceKey && achievementAssets[sourceKey]) return achievementAssets[sourceKey];
