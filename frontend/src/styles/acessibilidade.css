@@ -1,0 +1,156 @@
+/*
+ * Acessibilidade e modo leitura (P10). Só lê os atributos que o
+ * AcessibilidadeProvider (e o script do index.html, antes da pintura) põe no
+ * <html>: nenhum componente precisa conhecer as preferências.
+ *
+ *   data-a11y-texto="1|2"           texto maior (zoom da área de conteúdo)
+ *   data-a11y-contraste="alto"      alto contraste, derivado dos tokens --sp-*
+ *   data-a11y-movimento="reduzido"  menos animações (o aparelho já vale sozinho)
+ *   data-a11y-fonte="leitura"       fonte do sistema mais espaçada no texto corrido
+ *   data-a11y-voz="ligada"          botões "Ouvir" (o componente também confere)
+ */
+
+/* ---------- Texto maior ----------
+   Quase todo o CSS das telas usa px: aumentar a fonte raiz não mudaria nada. O
+   zoom da área de conteúdo amplia texto, controles e espaçamentos juntos, como o
+   zoom do navegador, sem quebrar as composições. As alturas "cabe na janela"
+   (--sp-fit-h, em dvh) são divididas pelo zoom para continuarem cabendo. */
+:root[data-a11y-texto='1'] { --a11y-zoom: 1.15; }
+:root[data-a11y-texto='2'] { --a11y-zoom: 1.3; }
+
+:root[data-a11y-texto] .sp-shell-main.sp-shell-main {
+  zoom: var(--a11y-zoom);
+  --sp-fit-h: calc(100dvh / var(--a11y-zoom) - 2 * var(--sp-main-pad-y));
+}
+
+:root[data-a11y-texto] .admin-console-content {
+  zoom: var(--a11y-zoom);
+}
+
+/* ---------- Alto contraste ----------
+   Mesmas cores da marca, sem tons intermediários: texto de apoio, bordas e
+   filetes passam à cor do texto (preto no claro, creme no escuro). Escuro: creme
+   sobre grafite ≈ 16:1; claro: preto sobre creme ≈ 17:1; títulos azuis ≥ 6:1. */
+:root[data-a11y-contraste='alto'] {
+  --text-secondary: var(--sp-cream);
+  --border: var(--sp-cream);
+  --border-primary: var(--sp-cream);
+  --app-focus-ring: 4px solid var(--app-focus-color);
+}
+
+:root[data-a11y-contraste='alto'][data-theme='light'] {
+  --text-secondary: var(--sp-black);
+  --border: var(--sp-black);
+  --border-primary: var(--sp-black);
+  --app-heading: var(--sp-blue-hover);
+}
+
+:root[data-a11y-contraste='alto'] :is(.secure-home, .admin-console, .notification-popover.is-console) {
+  --dashboard-muted: var(--sp-cream);
+  --dashboard-border: var(--sp-cream);
+  --app-control-border: var(--sp-cream);
+  --app-rule: #B4AC9F;
+  --app-control-focus: 3px solid var(--app-focus-color);
+}
+
+:root[data-a11y-contraste='alto'][data-theme='light'] :is(.secure-home, .admin-console, .notification-popover.is-console) {
+  --dashboard-muted: var(--sp-black);
+  --dashboard-border: var(--sp-black);
+  --app-control-border: var(--sp-black);
+  --app-rule: var(--sp-muted);
+}
+
+/* Foco sempre visível e mais grosso, inclusive onde a tela tirou o contorno. */
+:root[data-a11y-contraste='alto'] :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--app-focus-ring) !important;
+  outline-offset: 3px;
+}
+
+/* Desabilitado continua legível (as telas usam opacidade baixa). */
+:root[data-a11y-contraste='alto'] :is(.secure-home, .admin-console) :is(button, .app-button):disabled {
+  opacity: 0.72;
+}
+
+/* ---------- Menos animações ----------
+   A mesma regra que as telas já aplicam em @media (prefers-reduced-motion),
+   ligada pela conta. As animações do framer-motion param pelo MotionConfig. */
+:root[data-a11y-movimento='reduzido'] *,
+:root[data-a11y-movimento='reduzido'] *::before,
+:root[data-a11y-movimento='reduzido'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Fonte para leitura fácil ----------
+   Fonte do sistema de letras abertas (Verdana/Tahoma; DejaVu Sans no Linux),
+   sem baixar nada, com mais espaço entre letras, palavras e linhas no texto
+   corrido. Os títulos condensados da marca ([class*='display'], .gw-disp)
+   continuam na Bricolage para não estourar as composições. */
+:root[data-a11y-fonte='leitura'] {
+  --font-family-leitura: Verdana, Tahoma, 'DejaVu Sans', 'Noto Sans', system-ui, sans-serif;
+}
+
+:root[data-a11y-fonte='leitura'] :is(.secure-home, .admin-console, .app-modal) :where(p, li, label, small, span, strong, em, b, dd, dt, td, th, figcaption, input, textarea, button, a):not(:where([class*='display'], [class*='disp'], [class*='display'] *, [class*='disp'] *, .pv-level *, .pv-stats b, .lesson-count *)) {
+  font-family: var(--font-family-leitura);
+  font-stretch: 100%;
+  font-variation-settings: normal;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
+}
+
+:root[data-a11y-fonte='leitura'] :is(.secure-home, .admin-console, .app-modal) :where(p, li, figcaption):not(:where([class*='display'], [class*='disp'])) {
+  line-height: 1.6;
+}
+
+/* ---------- Ler em voz alta ---------- */
+.sp-ouvir {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--app-line-color);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-family: var(--font-family-brand);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition: background-color 150ms ease;
+}
+
+.sp-ouvir:hover { background: color-mix(in srgb, var(--app-line-color) 8%, transparent); }
+.sp-ouvir:focus-visible { outline: var(--app-focus-ring); outline-offset: 3px; }
+.sp-ouvir svg { width: 18px; height: 18px; }
+.sp-ouvir.is-lendo { border-color: var(--sp-black); background: var(--sp-yellow); color: var(--sp-black); }
+
+/* Sobre o azul (pergunta para refletir, fala do quadrinho), a linha é clara. */
+.sp-ouvir.is-on-primary { border-color: var(--sp-paper); color: #FFFFFF; }
+.sp-ouvir.is-on-primary.is-lendo { border-color: var(--sp-black); color: var(--sp-black); }
+
+/* Linha com o título à esquerda e o "Ouvir" à direita. */
+.sp-ouvir-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.sp-ouvir-linha > :first-child { flex: 1 1 auto; min-width: 0; }
+
+/* Frase sendo lida: pintada pela CSS Custom Highlight API (sem mexer no DOM). */
+::highlight(sp-leitura) {
+  background-color: var(--sp-yellow);
+  color: var(--sp-black);
+}

@@ -4,6 +4,7 @@ import App from "@/app/App";
 import { CurrentUserProvider } from "@/contexts/CurrentUserContext";
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { PageLoadingProvider } from '@/contexts/PageLoadingContext';
+import { AcessibilidadeProvider } from '@/contexts/AcessibilidadeContext';
 import "@/styles/index.css";
 
 // Alertas de erro (Sentry) só com VITE_SENTRY_DSN no build; o SDK vem num chunk à parte.
@@ -20,9 +21,11 @@ const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 createRoot(rootElement).render(
   <CurrentUserProvider>
     <ThemeProvider>
-      <PageLoadingProvider>
-        <RouterProvider router={router} />
-      </PageLoadingProvider>
+      <AcessibilidadeProvider>
+        <PageLoadingProvider>
+          <RouterProvider router={router} />
+        </PageLoadingProvider>
+      </AcessibilidadeProvider>
     </ThemeProvider>
   </CurrentUserProvider>
 );
