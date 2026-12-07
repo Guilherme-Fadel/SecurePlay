@@ -15,10 +15,16 @@ import { AdminAuditService } from '../admin/admin-audit.service';
 import { AdminCollectiblesController } from './admin-collectibles.controller';
 import { AdminCollectiblesService } from './admin-collectibles.service';
 import { AdminCollectiblesArtService } from './admin-collectibles-art.service';
+import { AdminAchievementsController } from './admin-achievements.controller';
+import { AdminAchievementsService } from './admin-achievements.service';
 
 @Module({
   imports: [DatabaseModule, DashboardModule, RedisModule],
-  controllers: [AchievementsController, AdminCollectiblesController],
+  controllers: [
+    AchievementsController,
+    AdminCollectiblesController,
+    AdminAchievementsController,
+  ],
   providers: [
     ...achievementsProviders,
     ...usuarioStatsProviders,
@@ -32,6 +38,7 @@ import { AdminCollectiblesArtService } from './admin-collectibles-art.service';
     AdminAuditService,
     AdminCollectiblesService,
     AdminCollectiblesArtService,
+    AdminAchievementsService,
   ],
   exports: [AchievementsService, UnlockFactsLoader],
 })
