@@ -1,6 +1,5 @@
 import { useCallback, useRef, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useReducedMotion } from 'motion/react';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { DigitalKeyIcon } from '@/components/ui/visuals/DigitalKeyIcon';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -12,6 +11,7 @@ import { CollectiblesView } from './CollectiblesView';
 // Fundos antigos do catálogo (`cosmetic-background-host` + `background-*`), usados pelo menu da conta e pelo palco do Personagem.
 import '@/styles/cosmetics.css';
 import '@/styles/album.css';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 type AwardsView = 'album' | 'collectibles';
 
@@ -63,7 +63,7 @@ export function Awards() {
   const { view, setView, collection, setCollection } = useAwardsParams();
   const { user } = useCurrentUser();
   const features = useCompanyFeatures();
-  const reduceMotion = useReducedMotion() === true;
+  const reduceMotion = useMovimentoReduzido();
   const { data: trail, loading, error, refetch } = useAchievementTrail();
   const shopState = useAchievementShop(view === 'collectibles');
   const prestigeBalance = view === 'collectibles'

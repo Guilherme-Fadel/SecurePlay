@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Play } from './world/GameIcons';
-import { useReducedMotion } from 'motion/react';
 import type { TokenState } from '@/services/arcade';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import type { GameCardData } from './games';
@@ -9,6 +8,7 @@ import { GameDeckTable } from './GameDeckTable';
 import { deckModeFor, poseFor } from './gameDeckLayout';
 import { playButtonState, useElementWidth, useGameDeck } from './gameDeckState';
 import { useDeckPointer } from './gameDeckPointer';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 interface GameDeckProps {
   games: GameCardData[];
@@ -42,7 +42,7 @@ function useReturnFocus(handRef: RefObject<HTMLDivElement | null>, focusOnMount:
 
 /** Baralho de jogos: leque no desktop, pilha (com arraste) abaixo de 700 px. */
 export const GameDeck = memo(function GameDeck({ games, tokens, onPlay, initialSlug, onFocusChange, focusOnMount }: GameDeckProps) {
-  const reduceMotion = useReducedMotion() === true;
+  const reduceMotion = useMovimentoReduzido();
   const handRef = useRef<HTMLDivElement>(null);
   useReturnFocus(handRef, focusOnMount);
   const width = useElementWidth(handRef);

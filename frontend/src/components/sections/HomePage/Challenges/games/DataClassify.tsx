@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { arcadeResultNote } from '@/lib/arcadeReward';
 import type { NivelVisivel } from '@/lib/nivelJogo';
-import { useReducedMotion } from 'motion/react';
 import { startRun, submitRun, type DataItemView, type DataAnswer, type SubmitRunResponse, type TokenState, } from '@/services/arcade';
 import { CoinFact, GameWorld, WorldButton, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState, } from '../world';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { useNivelDoJogo } from './useNivelDoJogo';
 import '@/styles/games/escudos.css';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 interface DataClassifyProps {
     onExit: () => void;
     xp?: number;
@@ -51,7 +51,7 @@ function Deco() {
 export function DataClassify({ onExit, xp, roundSize, nivel, onFinished }: DataClassifyProps) {
     const nivelDoJogo = useNivelDoJogo(nivel);
     const atualizarNivel = nivelDoJogo.atualizar;
-    const reduceMotion = useReducedMotion() === true;
+    const reduceMotion = useMovimentoReduzido();
     const [phase, setPhase] = useState<Phase>('opening');
     const [errorMsg, setErrorMsg] = useState('');
     const [runId, setRunId] = useState<string | null>(null);

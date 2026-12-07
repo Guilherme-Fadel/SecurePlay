@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 interface ModalProps {
   open: boolean;
@@ -97,7 +98,7 @@ export function Modal({
   const card = variant === 'card';
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion() === true;
+  const reduceMotion = useMovimentoReduzido();
   useDialogFocus(open, panelRef, returnFocusRef);
 
   useEffect(() => {

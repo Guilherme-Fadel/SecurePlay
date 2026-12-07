@@ -1,12 +1,13 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ReactNode } from 'react';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 interface PageTransitionProps {
   children: ReactNode;
 }
 
 export function PageTransition({ children }: PageTransitionProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMovimentoReduzido();
   return (
     <motion.div
       className="h-full"

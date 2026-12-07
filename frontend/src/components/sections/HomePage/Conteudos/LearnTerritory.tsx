@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Lock } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { ModuloCard } from './ModuloCard';
 import type { LearnTerritory, TerritoryIndex } from './learnMapModel';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 export const TERRITORY_PANEL_ID = 'lv-territory-panel';
 
@@ -72,7 +73,7 @@ interface LearnTerritoryPanelProps {
  * uma frase só, sem a lista.
  */
 export function LearnTerritoryPanel({ territory, onOpenModulo }: LearnTerritoryPanelProps) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMovimentoReduzido();
   const titleId = `lv-level-${territory.index}`;
   const waiting = territory.modules.length > 0 && isWaiting(territory);
   const count = territory.modules.length;

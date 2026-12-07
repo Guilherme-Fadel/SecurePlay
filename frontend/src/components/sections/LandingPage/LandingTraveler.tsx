@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import type { BrandCharacterExpression } from '@/components/shared/BrandCharacter';
 import { journeyScrollRange } from './useJourneyProgress';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 /**
  * O mascote amarelo acompanha a rolagem da landing: some do hero e surge no início
@@ -99,7 +99,7 @@ function frame(): Frame | null {
 }
 
 export function LandingTraveler() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMovimentoReduzido();
   const ref = useRef<HTMLDivElement>(null);
   const [stop, setStop] = useState<Stop>('hero');
 

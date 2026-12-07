@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import { useMotionValue, useReducedMotion } from 'motion/react';
+import { useMotionValue } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import { journeySnapshot } from './journey';
 import type { JourneySnapshot } from './journey';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 /**
  * Progresso (0 a 1) do mapa fixo enquanto a seção rola. Segue a medição da
@@ -58,7 +59,7 @@ export function useJourneyProgress(
   pinRef: RefObject<HTMLElement | null>,
   headRef: RefObject<HTMLElement | null>,
 ): { progress: MotionValue<number>; snapshot: JourneySnapshot } {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMovimentoReduzido();
   const progress = useMotionValue(reduceMotion ? 1 : 0);
   const [snapshot, setSnapshot] = useState(() => journeySnapshot(reduceMotion ? 1 : 0));
 

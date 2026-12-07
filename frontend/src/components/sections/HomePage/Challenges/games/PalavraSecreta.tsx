@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { hintTextFor, keyStatesFor, type LetterState } from './palavraLogic';
 import { usePalavraRun } from './usePalavraRun';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
@@ -7,6 +6,7 @@ import { mensagemDeSubida, rotuloDoNivel } from '@/lib/nivelJogo';
 import type { PalavraGuessView } from '@/services/arcade';
 import { GameWorld, WorldButton, WorldGuide, WorldOpening, WorldResult, WorldState } from '../world';
 import '@/styles/games/palavra.css';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 interface PalavraSecretaProps {
     onExit: () => void;
     xp?: number;
@@ -50,7 +50,7 @@ export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
     const [selectedCell, setSelectedCell] = useState(0);
     // Só a linha enviada agora vira com animação; as restauradas do dia aparecem prontas.
     const [flippedRow, setFlippedRow] = useState<number | null>(null);
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useMovimentoReduzido();
     const boardRef = useRef<HTMLDivElement>(null);
     const [shake, setShake] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
