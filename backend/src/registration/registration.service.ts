@@ -34,6 +34,12 @@ import {
   registrationConflict,
   usernameTaken,
 } from '../usuario/login-identity';
+import { ehGestao } from '../auth/permissoes';
+
+/** Direção, coordenação e suporte não usam apelido (professor pode, como antes). */
+function semApelido(role: Role | null | undefined): boolean {
+  return ehGestao(role) && role !== Role.TEACHER;
+}
 
 const CONFIRMATION_HOURS = 24;
 const TRIAL_DAYS = 7;
@@ -224,18 +230,17 @@ export class RegistrationService {
       ? null
       : this.validBirthDate(dto.birth_date!);
     const username = normalizeUsername(dto.username);
-    // Só professor e administrador guardam telefone; aluno (inclusive teste gratuito) não.
-    const phone =
-      context.inviteRole === Role.ADMIN || context.inviteRole === Role.TEACHER
-        ? normalizePhone(dto.phone)
-        : null;
+    // Só contas de adulto (gestão) guardam telefone; aluno (inclusive teste gratuito) não.
+    const phone = ehGestao(context.inviteRole)
+      ? normalizePhone(dto.phone)
+      : null;
     if (context.invitedEmail && email !== context.invitedEmail) {
       throw new ForbiddenException(
         'Use o e-mail para o qual este convite foi criado',
       );
     }
     if (
-      context.inviteRole === Role.ADMIN &&
+      semApelido(context.inviteRole) &&
       'nickname' in dto &&
       dto.nickname
     ) {
@@ -272,7 +277,7 @@ export class RegistrationService {
     pending.username = username;
     pending.phone = phone;
     pending.nickname =
-      context.inviteRole !== Role.ADMIN && 'nickname' in dto
+      !semApelido(context.inviteRole) && 'nickname' in dto
         ? dto.nickname?.trim().replace(/\s+/g, ' ') || null
         : null;
     pending.kind = context.kind;
@@ -415,7 +420,7 @@ export class RegistrationService {
             .findOne({ where: { username } }))
         )
           throw usernameTaken();
-        let companyId: number;
+        let companyId: number | null;
         let role = Role.USER;
         if (pending.kind === 'invite') {
           const invite = await manager
@@ -437,11 +442,12 @@ export class RegistrationService {
               'Este convite não está mais disponível',
             );
           }
-          companyId = invite.empresa_id;
           role =
-            invite.role === Role.ADMIN || invite.role === Role.TEACHER
+            ehGestao(invite.role) && invite.role !== Role.PLATFORM_ADMIN
               ? invite.role
               : Role.USER;
+          // Suporte é da plataforma: não fica vinculado à escola do convite.
+          companyId = role === Role.SUPPORT ? null : invite.empresa_id;
           invite.uses += 1;
           await manager.getRepository(Convite).save(invite);
         } else {
@@ -478,7 +484,7 @@ export class RegistrationService {
             pending.kind === 'trial'
               ? new Date(now.getTime() + TRIAL_DAYS * 86400000)
               : null,
-          empresa_id: companyId,
+          empresa_id: companyId ?? undefined,
           role,
           nickname_pending: role === Role.USER ? pending.nickname : null,
           nickname_request_status:

@@ -56,3 +56,32 @@ describe('papelDoConvite', () => {
     expect(erros({ turma_id: 0 })).toEqual(['turma_id']);
   });
 });
+
+describe('A7: convites de coordenação e suporte', () => {
+  it('admin da escola convida coordenação', () => {
+    expect(papelDoConvite({ papel: 'coordinator' }, false)).toBe(
+      Role.COORDINATOR,
+    );
+  });
+
+  it('só a plataforma convida suporte', () => {
+    expect(() => papelDoConvite({ papel: 'support' }, false)).toThrow(
+      new ForbiddenException('Somente a plataforma emite convite de suporte'),
+    );
+    expect(papelDoConvite({ papel: 'support' }, true)).toBe(Role.SUPPORT);
+  });
+
+  it('o DTO aceita os papéis novos e recusa platform_admin', () => {
+    for (const papel of ['coordinator', 'support'])
+      expect(
+        validateSync(plainToInstance(CreateConviteDto, { papel })).filter(
+          (e) => e.property === 'papel',
+        ),
+      ).toHaveLength(0);
+    expect(
+      validateSync(
+        plainToInstance(CreateConviteDto, { papel: 'platform_admin' }),
+      ).filter((e) => e.property === 'papel'),
+    ).toHaveLength(1);
+  });
+});

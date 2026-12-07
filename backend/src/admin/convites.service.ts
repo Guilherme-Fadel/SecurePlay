@@ -29,7 +29,11 @@ import { removerVinculosAoMudarPapel } from '../turma/turma-vinculos';
 import { Turma } from '../turma/entities/turma.entity';
 import { ConviteTurma } from '../turma/entities/convite-turma.entity';
 import { papelDoConvite } from './convite-papel';
-import { filtrarPorTurma, turmasDosUsuarios } from '../turma/turma-usuarios';
+import {
+  filtrarPorTurma,
+  turmasDosUsuarios,
+  type PapelFiltro,
+} from '../turma/turma-usuarios';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
@@ -38,6 +42,7 @@ import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { ACCOUNT_CHANGED_EVENT } from '../auth/session';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 import { erroParaLog } from '../common/utils/erro-log';
+import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 
 type ConviteFiltros = {
   page?: number;
@@ -50,7 +55,7 @@ type UsuarioFiltros = {
   page?: number;
   pageSize?: number;
   search?: string;
-  papel?: 'user' | 'teacher' | 'admin';
+  papel?: PapelFiltro;
   /** Id da turma ou 'nenhuma' para quem ainda não tem turma. */
   turma?: number | 'nenhuma';
   status?: 'active' | 'inactive' | 'management';
@@ -156,7 +161,11 @@ export class ConvitesService {
           throw new ForbiddenException(
             'Esta conta só pode ser editada pelo próprio administrador da plataforma',
           );
-        if (dto.role && target.role === Role.PLATFORM_ADMIN)
+        if (target.role === Role.SUPPORT && !platform)
+          throw new ForbiddenException(
+            'Esta conta só pode ser editada pela plataforma',
+          );
+        if (dto.role && ehDaPlataforma(target.role))
           throw new BadRequestException(
             'O perfil da plataforma não pode ser alterado',
           );
@@ -169,21 +178,20 @@ export class ConvitesService {
           throw new BadRequestException(
             'Contas administrativas precisam de e-mail',
           );
-        if (
-          (dto.role === Role.ADMIN || dto.role === Role.TEACHER) &&
-          target.login_code
-        )
+        if (dto.role && dto.role !== Role.USER && target.login_code)
           throw new BadRequestException(
             'Use um convite de administrador para contas com código escolar',
           );
-        // Professor é conta de adulto: aluno criado sem e-mail não vira professor numa edição.
+        // Professor e coordenação são contas de adulto: aluno criado sem e-mail não muda de papel numa edição.
         if (
-          dto.role === Role.TEACHER &&
-          target.role !== Role.TEACHER &&
+          (dto.role === Role.TEACHER || dto.role === Role.COORDINATOR) &&
+          target.role !== dto.role &&
           !target.email
         )
           throw new BadRequestException(
-            'Use um convite de professor para contas sem e-mail',
+            dto.role === Role.TEACHER
+              ? 'Use um convite de professor para contas sem e-mail'
+              : 'Use um convite de coordenação para contas sem e-mail',
           );
         if (email !== target.email && target.password_change_required)
           throw new BadRequestException(
@@ -344,7 +352,7 @@ export class ConvitesService {
       query.andWhere('usuario.active = :active', { active: false });
     } else if (filtros.status === 'management') {
       query.andWhere('usuario.role IN (:...roles)', {
-        roles: [Role.ADMIN, Role.PLATFORM_ADMIN],
+        roles: [Role.ADMIN, Role.COORDINATOR, Role.PLATFORM_ADMIN, Role.SUPPORT],
       });
     }
 
@@ -577,8 +585,8 @@ export class ConvitesService {
       );
     }
     const email = dto.email?.trim().toLowerCase() || null;
-    const roleDoConvite =
-      role === Role.ADMIN || role === Role.TEACHER ? role : Role.USER;
+    // Conta de adulto (gestão) ou aluno; qualquer outro valor vira aluno.
+    const roleDoConvite = ehGestao(role) ? role : Role.USER;
     const registrationMode =
       roleDoConvite === Role.USER && dto.registration_mode === 'school_student'
         ? 'school_student'
@@ -598,6 +606,16 @@ export class ConvitesService {
     if (roleDoConvite === Role.TEACHER && !email) {
       throw new BadRequestException('Convites de professor exigem um e-mail');
     }
+    if (roleDoConvite === Role.COORDINATOR && !email) {
+      throw new BadRequestException('Convites de coordenação exigem um e-mail');
+    }
+    if (roleDoConvite === Role.SUPPORT && !email) {
+      throw new BadRequestException('Convites de suporte exigem um e-mail');
+    }
+    if (roleDoConvite === Role.PLATFORM_ADMIN)
+      throw new BadRequestException(
+        'Administrador da plataforma não é criado por convite',
+      );
     if (dto.turma_id !== undefined) {
       if (roleDoConvite !== Role.USER)
         throw new BadRequestException('Turma só vale para convite de aluno');
@@ -1051,6 +1069,9 @@ export class ConvitesService {
         'Empresa não encontrada para este administrador',
       );
     }
+    // Pessoas e convites da escola são só da direção (coordenação não gere usuários).
+    if (usuario.role && usuario.role !== Role.ADMIN)
+      throw new ForbiddenException('Acesso indisponível');
 
     return this.getEmpresa(usuario.empresa_id);
   }
@@ -1166,6 +1187,10 @@ export class ConvitesService {
         throw new BadRequestException(
           'Contas de administrador da plataforma não podem ser inativadas aqui',
         );
+      }
+      // Suporte só é inativado pela plataforma (rota global, sem empresa).
+      if (target.role === Role.SUPPORT && empresaId) {
+        throw new NotFoundException('Usuário não encontrado');
       }
       if (target.active === active) {
         throw new BadRequestException(

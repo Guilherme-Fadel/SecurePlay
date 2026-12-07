@@ -97,7 +97,7 @@ export class PlatformRecordsService {
         });
       if (filters.status === 'management')
         query.andWhere('r.role IN (:...roles)', {
-          roles: ['admin', 'platform_admin'],
+          roles: ['admin', 'coordinator', 'platform_admin', 'support'],
         });
       searchFields = [
         'r.name',

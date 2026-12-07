@@ -8,6 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { PAPEIS_DE_CONVITE, type PapelDeConvite } from '../convite-papel';
 
 export class CreateConviteDto {
   @IsOptional()
@@ -37,8 +38,8 @@ export class CreateConviteDto {
   registration_mode?: 'legacy_email' | 'school_student';
 
   @IsOptional()
-  @IsIn(['user', 'teacher', 'admin'])
-  papel?: 'user' | 'teacher' | 'admin';
+  @IsIn(PAPEIS_DE_CONVITE)
+  papel?: PapelDeConvite;
 
   /** Só para convite de aluno: o cadastro já entra nesta turma. */
   @IsOptional()

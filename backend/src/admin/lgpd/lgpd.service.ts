@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { Role } from '../../auth/roles.enum';
+import { ehDaPlataforma } from '../../auth/permissoes';
 import { ACCOUNT_CHANGED_EVENT } from '../../auth/session';
 import { CONSENTIMENTO_STATUS } from '../../common/legal/termos';
 import { Usuario } from '../../usuario/usuario.entity';
@@ -82,9 +83,9 @@ export class LgpdService {
       ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
     });
     if (!alvo) throw new NotFoundException('Usuário não encontrado');
-    if (alvo.role === Role.PLATFORM_ADMIN)
+    if (ehDaPlataforma(alvo.role))
       throw new BadRequestException(
-        'Contas de administrador da plataforma não são tratadas aqui',
+        'Contas da plataforma não são tratadas aqui',
       );
     return alvo;
   }

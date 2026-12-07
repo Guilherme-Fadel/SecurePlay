@@ -51,6 +51,7 @@ export class UpdateAdminUserDto {
   phone?: string | null;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsIn(['user', 'admin', 'teacher'])
-  role?: 'user' | 'admin' | 'teacher';
+  /** Suporte não entra aqui: só por convite da plataforma. */
+  @IsIn(['user', 'admin', 'teacher', 'coordinator'])
+  role?: 'user' | 'admin' | 'teacher' | 'coordinator';
 }
