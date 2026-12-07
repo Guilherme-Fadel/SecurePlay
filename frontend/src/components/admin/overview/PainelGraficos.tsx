@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { PainelAdministrativo } from '@/services/adminPainel';
 import { PainelInfo } from './PainelInfo';
 import type { ChaveExplicacao } from './painelExplicacoes';
@@ -16,6 +16,31 @@ export function PainelSecao({ titulo, texto, info, acao, className, children }: 
     <header className="painel-secao-topo"><div><h2>{titulo}{info && <PainelInfo chave={info} rotulo={titulo} />}</h2>{texto && <p>{texto}</p>}</div>{acao}</header>
     {children}
   </section>;
+}
+
+export type PontoColuna = { chave: string; rotulo: string; titulo: string; partes: Array<{ classe: string; valor: number }>; dica: Array<{ classe?: string; rotulo: string; valor: string }> };
+
+/** Colunas empilhadas no mesmo desenho da "Atividade por dia", com detalhe ao passar o mouse ou focar (Relatório da escola, Saúde do sistema). */
+export function PainelColunas({ pontos, max, legenda, className, densoAcima = 6 }: { pontos: PontoColuna[]; max: number; legenda: Array<{ classe: string; rotulo: string }>; className?: string; densoAcima?: number }) {
+  const [ativo, setAtivo] = useState<number | null>(null);
+  const foco = ativo === null ? null : pontos[ativo];
+  return <>
+    <ul className="painel-legenda" aria-label="Legenda">{legenda.map((l) => <li key={l.classe}><i className={l.classe} aria-hidden="true" />{l.rotulo}</li>)}</ul>
+    <div className={['painel-colunas', className, pontos.length > densoAcima && 'is-denso'].filter(Boolean).join(' ')} onMouseLeave={() => setAtivo(null)}>
+      {pontos.map((p, index) => <div key={p.chave} className={`painel-coluna${ativo === index ? ' is-ativo' : ''}`} tabIndex={0} role="img"
+        aria-label={`${p.titulo}: ${p.dica.map((d) => `${d.rotulo} ${d.valor}`).join(', ')}`}
+        onMouseEnter={() => setAtivo(index)} onFocus={() => setAtivo(index)} onBlur={() => setAtivo(null)}>
+        <div className="painel-coluna-pilha">
+          {p.partes.map((parte) => parte.valor > 0 && <i key={parte.classe} className={parte.classe} style={{ height: `${(parte.valor / Math.max(1, max)) * 100}%` }} />)}
+        </div>
+        <small aria-hidden="true">{p.rotulo}</small>
+      </div>)}
+      {foco && ativo !== null && <div className="painel-dica" role="status" style={{ '--x': `${((ativo + 0.5) / pontos.length) * 100}%` } as CSSProperties}>
+        <strong>{foco.titulo}</strong>
+        {foco.dica.map((d) => <span key={d.rotulo}>{d.classe && <i className={d.classe} aria-hidden="true" />}{d.rotulo}<b>{d.valor}</b></span>)}
+      </div>}
+    </div>
+  </>;
 }
 
 /** Barras empilhadas por dia: aulas, missões e jogos, com detalhe ao passar o mouse ou focar. */

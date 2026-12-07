@@ -1,11 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppFilterChip } from '@/components/ui/buttons/AppFilterChip';
 import { AdminListState, AdminPageHeader } from '@/components/admin/AdminListLayout';
-import { PainelSecao } from '@/components/admin/overview/PainelGraficos';
+import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin/overview/PainelGraficos';
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero } from '@/components/admin/overview/painelFormat';
 import { imprimirTrecho } from '@/components/admin/turmas/turmaUi';
@@ -29,51 +29,26 @@ const mesLongo = (mes: string) => new Date(`${mes}-15T12:00:00Z`).toLocaleDateSt
 const dataBr = (dia: string) => dia.split('-').reverse().join('/');
 const acerto = (valor: number | null) => (valor === null ? '—' : `${valor}%`);
 
-type Ponto = { chave: string; rotulo: string; titulo: string; partes: Array<{ classe: string; valor: number }>; dica: Array<{ classe?: string; rotulo: string; valor: string }> };
-
-/** Colunas por mês no mesmo desenho da "Atividade por dia" da Visão geral, com detalhe ao passar o mouse ou focar. */
-function ColunasMensais({ pontos, max, legenda }: { pontos: Ponto[]; max: number; legenda: Array<{ classe: string; rotulo: string }> }) {
-  const [ativo, setAtivo] = useState<number | null>(null);
-  const foco = ativo === null ? null : pontos[ativo];
-  return <>
-    <ul className="painel-legenda" aria-label="Legenda">{legenda.map((l) => <li key={l.classe}><i className={l.classe} aria-hidden="true" />{l.rotulo}</li>)}</ul>
-    <div className={`painel-colunas relatorio-escola-colunas${pontos.length > 6 ? ' is-denso' : ''}`} onMouseLeave={() => setAtivo(null)}>
-      {pontos.map((p, index) => <div key={p.chave} className={`painel-coluna${ativo === index ? ' is-ativo' : ''}`} tabIndex={0} role="img"
-        aria-label={`${p.titulo}: ${p.dica.map((d) => `${d.rotulo} ${d.valor}`).join(', ')}`}
-        onMouseEnter={() => setAtivo(index)} onFocus={() => setAtivo(index)} onBlur={() => setAtivo(null)}>
-        <div className="painel-coluna-pilha">
-          {p.partes.map((parte) => parte.valor > 0 && <i key={parte.classe} className={parte.classe} style={{ height: `${(parte.valor / Math.max(1, max)) * 100}%` }} />)}
-        </div>
-        <small aria-hidden="true">{p.rotulo}</small>
-      </div>)}
-      {foco && ativo !== null && <div className="painel-dica" role="status" style={{ '--x': `${((ativo + 0.5) / pontos.length) * 100}%` } as CSSProperties}>
-        <strong>{foco.titulo}</strong>
-        {foco.dica.map((d) => <span key={d.rotulo}>{d.classe && <i className={d.classe} aria-hidden="true" />}{d.rotulo}<b>{d.valor}</b></span>)}
-      </div>}
-    </div>
-  </>;
-}
-
 function Participacao({ r }: { r: RelatorioInstituicao }) {
-  const pontos: Ponto[] = r.porMes.map((m) => ({
+  const pontos: PontoColuna[] = r.porMes.map((m) => ({
     chave: m.mes, rotulo: mesCurto(m.mes), titulo: mesLongo(m.mes),
     partes: [{ classe: 'is-engajamento', valor: m.engajamento }],
     dica: [{ classe: 'is-engajamento', rotulo: 'Engajamento', valor: `${m.engajamento}%` }, { rotulo: 'Alunos ativos', valor: numero(m.alunosAtivos) }, { rotulo: 'Cadastrados', valor: numero(m.alunosCadastrados) }],
   }));
   return <PainelSecao titulo="Participação por mês" info="relatorioParticipacao" texto="Alunos com alguma atividade no mês ÷ alunos cadastrados até o fim do mês. O mês atual ainda está em andamento.">
-    <ColunasMensais pontos={pontos} max={100} legenda={[{ classe: 'is-engajamento', rotulo: 'Engajamento (%)' }]} />
+    <PainelColunas className="relatorio-escola-colunas" pontos={pontos} max={100} legenda={[{ classe: 'is-engajamento', rotulo: 'Engajamento (%)' }]} />
   </PainelSecao>;
 }
 
 function Atividades({ r }: { r: RelatorioInstituicao }) {
   const max = Math.max(1, ...r.porMes.map((m) => m.aulas + m.partidas));
-  const pontos: Ponto[] = r.porMes.map((m) => ({
+  const pontos: PontoColuna[] = r.porMes.map((m) => ({
     chave: m.mes, rotulo: mesCurto(m.mes), titulo: mesLongo(m.mes),
     partes: [{ classe: 'is-aulas', valor: m.aulas }, { classe: 'is-jogos', valor: m.partidas }],
     dica: [{ classe: 'is-aulas', rotulo: 'Aulas', valor: numero(m.aulas) }, { classe: 'is-jogos', rotulo: 'Partidas', valor: numero(m.partidas) }, { rotulo: 'Módulos concluídos', valor: numero(m.modulos) }],
   }));
   return <PainelSecao titulo="Aulas e jogos por mês" info="relatorioAtividades" texto="Aulas concluídas e partidas de jogos concluídas, pelo mês da conclusão no horário de Brasília.">
-    <ColunasMensais pontos={pontos} max={max} legenda={[{ classe: 'is-aulas', rotulo: 'Aulas' }, { classe: 'is-jogos', rotulo: 'Partidas de jogos' }]} />
+    <PainelColunas className="relatorio-escola-colunas" pontos={pontos} max={max} legenda={[{ classe: 'is-aulas', rotulo: 'Aulas' }, { classe: 'is-jogos', rotulo: 'Partidas de jogos' }]} />
     {r.porMes.every((m) => m.aulas + m.partidas === 0) && <p className="painel-nota">Nenhuma aula ou partida concluída neste período.</p>}
   </PainelSecao>;
 }
