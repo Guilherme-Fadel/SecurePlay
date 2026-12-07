@@ -16,5 +16,6 @@ import {
     { provide: 'HEALTH_TIMEOUT_MS', useValue: HEALTH_TIMEOUT_MS },
     { provide: 'HEALTH_CACHE_MS', useValue: HEALTH_CACHE_MS },
   ],
+  exports: [HealthService],
 })
 export class HealthModule {}

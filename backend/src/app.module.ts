@@ -34,6 +34,7 @@ import { ResponsaveisModule } from './responsaveis/responsaveis.module';
 import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.module';
 import { AoVivoModule } from './ao-vivo/ao-vivo.module';
 import { SaudeModule } from './saude/saude.module';
+import { PainelSaudeModule } from './saude/painel-saude.module';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { SaudeModule } from './saude/saude.module';
     RelatoriosEmailModule,
     AoVivoModule,
     SaudeModule,
+    PainelSaudeModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

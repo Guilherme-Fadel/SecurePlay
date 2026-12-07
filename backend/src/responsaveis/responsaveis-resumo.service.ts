@@ -29,6 +29,12 @@ import {
 const LOTE = 100;
 const LOTE_LIMPEZA = 1000;
 
+/** Responsáveis confirmados que ainda não receberam o resumo da semana. */
+export const ondeResumoPendente = (semana: string) => ({
+  status: 'confirmado' as const,
+  ultimo_resumo_semana: Or(IsNull(), LessThan(semana)),
+});
+
 export interface BalancoResumo {
   semana: string | null;
   enviados: number;
@@ -86,17 +92,12 @@ export class ResponsaveisResumoService implements OnModuleInit {
     };
     if (!semana) return balanco;
     const repo = this.dataSource.getRepository(ResponsavelAluno);
-    const pendenteNaSemana = Or(IsNull(), LessThan(semana));
     let ultimoId = 0;
     let semCota = false;
     try {
       while (!semCota) {
         const lote = await repo.find({
-          where: {
-            status: 'confirmado',
-            ultimo_resumo_semana: pendenteNaSemana,
-            id: MoreThan(ultimoId),
-          },
+          where: { ...ondeResumoPendente(semana), id: MoreThan(ultimoId) },
           order: { id: 'ASC' },
           take: LOTE,
         });
@@ -115,10 +116,7 @@ export class ResponsaveisResumoService implements OnModuleInit {
       }
       if (semCota)
         balanco.adiados = await repo.count({
-          where: {
-            status: 'confirmado',
-            ultimo_resumo_semana: pendenteNaSemana,
-          },
+          where: ondeResumoPendente(semana),
         });
     } catch (error) {
       this.logger.warn(

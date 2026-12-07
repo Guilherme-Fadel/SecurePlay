@@ -93,5 +93,8 @@ services:
       # 0 a 1; vazio = 0 (só erros, sem tracing).
       - key: SENTRY_TRACES_SAMPLE_RATE
         sync: false
+      # Opcional: https://<org>.sentry.io; o painel de saúde liga os 5xx à busca por request_id.
+      - key: SENTRY_ORG_URL
+        sync: false
       # O backup (npm run db:backup) não roda neste serviço: a imagem só leva dist/, e a
       # BACKUP_ENCRYPTION_KEY não deve ficar no ambiente da API. Ver docs/backup-e-monitoramento.md.

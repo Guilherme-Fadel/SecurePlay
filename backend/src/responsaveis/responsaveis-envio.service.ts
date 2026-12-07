@@ -42,6 +42,16 @@ const LOTE = 100;
 const MAX_PAGINAS_FILA = 20;
 const TTL_COTA_SEGUNDOS = 2 * 24 * 60 * 60;
 
+/** Cota diária geral dos e-mails aos responsáveis (dia de Brasília). */
+export const chaveCotaResponsaveis = (dia: string) =>
+  `responsaveis:email:cota:${dia}`;
+
+/** Confirmações que ainda não saíram: a fila percorrida pelo agendador. */
+export const ondeConfirmacaoNaFila = () => ({
+  status: 'pendente' as const,
+  confirmacao_enviada_em: IsNull(),
+});
+
 /**
  * Envio dos e-mails aos responsáveis: confirmação (double opt-in) e resumo
  * semanal. Tudo passa pela cota diária EMAIL_RESPONSAVEIS_DAILY_LIMIT (padrão 80,
@@ -65,7 +75,7 @@ export class ResponsaveisEnvioService {
   async reservarCota(agora: Date = new Date()): Promise<boolean> {
     try {
       const usados = await this.redis.incrBy(
-        `responsaveis:email:cota:${getLocalDateKey(agora)}`,
+        chaveCotaResponsaveis(getLocalDateKey(agora)),
         1,
         TTL_COTA_SEGUNDOS,
       );
@@ -218,11 +228,7 @@ export class ResponsaveisEnvioService {
           .getRepository(ResponsavelAluno)
           .find({
             select: { id: true, empresa_id: true },
-            where: {
-              status: 'pendente',
-              confirmacao_enviada_em: IsNull(),
-              id: MoreThan(ultimoId),
-            },
+            where: { ...ondeConfirmacaoNaFila(), id: MoreThan(ultimoId) },
             order: { id: 'ASC' },
             take: LOTE,
           });

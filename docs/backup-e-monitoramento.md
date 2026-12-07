@@ -106,6 +106,7 @@ Fontes:
 | Render (secureplay-api) | `SENTRY_DSN` | DSN do projeto secureplay-api |
 | Render | `SENTRY_ENVIRONMENT` | `production` (ou `homologacao`) |
 | Render | `SENTRY_TRACES_SAMPLE_RATE` | vazio ou `0` (opcional `0.05`) |
+| Render | `SENTRY_ORG_URL` | opcional, `https://<org>.sentry.io`: o painel de saúde liga cada 5xx à busca por `request_id` |
 | Cloudflare Pages (variáveis de **build**, Production e Preview) | `VITE_SENTRY_DSN` | DSN do projeto secureplay-web |
 | Cloudflare Pages | `VITE_SENTRY_ENVIRONMENT` | `production` / `preview` |
 | Cloudflare Pages | `VITE_SENTRY_TRACES_SAMPLE_RATE` | vazio ou `0` |
