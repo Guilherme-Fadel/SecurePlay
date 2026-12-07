@@ -7,13 +7,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import {
-  getAllowedOrigins,
-  isAllowedOrigin,
-  isDevEnvironment,
-  isLocalOrigin,
-} from '../config/origins';
-import type { IncomingMessage } from 'http';
+import { GATEWAY_OPTIONS } from './gateway-options';
 import { SocketSessionService } from '../auth/socket-session.service';
 import type { SocketSession } from '../auth/session';
 
@@ -26,20 +20,7 @@ interface Connection {
   pendingUses: number;
 }
 
-@WebSocketGateway({
-  cors: { origin: getAllowedOrigins(), credentials: true },
-  allowRequest: (
-    request: IncomingMessage,
-    done: (error: string | null, allowed: boolean) => void,
-  ) => {
-    const origin = request.headers.origin;
-    done(
-      null,
-      isAllowedOrigin(origin) || (isDevEnvironment() && isLocalOrigin(origin)),
-    );
-  },
-  transports: ['websocket', 'polling'],
-})
+@WebSocketGateway(GATEWAY_OPTIONS)
 export class AppGateway
   implements
     OnGatewayConnection,
