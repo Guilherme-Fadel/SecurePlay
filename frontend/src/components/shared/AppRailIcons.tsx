@@ -67,3 +67,33 @@ export function RailAwardsIcon() {
     </RailSvg>
   );
 }
+
+/** Alto-falante do botão "Ouvir" (leitura em voz alta). */
+export function OuvirIcon() {
+  return (
+    <RailSvg>
+      <path d="M3.5 9.5h3.5L12 5v14l-5-4.5H3.5z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+    </RailSvg>
+  );
+}
+
+/** Parar a leitura em voz alta. */
+export function PararLeituraIcon() {
+  return (
+    <RailSvg>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </RailSvg>
+  );
+}
+
+/** Acessibilidade (menu da conta): pessoa de braços abertos. */
+export function AcessibilidadeIcon() {
+  return (
+    <RailSvg>
+      <circle cx="12" cy="4.6" r="1.9" />
+      <path d="M4.5 8.5c2.5.8 5 1.2 7.5 1.2s5-.4 7.5-1.2" />
+      <path d="M12 9.7v4.6M12 14.3l-3.2 6.2M12 14.3l3.2 6.2" />
+    </RailSvg>
+  );
+}

@@ -1,11 +1,12 @@
 import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
 import { isStudentAreaPath, legacyHomeTarget } from '@/lib/appPaths';
 import { PrivateRoute, PublicRoute } from '@/routes/PrivateRoute';
 import { PageLoading } from '@/components/shared/PageLoading';
+import { pararLeitura } from '@/lib/leituraVoz';
 const Landing = lazy(() => import('@/pages/Landing'));
 const Login = lazy(() => import('@/pages/Login'));
 const Home = lazy(() => import('@/pages/Home'));
@@ -31,6 +32,8 @@ const RelatorioResponsavelPage = lazy(() => import('@/pages/Responsavel').then((
 const DescadastrarRelatorioPage = lazy(() => import('@/pages/RelatorioEmail').then((module) => ({ default: module.DescadastrarRelatorioPage })));
 export default function App() {
     const location = useLocation();
+    // Leitura em voz alta não atravessa a troca de página.
+    useEffect(() => { pararLeitura(); }, [location.pathname]);
     // A transicao de rota anima por area. Sem isso, navegar entre secoes do aluno
     // (/ranking -> /aprender) remontaria a Home inteira a cada aba.
     const animationKey = location.pathname.includes('/certificados/') ? location.pathname : isStudentAreaPath(location.pathname) ? 'student' : location.pathname.startsWith('/admin') ? '/admin' : location.pathname;
