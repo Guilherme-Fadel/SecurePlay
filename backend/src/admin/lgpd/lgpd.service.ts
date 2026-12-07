@@ -226,6 +226,11 @@ export class LgpdService {
       'DELETE FROM relatorio_email_preferencia WHERE usuario_id = ?',
       [alvo.id],
     );
+    // Modo ao vivo: o apelido guardado no resultado da sala vira o nome anônimo.
+    await manager.query(
+      'UPDATE sala_ao_vivo_resultado SET apelido = ? WHERE usuario_id = ?',
+      [NOME_ANONIMO, alvo.id],
+    );
     await manager.query(
       'UPDATE ranking_season_snapshot SET display_name = ?, profile_image_key = NULL WHERE usuario_id = ?',
       [NOME_ANONIMO, alvo.id],

@@ -119,4 +119,19 @@ describe('LgpdService.aplicarAnonimizacao — responsáveis', () => {
       [9],
     );
   });
+
+  it('troca o apelido guardado nos resultados do modo ao vivo pelo nome anônimo', async () => {
+    const manager = {
+      update: jest.fn().mockResolvedValue({}),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    await servico().aplicarAnonimizacao(
+      manager as never,
+      { id: 9, email: null, session_version: 0 } as never,
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      'UPDATE sala_ao_vivo_resultado SET apelido = ? WHERE usuario_id = ?',
+      [expect.any(String), 9],
+    );
+  });
 });
