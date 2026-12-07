@@ -84,7 +84,7 @@
 .pv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "identity account" "identity security" "progress next" "certs certs";
+  grid-template-areas: "identity account" "identity security" "progress a11y" "next a11y" "certs certs";
   gap: 26px;
   align-items: start;
 }
@@ -98,6 +98,7 @@
 .pv-progress { grid-area: progress; align-self: stretch; }
 .pv-next { grid-area: next; align-self: stretch; }
 .pv-certs { grid-area: certs; }
+.pv-a11y { grid-area: a11y; }
 
 /* ---------- Cartões neutros ---------- */
 .pv-card {
@@ -299,6 +300,74 @@
 .pv-copy-status { min-height: 1.4em; margin-top: -6px; color: var(--success); font-size: 13px; font-weight: 700; }
 .pv-copy-status:empty { min-height: 0; margin: 0; }
 
+/* ---------- Acessibilidade ---------- */
+.pv-a11y-sizes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pv-a11y-sizes > legend { display: block; margin-bottom: 8px; padding: 0; }
+.pv-a11y-size-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pv-a11y-size {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--app-line-color);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.pv-a11y-size:hover { background: color-mix(in srgb, var(--app-line-color) 8%, transparent); }
+.pv-a11y-size input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pv-a11y-size:has(input:focus-visible) { outline: var(--app-focus-ring); outline-offset: 3px; }
+.pv-a11y-size.is-on { border-color: var(--sp-black); background: var(--sp-yellow); color: var(--sp-black); }
+.pv-a11y-size-sample { font-weight: 800; line-height: 1; }
+.pv-a11y-size-sample.is-0 { font-size: 15px; }
+.pv-a11y-size-sample.is-1 { font-size: 19px; }
+.pv-a11y-size-sample.is-2 { font-size: 23px; }
+
+.pv-a11y-options { display: flex; flex-direction: column; gap: 8px; }
+.pv-a11y-option {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 2px solid var(--pv-rule);
+  border-radius: 18px;
+  background: var(--pv-row);
+  color: var(--pv-text);
+  cursor: pointer;
+  text-align: left;
+}
+.pv-a11y-option:hover:not(.is-locked) { border-color: var(--app-line-color); }
+.pv-a11y-option:focus-visible { outline: var(--app-focus-ring); outline-offset: 3px; }
+.pv-a11y-option.is-locked { cursor: default; }
+.pv-a11y-option-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.pv-a11y-option-copy strong { font-size: 15px; font-weight: 800; }
+.pv-a11y-option-copy small { color: var(--pv-muted); font-size: 13px; font-weight: 600; line-height: 1.35; }
+/* Mesmo interruptor do menu da conta (Tema claro). */
+.pv-a11y-switch {
+  display: inline-flex;
+  width: 50px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  padding: 2px;
+  border: 2px solid var(--pv-text);
+  border-radius: 999px;
+}
+.pv-a11y-switch > span { width: 20px; height: 20px; border-radius: 50%; background: var(--pv-text); transition: transform .16s ease; }
+.pv-a11y-option.is-on .pv-a11y-switch { border-color: var(--sp-black); background: var(--sp-yellow); }
+.pv-a11y-option.is-on .pv-a11y-switch > span { background: var(--sp-black); transform: translateX(20px); }
+.pv-copy-status.is-error { color: var(--danger); }
+
 /* ---------- Segurança ---------- */
 .pv-security-body { align-items: flex-start; }
 
@@ -409,7 +478,7 @@
 
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container profile-v (max-width: 900px) {
-  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "certs" "next" "account" "security"; gap: 22px; }
+  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "certs" "next" "account" "security" "a11y"; gap: 22px; }
   .pv-page-title { font-size: 52px; }
   .pv-identity-name { font-size: 46px; }
 }
@@ -530,5 +599,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pv-skeleton { animation: none; }
-  .pv-track-fill, .pv-copy { transition: none; }
+  .pv-track-fill, .pv-copy, .pv-a11y-switch > span { transition: none; }
 }

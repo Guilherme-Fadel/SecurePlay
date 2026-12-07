@@ -10,6 +10,7 @@ import { ProfileAccount } from './ProfileAccount';
 import { ProfileSecurity } from './ProfileSecurity';
 import { ProfileNextStep, ProfileProgress } from './ProfileProgress';
 import { ProfileCertificates } from './ProfileCertificates';
+import { ProfileAcessibilidade } from './ProfileAcessibilidade';
 import { isManagementRole, profileDisplayName } from './profileModel';
 import '@/styles/profile-ui.css';
 
@@ -28,7 +29,7 @@ export function Perfil() {
         <header className="pv-page-head">
           <p className="pv-eyebrow">Conta</p>
           <h1 className="pv-display pv-page-title">Meu perfil</h1>
-          <p className="pv-page-lead">Veja sua identidade, progresso e informações de acesso na plataforma.</p>
+          <p className="pv-page-lead">Veja sua identidade, progresso, informações de acesso e opções de leitura na plataforma.</p>
         </header>
 
         {!user && userLoading ? (
@@ -54,6 +55,7 @@ export function Perfil() {
             <div className="pv-col">
               <ProfileAccount user={user} userLoading={userLoading} />
               <ProfileSecurity />
+              <ProfileAcessibilidade />
               <ProfileNextStep onOpenLearn={() => navigateToSection('conteudos')} />
             </div>
           </div>

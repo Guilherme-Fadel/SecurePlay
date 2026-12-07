@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
 /** Ícones do trilho, desenhados no canvas validado (traço 2,2 sobre grade 24). */
-function RailSvg({ children }: { children: ReactNode }) {
+function RailSvg({ children, size = 24 }: { children: ReactNode; size?: number }) {
   return (
     <svg
-      width="24"
-      height="24"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -87,10 +87,10 @@ export function PararLeituraIcon() {
   );
 }
 
-/** Acessibilidade (menu da conta): pessoa de braços abertos. */
-export function AcessibilidadeIcon() {
+/** Acessibilidade (menu da conta, Minha conta): pessoa de braços abertos. */
+export function AcessibilidadeIcon({ size }: { size?: number }) {
   return (
-    <RailSvg>
+    <RailSvg size={size}>
       <circle cx="12" cy="4.6" r="1.9" />
       <path d="M4.5 8.5c2.5.8 5 1.2 7.5 1.2s5-.4 7.5-1.2" />
       <path d="M12 9.7v4.6M12 14.3l-3.2 6.2M12 14.3l3.2 6.2" />

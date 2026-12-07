@@ -20,6 +20,9 @@ export interface PreferenciasAcessibilidade {
 
 export const A11Y_STORAGE_KEY = 'secureplay-a11y';
 
+/** Âncora do bloco Acessibilidade no perfil (/perfil#acessibilidade), usada pelo atalho do menu da conta. */
+export const ACESSIBILIDADE_ANCORA = 'acessibilidade';
+
 export const PREFERENCIAS_PADRAO: Readonly<PreferenciasAcessibilidade> = Object.freeze({
   texto: 0,
   alto_contraste: false,
