@@ -61,7 +61,13 @@ const CONTROLADORES_DE_GESTAO = [
   PlatformRecordsController,
 ];
 
-const GESTAO = new Set<Role>([Role.TEACHER, Role.ADMIN, Role.PLATFORM_ADMIN]);
+const GESTAO = new Set<Role>([
+  Role.TEACHER,
+  Role.COORDINATOR,
+  Role.ADMIN,
+  Role.PLATFORM_ADMIN,
+  Role.SUPPORT,
+]);
 
 function rotas(controlador: new (...args: never[]) => unknown) {
   const prototipo = controlador.prototype as Record<string, unknown>;
