@@ -271,7 +271,7 @@ export class PlatformAdminController {
 
   @Get('empresas/:empresaId/auditoria/eventos')
   @Roles(...papeisCom('plataforma.ler'))
-  @SemDadosDeAlunos()
+  // Sem `@SemDadosDeAlunos`: `detalhes` leva e-mail de convite e apelido de aluno.
   async listarEventosAuditoriaDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,

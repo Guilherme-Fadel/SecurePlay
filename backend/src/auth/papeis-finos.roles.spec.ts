@@ -7,7 +7,13 @@ import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
 import { Role } from './roles.enum';
 import { RolesGuard, SOMENTE_LEITURA } from './roles.guard';
-import { CAPACIDADES, ESCRITA_DA_PROPRIA_CONTA, pode } from './permissoes';
+import {
+  CAPACIDADES,
+  ESCRITA_DA_PROPRIA_CONTA,
+  SEM_DADOS_DE_ALUNOS,
+  pode,
+} from './permissoes';
+import { PlatformAdminController } from '../admin/platform-admin.controller';
 
 type Classe = new (...args: never[]) => unknown;
 type Rota = {
@@ -149,6 +155,20 @@ describe('A7: suporte só lê (metadados de todas as rotas)', () => {
     for (const rota of rotas)
       for (const papel of rota.papeis ?? [])
         expect(validos.has(papel)).toBe(true);
+  });
+});
+
+describe('A7: leituras do suporte com dados pessoais vão para a auditoria', () => {
+  it('eventos de auditoria (detalhes com e-mail de convite e apelido) não são "sem dados de alunos"', () => {
+    const semDados = (nome: keyof PlatformAdminController) =>
+      new Reflector().getAllAndOverride<boolean>(SEM_DADOS_DE_ALUNOS, [
+        Object.getOwnPropertyDescriptor(PlatformAdminController.prototype, nome)
+          ?.value as () => unknown,
+        PlatformAdminController,
+      ]);
+    expect(semDados('listarEventosAuditoriaDaEmpresa')).toBeFalsy();
+    expect(semDados('listarConvitesDaEmpresa')).toBeFalsy();
+    expect(semDados('listarEmpresas')).toBe(true);
   });
 });
 
