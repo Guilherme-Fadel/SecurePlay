@@ -85,6 +85,7 @@ isolated('nível adaptativo (J8) no MySQL/Redis reais', () => {
     expect(lista.find((g) => g.slug === 'quiz-relampago')).toMatchObject({
       nivel: { nivel: 1, nome: 'Fácil' },
       roundSize: 5,
+      roundSeconds: 100,
     });
     const resultados = [];
     for (let i = 0; i < 3; i++) resultados.push(await partida(aluno.id, true));

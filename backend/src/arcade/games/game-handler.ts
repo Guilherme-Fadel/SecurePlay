@@ -15,6 +15,8 @@ export interface GameHandler {
   readonly roundSize?: number;
   /** Quantidade de itens no nível do aluno; exposta no catálogo dos jogos. */
   roundSizeFor?(dificuldade: DificuldadePartida): number;
+  /** Tempo da rodada em segundos no nível do aluno (jogos com relógio). */
+  roundSecondsFor?(dificuldade: DificuldadePartida): number;
   /**
    * Sorteia a rodada no nível decidido pelo servidor (J8); o aluno define o conjunto
    * permitido em jogos que dependem do estudo.

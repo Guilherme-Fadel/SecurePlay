@@ -237,6 +237,15 @@ export class ArcadeService implements OnModuleInit {
         return undefined;
     }
   }
+  /** Tempo da rodada no nível do aluno, só em jogos com relógio (Quiz Relâmpago). */
+  private roundSecondsFor(
+    type: ArcadeGameType,
+    dificuldade?: DificuldadePartida,
+  ): { roundSeconds?: number } {
+    if (type !== ArcadeGameType.QUIZ || !dificuldade) return {};
+    const seconds = this.quizHandler.roundSecondsFor?.(dificuldade);
+    return seconds === undefined ? {} : { roundSeconds: seconds };
+  }
   /** Jogos com nível adaptativo (J8): o nível vem sempre do servidor. */
   private temNivel(game: ArcadeGame): boolean {
     return (
@@ -268,6 +277,7 @@ export class ArcadeService implements OnModuleInit {
         image: g.image?.startsWith('s3://') ? null : g.image,
         gameType: g.game_type,
         roundSize: this.roundSizeFor(g.game_type, dificuldade),
+        ...this.roundSecondsFor(g.game_type, dificuldade),
         ...(dificuldade ? { nivel: nivelVisivel(dificuldade) } : {}),
       };
     });

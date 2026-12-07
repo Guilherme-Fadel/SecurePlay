@@ -278,6 +278,7 @@ describe('ArcadeService — catálogo e início durável', () => {
     (service as unknown as { quizHandler: unknown }).quizHandler = {
       roundSize: 8,
       roundSizeFor: (d: { nivel: number }) => (d.nivel === 1 ? 6 : 8),
+      roundSecondsFor: () => 90,
     };
     niveis.dificuldades.mockResolvedValue(
       new Map([
@@ -292,6 +293,7 @@ describe('ArcadeService — catálogo e início durável', () => {
     expect(lista[0]).toMatchObject({
       slug: 'quiz-relampago',
       roundSize: 6,
+      roundSeconds: 90,
       nivel: { nivel: 1, nome: 'Fácil' },
     });
     expect(niveis.dificuldades).toHaveBeenCalledWith(7, ['quiz-relampago']);

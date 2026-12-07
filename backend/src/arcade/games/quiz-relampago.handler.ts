@@ -193,6 +193,9 @@ export class QuizRelampagoHandler implements GameHandler {
   roundSizeFor(dificuldade: DificuldadePartida): number {
     return parametrosQuiz(dificuldade).perguntas;
   }
+  roundSecondsFor(dificuldade: DificuldadePartida): number {
+    return parametrosQuiz(dificuldade).segundos;
+  }
   /**
    * Só perguntas de desafios que o aluno já concluiu: estudo antes de jogo (D3). O nível
    * só muda a ordem do sorteio (preferência), nunca libera pergunta de desafio não feito.
