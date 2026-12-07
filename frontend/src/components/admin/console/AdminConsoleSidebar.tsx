@@ -13,6 +13,10 @@ function IconeRelatorio({ size = 17, ...props }: SVGProps<SVGSVGElement> & { siz
 function IconeConta({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...props}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>;
 }
+/** Desenho próprio (medalha na fita), no mesmo traço dos demais itens. */
+function IconeConquista({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M8 3l2.5 6M16 3l-2.5 6" /><circle cx="12" cy="15" r="6" /><path d="M12 12.5v5" /></svg>;
+}
 interface Item { label: string; to: string; icon: LucideIcon | typeof IconeRelatorio; active: boolean; }
 export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { scope: AdminConsoleScope; collapsed?: boolean; onToggle?: () => void }) {
   const location = useLocation();
@@ -53,6 +57,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
         { label: 'Módulos', to: '/admin/modulos', icon: Library, active: ['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(page) },
         { label: 'Jogos', to: '/admin/jogos/perguntas', icon: Gamepad2, active: page === 'game-content' },
         { label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' },
+        { label: 'Conquistas', to: '/admin/conquistas', icon: IconeConquista, active: page === 'achievements' },
       ] : []),
     ] },
     ...(platform ? [

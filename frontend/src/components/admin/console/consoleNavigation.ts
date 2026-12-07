@@ -44,7 +44,7 @@ export function adminConsolePath(routeId: AdminConsoleRouteId): string {
   return adminConsoleRoutes[routeId].path;
 }
 
-export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'account' | 'unavailable';
+export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'achievements' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'account' | 'unavailable';
 const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; list?: boolean }> = [
   { pattern: /^\/admin\/(?:inicio|visao-geral)\/?$/, id: 'overview', title: 'Visão geral' },
   { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro de empresas', list: true },
@@ -65,6 +65,7 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/operacao\/pilotos\/novo\/?$/, id: 'new-pilot', title: 'Novo piloto' },
   { pattern: /^\/admin\/operacao\/pilotos\/\d+\/editar\/?$/, id: 'edit-pilot', title: 'Editar piloto' },
   { pattern: /^\/admin\/colecionaveis(?:\/(?:itens|kits))?\/?$/, id: 'collectibles', title: 'Colecionáveis' },
+  { pattern: /^\/admin\/conquistas\/?$/, id: 'achievements', title: 'Conquistas' },
   { pattern: /^\/admin\/jogos(?:\/(?:perguntas|phishing|dados))?\/?$/, id: 'game-content', title: 'Jogos' },
   { pattern: /^\/admin\/aulas\/?$/, id: 'lessons', title: 'Módulos' },
   { pattern: /^\/admin\/modulos\/?$/, id: 'modules', title: 'Módulos', list: true },
