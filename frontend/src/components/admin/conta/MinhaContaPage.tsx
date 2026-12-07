@@ -7,6 +7,7 @@ import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { AcessibilidadeConta } from './AcessibilidadeConta';
 import { definirPreferenciaRelatorio, obterPreferenciaRelatorio, type PreferenciaRelatorioEmail } from '@/services/relatoriosEmail';
 
 const TEXTOS: Record<PreferenciaRelatorioEmail['tipo'], { titulo: string; descricao: string; rodape: string }> = {
@@ -36,6 +37,7 @@ export function MinhaContaPage() {
             <InfoCard.Footer><span>Esta conta não recebe relatórios agendados por e-mail.</span></InfoCard.Footer>
           </InfoCard>
         )}
+        <AcessibilidadeConta />
       </div>
     </section>
   );

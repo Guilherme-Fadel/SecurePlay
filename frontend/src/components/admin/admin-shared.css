@@ -341,6 +341,9 @@
   transition: background 150ms ease;
 }
 .settings-toggle-row:last-child { border-bottom: 0; }
+/* Linha com seleção no lugar do interruptor (Minha conta: tamanho do texto). */
+.settings-toggle-row.settings-select-row { grid-template-columns: minmax(0, 1fr) minmax(140px, 200px); cursor: default; }
+@media (max-width: 600px) { .settings-toggle-row.settings-select-row { grid-template-columns: minmax(0, 1fr); } }
 .settings-toggle-row:hover:not(:has(input:disabled)) { background: var(--dashboard-surface-soft); }
 .settings-toggle-row:has(input:disabled) { cursor: not-allowed; opacity: .55; }
 .settings-toggle-copy { display: grid; min-width: 0; gap: 3px; }
