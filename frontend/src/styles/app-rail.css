@@ -379,7 +379,7 @@
 .sp-account-item {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   padding: 0 10px;

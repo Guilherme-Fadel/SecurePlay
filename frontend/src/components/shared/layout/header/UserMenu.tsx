@@ -12,6 +12,9 @@ import { UserCharacter } from '@/components/shared/Character/UserCharacter';
 import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
 import type { CurrentUser } from '@/services/me';
 import { RailPopover } from './RailPopover';
+import { AcessibilidadeIcon } from '@/components/shared/AppRailIcons';
+import { ACESSIBILIDADE_ANCORA } from '@/lib/acessibilidade';
+import { paths } from '@/lib/appPaths';
 import '@/styles/cosmetics.css';
 
 export const ACCOUNT_PANEL_ID = 'sp-rail-account';
@@ -105,6 +108,12 @@ function AccountActions({ showAdmin, onClose }: { showAdmin: boolean; onClose: (
     onClose();
   };
 
+  // Atalho para o bloco Acessibilidade do perfil (ele rola até lá e foca o título).
+  const openAcessibilidade = () => {
+    onClose();
+    navigate({ pathname: paths.perfil(), hash: ACESSIBILIDADE_ANCORA });
+  };
+
   const handleLogout = async () => {
     onClose();
     try {
@@ -126,6 +135,10 @@ function AccountActions({ showAdmin, onClose }: { showAdmin: boolean; onClose: (
       <button type="button" className="sp-account-item" onClick={() => open('perfil')}>
         <UserRound size={17} aria-hidden="true" />
         Meu perfil
+      </button>
+      <button type="button" className="sp-account-item" onClick={openAcessibilidade}>
+        <AcessibilidadeIcon size={17} />
+        Acessibilidade
       </button>
       <ThemeSwitchRow />
       <button type="button" className="sp-account-item is-danger" onClick={handleLogout}>
