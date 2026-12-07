@@ -5,12 +5,14 @@ export const ART_WIDTH = 956;
 export const ART_HEIGHT = 1080;
 
 /**
- * Formatos aceitos: a prancheta do personagem (peças, skin, efeito e fundo do palco) e a faixa do
- * tema do card (8:1, alinhada à direita no card). Cada um no tamanho base ou no dobro.
+ * Formatos aceitos: a prancheta do personagem (peças, skin, efeito e fundo do palco), a faixa do
+ * tema do card (8:1, alinhada à direita no card) e o selo quadrado das conquistas. Cada um no
+ * tamanho base ou no dobro.
  */
 export const ART_FORMATS = {
   board: { width: ART_WIDTH, height: ART_HEIGHT },
   banner: { width: 1600, height: 200 },
+  badge: { width: 384, height: 384 },
 } as const;
 export type ArtFormat = keyof typeof ART_FORMATS;
 
@@ -24,7 +26,7 @@ export function artFormatLabel(format: ArtFormat) {
   return `${width}×${height} px (ou o dobro)`;
 }
 
-const ACCEPTED_SIZES = `${artFormatLabel('board')} nas peças ou ${artFormatLabel('banner')} no tema do card`;
+const ACCEPTED_SIZES = `${artFormatLabel('board')} nas peças, ${artFormatLabel('banner')} no tema do card ou ${artFormatLabel('badge')} nas conquistas`;
 
 function formatOfSize(width: number, height: number): ArtFormat | null {
   const found = (Object.keys(ART_FORMATS) as ArtFormat[]).find((format) => {
@@ -280,7 +282,7 @@ function validateSvg(buffer: Buffer): ArtValidation {
   );
   if (!format) {
     return invalid(
-      `O viewBox do SVG deve ser "0 0 ${ART_WIDTH} ${ART_HEIGHT}" nas peças ou "0 0 ${ART_FORMATS.banner.width} ${ART_FORMATS.banner.height}" no tema do card.`,
+      `O viewBox do SVG deve ser "0 0 ${ART_WIDTH} ${ART_HEIGHT}" nas peças, "0 0 ${ART_FORMATS.banner.width} ${ART_FORMATS.banner.height}" no tema do card ou "0 0 ${ART_FORMATS.badge.width} ${ART_FORMATS.badge.height}" nas conquistas.`,
     );
   }
   const size = ART_FORMATS[format];
