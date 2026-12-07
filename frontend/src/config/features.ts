@@ -33,7 +33,8 @@ export function companyIdentityKey(user: Parameters<typeof companySessionKey>[0]
 }
 
 export function companyFeaturesForUser(user: { role?: string; empresa_id: number | null; empresa_parametros: CompanyParameters } | null) {
-  if (user?.role === 'platform_admin') {
+  // Plataforma e suporte (só leitura) veem tudo, como o backend.
+  if (user?.role === 'platform_admin' || user?.role === 'support') {
     return { ranking: true, globalRanking: true, achievements: true, games: COMPANY_GAMES.map((game) => game.slug) };
   }
   const parameters = user?.empresa_id ? user.empresa_parametros ?? NO_COMPANY_PARAMETERS : NO_COMPANY_PARAMETERS;

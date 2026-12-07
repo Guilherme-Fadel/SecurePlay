@@ -67,7 +67,7 @@ function warmRequests(user: CurrentUser) {
   const key = (base: string) => companyCacheKey(base, user);
   // O Início sempre pede "Minha instituição"; sem instituição (e fora do
   // platform_admin, que troca de empresa no Ranking) o Ranking abre no Global.
-  const rankingScope = user.empresa_id || user.role === "platform_admin" || !features.globalRanking ? "company" : "global";
+  const rankingScope = user.empresa_id || user.role === "platform_admin" || user.role === "support" || !features.globalRanking ? "company" : "global";
   const requests: Array<Promise<unknown>> = [
     fetchCached(key("conteudoModulos"), getModulos),
     fetchCached(key("dashboardJourney"), getDashboardJourney),

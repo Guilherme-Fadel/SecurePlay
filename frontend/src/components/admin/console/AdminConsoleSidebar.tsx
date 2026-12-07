@@ -21,6 +21,9 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   const tooltipId = useId();
   const [tooltip, setTooltip] = useState<{ label: string; to: string; top: number; left: number } | null>(null);
   const platform = scope.kind === 'platform';
+  // Suporte (só leitura) não vê o conteúdo da plataforma (módulos, jogos, colecionáveis), que é só de edição.
+  const conteudo = platform && !scope.somenteLeitura;
+  const coordenacao = scope.kind === 'company' && scope.coordenacao === true;
   const turmas = ['classes', 'new-class', 'class-detail'].includes(page);
   // Professor só gerencia as próprias turmas; o restante do console é da gestão.
   const companies = ['companies', 'new-company', 'edit-company', 'data', 'summary', 'appearance', 'features'].includes(page);
@@ -29,6 +32,11 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   const conta = { label: 'MINHA CONTA', items: [{ label: 'Minha conta', to: '/admin/conta', icon: IconeConta, active: page === 'account' }] };
   const groups: { label?: string; items: Item[] }[] = scope.kind === 'teacher' ? [
     { label: 'TURMAS', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
+    conta,
+  ] : coordenacao ? [
+    // Coordenação: turmas e relatório da escola; pessoas e configurações ficam com a direção.
+    { label: 'ENSINO', items: [{ label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
+    { label: 'RELATÓRIOS', items: [{ label: 'Relatório da escola', to: '/admin/relatorios/escola', icon: IconeRelatorio, active: page === 'school-report' }] },
     conta,
   ] : [
     { items: [{ label: 'Visão geral', to: '/admin/inicio', icon: LayoutDashboard, active: page === 'overview' }] },
@@ -41,7 +49,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
     // ENSINO reúne o que o aluno usa: turmas e, na plataforma, o conteúdo (Aulas entra entre Turmas e Colecionáveis).
     { label: 'ENSINO', items: [
       { label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas },
-      ...(platform ? [
+      ...(conteudo ? [
         { label: 'Módulos', to: '/admin/modulos', icon: Library, active: ['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(page) },
         { label: 'Jogos', to: '/admin/jogos/perguntas', icon: Gamepad2, active: page === 'game-content' },
         { label: 'Colecionáveis', to: '/admin/colecionaveis/itens', icon: Gem, active: page === 'collectibles' },
@@ -71,7 +79,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   };
   return <aside className={`admin-console-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Navegação administrativa">
     <div className="admin-console-sidebar-header">
-      <Link className="admin-console-brand" to={scope.kind === 'teacher' ? '/admin/turmas' : '/admin/inicio'} aria-label="SecurePlay, visão geral"><span className="admin-console-brand-mark"><BrandMark decorative /></span><span className="admin-console-brand-copy"><strong>SecurePlay</strong><small>Administração</small></span></Link>
+      <Link className="admin-console-brand" to={scope.kind === 'teacher' || coordenacao ? '/admin/turmas' : '/admin/inicio'} aria-label="SecurePlay, visão geral"><span className="admin-console-brand-mark"><BrandMark decorative /></span><span className="admin-console-brand-copy"><strong>SecurePlay</strong><small>Administração</small></span></Link>
       {onToggle && <button type="button" className="admin-console-icon-button admin-console-collapse-menu" aria-controls={navId} aria-expanded={!collapsed} aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} onClick={() => { setTooltip(null); onToggle(); }}>{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>}
     </div>
     <nav id={navId} className="admin-console-nav" aria-label="Menu principal" onScroll={() => setTooltip(null)}>

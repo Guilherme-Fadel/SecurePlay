@@ -483,3 +483,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-color-fields input[type='color']::-moz-color-swatch { border: 0; border-radius: 4px; }
 .admin-user-edit-form fieldset { padding: 0; border: 0; }
 .admin-user-edit-form .admin-form-grid { margin-top: 24px; }
+
+/* A7: suporte da plataforma. Aviso discreto no topo e formulários travados sem mudar o layout. */
+.admin-console-readonly { flex-shrink: 0; color: var(--admin-console-muted); font-size: 12px; white-space: nowrap; }
+.admin-console-readonly-fieldset { display: contents; }

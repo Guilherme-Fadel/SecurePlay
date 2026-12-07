@@ -80,6 +80,21 @@ async function main() {
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'teacher' }), '/admin/turmas');
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'admin' }), '/admin/inicio');
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'user' }), '/inicio');
+  // A7: coordenação abre as turmas da escola; suporte abre o console da plataforma, só leitura.
+  const escopoCoordenacao = resolveAdminConsoleScope({ role: 'coordinator', empresa_id: 4 });
+  assert.equal(escopoCoordenacao.kind, 'company');
+  assert.equal(escopoCoordenacao.empresaId, 4);
+  assert.equal(escopoCoordenacao.coordenacao, true);
+  assert.equal(resolveAdminConsoleScope({ role: 'coordinator', empresa_id: null }), null);
+  assert.equal(resolveAdminConsoleScope({ role: 'admin', empresa_id: 4 }).coordenacao, undefined);
+  const escopoSuporte = resolveAdminConsoleScope({ role: 'support', empresa_id: null });
+  assert.equal(escopoSuporte.kind, 'platform');
+  assert.equal(escopoSuporte.somenteLeitura, true);
+  assert.equal(resolveAdminConsoleScope({ role: 'platform_admin', empresa_id: null }).somenteLeitura, undefined);
+  assert.equal(hasAdminConsoleAccess({ role: 'coordinator' }), true);
+  assert.equal(hasAdminConsoleAccess({ role: 'support' }), true);
+  assert.equal(navegacao.initialAuthenticatedPath({ role: 'coordinator' }), '/admin/turmas');
+  assert.equal(navegacao.initialAuthenticatedPath({ role: 'support' }), '/admin/inicio');
   assert.equal(resolveConsolePage('/admin/turmas').id, 'classes');
   assert.equal(resolveConsolePage('/admin/turmas/nova').id, 'new-class');
   assert.equal(resolveConsolePage('/admin/turmas/7').id, 'class-detail');

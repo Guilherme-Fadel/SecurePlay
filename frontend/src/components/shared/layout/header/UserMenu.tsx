@@ -129,7 +129,7 @@ function AccountActions({ showAdmin, onClose }: { showAdmin: boolean; onClose: (
       {showAdmin && (
         <button type="button" className="sp-account-item" onClick={() => open('admin')}>
           <ShieldIcon size={17} aria-hidden="true" />
-          {user?.role === 'teacher' ? 'Minhas turmas' : 'Administrador'}
+          {user?.role === 'teacher' ? 'Minhas turmas' : user?.role === 'coordinator' ? 'Turmas da escola' : 'Administrador'}
         </button>
       )}
       <button type="button" className="sp-account-item" onClick={() => open('perfil')}>

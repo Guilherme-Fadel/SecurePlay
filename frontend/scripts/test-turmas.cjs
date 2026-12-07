@@ -14,6 +14,7 @@ function load(relative) {
   const module = { exports: {} };
   vm.runInNewContext(compiled.outputText, { module, exports: module.exports, Date, Number, String, Math, RegExp, Error, require: (name) => {
     if (name === '@/lib/brasiliaTime') return load('src/lib/brasiliaTime.ts');
+    if (name === '@/lib/papeis') return load('src/lib/papeis.ts');
     throw new Error(`Import inesperado: ${name}`);
   } });
   modules.set(relative, module.exports);
@@ -276,4 +277,19 @@ test('desafio na home do aluno: ajuda, meta e prazo com linguagem positiva', () 
   assert.equal(textoDasMedalhas(0), null);
   assert.equal(textoDasMedalhas(1), 'A turma já tem 1 medalha.');
   assert.equal(textoDasMedalhas(3), 'A turma já tem 3 medalhas.');
+});
+
+test('A7: coordenação e suporte são gestão, com rótulos próprios', () => {
+  const { isManagementRole, roleLabel } = load('src/components/sections/HomePage/Perfil/profileModel.ts');
+  assert.equal(isManagementRole('coordinator'), true);
+  assert.equal(isManagementRole('support'), true);
+  assert.equal(roleLabel('coordinator'), 'Coordenação');
+  assert.equal(roleLabel('support'), 'Suporte da plataforma');
+  const { rotuloDoPapel, ehSomenteLeitura } = load('src/lib/papeis.ts');
+  assert.equal(rotuloDoPapel('coordinator'), 'Coordenação');
+  assert.equal(rotuloDoPapel('support'), 'Suporte');
+  assert.equal(rotuloDoPapel('user'), null);
+  assert.equal(rotuloDoPapel('desconhecido'), null);
+  assert.equal(ehSomenteLeitura({ role: 'support' }), true);
+  assert.equal(ehSomenteLeitura({ role: 'platform_admin' }), false);
 });

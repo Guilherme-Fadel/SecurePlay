@@ -21,7 +21,7 @@ import { bloqueioDaTurma } from '../Conteudos/lockCopy';
 import '@/styles/home-start.css';
 
 /** Gestão vê os mesmos cards do aluno (pedido do usuário); só muda a saudação. */
-const MANAGEMENT_ROLES = new Set(['admin', 'platform_admin', 'teacher']);
+const MANAGEMENT_ROLES = new Set(['admin', 'coordinator', 'platform_admin', 'support', 'teacher']);
 
 /** Aula em andamento abre direto; módulo novo ou completo abre o livro do módulo. */
 function contentTargetOf(node: HomeJourneyNode): ContentTarget {

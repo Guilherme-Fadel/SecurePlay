@@ -33,7 +33,7 @@ const DEFAULT_SECTION: Section = 'dashboard';
  * garante o acesso e o RolesGuard no backend. Serve para nao montar a tela nem
  * disparar as chamadas dela para quem vai receber 403.
  */
-const restrictedSections: Partial<Record<Section, string[]>> = { admin: ['platform_admin', 'admin', 'teacher'] };
+const restrictedSections: Partial<Record<Section, string[]>> = { admin: ['platform_admin', 'support', 'admin', 'coordinator', 'teacher'] };
 function HomeContent() {
     const features = useCompanyFeatures();
     const navigate = useNavigate();

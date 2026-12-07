@@ -4,8 +4,10 @@ import { STUDENT_HOME_PATH } from '@/lib/appPaths';
 
 export type AdminConsoleRouteId = 'overview' | 'companies' | 'people' | 'settings' | 'operations' | 'classes';
 export type AdminConsoleScope =
-  | { kind: 'company'; empresaId: number }
-  | { kind: 'platform'; empresaId: number | null }
+  /** Direção da escola; `coordenacao`: coordenação pedagógica (turmas e relatórios, sem pessoas nem configurações). */
+  | { kind: 'company'; empresaId: number; coordenacao?: boolean }
+  /** Plataforma; `somenteLeitura`: suporte, que só consulta. */
+  | { kind: 'platform'; empresaId: number | null; somenteLeitura?: boolean }
   | { kind: 'teacher'; empresaId: number };
 
 export const adminConsoleRoutes: Record<AdminConsoleRouteId, { path: string; label: string; stage: string }> = {
@@ -18,19 +20,21 @@ export const adminConsoleRoutes: Record<AdminConsoleRouteId, { path: string; lab
 };
 
 export function initialAuthenticatedPath(user: Pick<CurrentUser, 'role'> | null | undefined): string {
-  if (user?.role === 'teacher') return '/admin/turmas';
-  return user?.role === 'admin' || user?.role === 'platform_admin' ? '/admin/inicio' : STUDENT_HOME_PATH;
+  if (user?.role === 'teacher' || user?.role === 'coordinator') return '/admin/turmas';
+  return user?.role === 'admin' || user?.role === 'platform_admin' || user?.role === 'support' ? '/admin/inicio' : STUDENT_HOME_PATH;
 }
 
 export function hasAdminConsoleAccess(user: CurrentUser | null | undefined): boolean {
-  return user?.role === 'admin' || user?.role === 'platform_admin' || user?.role === 'teacher';
+  return ['admin', 'coordinator', 'teacher', 'platform_admin', 'support'].includes(user?.role ?? '');
 }
 
 export function resolveAdminConsoleScope(user: CurrentUser): AdminConsoleScope | null {
   if (user.role === 'platform_admin') return { kind: 'platform', empresaId: null };
+  if (user.role === 'support') return { kind: 'platform', empresaId: null, somenteLeitura: true };
   const empresaId = user.empresa_id;
   const escolaValida = typeof empresaId === 'number' && Number.isInteger(empresaId) && empresaId > 0;
   if (user.role === 'admin' && escolaValida) return { kind: 'company', empresaId };
+  if (user.role === 'coordinator' && escolaValida) return { kind: 'company', empresaId, coordenacao: true };
   // Professor usa o console só para as próprias turmas; o backend decide o escopo.
   if (user.role === 'teacher' && escolaValida) return { kind: 'teacher', empresaId };
   return null;
