@@ -8,11 +8,18 @@ import { createHash } from 'crypto';
 import { RedisService } from '../redis/redis.service';
 import { EmailContent, renderEmailHtml } from './email-layout';
 import { currentPublicEmailGate } from './public-email-budget';
+import { postarNoResend } from './resend';
 import {
   CategoriaEmail,
   OrcamentoEmailEsgotado,
   OrcamentoEmailGlobal,
 } from './email-orcamento';
+import {
+  registrarEnvioEmail,
+  tipoDoComposto,
+  type ResultadoEmail,
+  type TipoEmail,
+} from './email-estatisticas';
 
 const EMAIL_ASSETS_VERSION = '2';
 
@@ -25,12 +32,19 @@ type LinkEmailContent = Omit<
   actionLabel: string;
   path?: string;
   expiry?: string;
+  tipo: TipoEmail;
 };
 
 interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+}
+
+interface OpcoesDeEnvio {
+  tipo: TipoEmail;
+  headers?: Record<string, string>;
+  categoria?: CategoriaEmail;
 }
 
 /** E-mail montado por outro módulo sobre o mesmo layout (ex.: responsáveis). */
@@ -46,12 +60,13 @@ export class EmailService {
 
   private readonly orcamento: OrcamentoEmailGlobal;
 
-  constructor(@Optional() redis?: RedisService) {
+  constructor(@Optional() private readonly redis?: RedisService) {
     this.orcamento = new OrcamentoEmailGlobal(redis, this.logger);
   }
 
   async sendVerification(to: string, token: string): Promise<void> {
     return this.sendLink(to, token, {
+      tipo: 'verificacao',
       subject: 'Confirme seu e-mail na SecurePlay',
       introduction: 'Confirme seu e-mail para ativar seu acesso: ',
       preheader: 'Falta só um clique para ativar seu acesso à SecurePlay.',
@@ -69,6 +84,7 @@ export class EmailService {
 
   async sendPasswordSetup(to: string, token: string): Promise<void> {
     return this.sendLink(to, token, {
+      tipo: 'definir_senha',
       subject: 'Defina sua senha na SecurePlay',
       introduction: 'Abra o link para definir sua senha e ativar seu acesso: ',
       preheader: 'Crie sua senha para entrar na SecurePlay.',
@@ -90,6 +106,7 @@ export class EmailService {
     minutes: number,
   ): Promise<void> {
     return this.sendLink(to, token, {
+      tipo: 'recuperar_senha',
       subject: 'Recupere sua senha na SecurePlay',
       introduction:
         'Recebemos um pedido para redefinir sua senha. Abra o link para criar uma nova: ',
@@ -114,6 +131,7 @@ export class EmailService {
     minutes: number,
   ): Promise<void> {
     return this.sendLink(to, token, {
+      tipo: 'recuperar_mfa',
       subject: 'Cadastre de novo a verificação em duas etapas na SecurePlay',
       introduction:
         'A gestão da plataforma redefiniu a verificação em duas etapas da sua conta. Abra o link para cadastrar o app autenticador de novo: ',
@@ -168,6 +186,7 @@ export class EmailService {
         ),
       },
       'access-guidance-' + requestId,
+      { tipo: 'orientacao_acesso' },
     );
   }
 
@@ -198,13 +217,16 @@ export class EmailService {
         html: renderEmailHtml(assunto, content, this.brand()),
       },
       idempotencyKey,
-      Object.fromEntries(
-        Object.entries(headers).filter(
-          ([name, valor]) =>
-            /^List-[A-Za-z-]+$/.test(name) && !/[\r\n]/.test(valor),
+      {
+        tipo: tipoDoComposto(idempotencyKey),
+        headers: Object.fromEntries(
+          Object.entries(headers).filter(
+            ([name, valor]) =>
+              /^List-[A-Za-z-]+$/.test(name) && !/[\r\n]/.test(valor),
+          ),
         ),
-      ),
-      categoria,
+        categoria,
+      },
     );
   }
 
@@ -235,6 +257,7 @@ export class EmailService {
       actionLabel,
       path = '/confirmar-email',
       expiry = 'O link expira em até 24 horas.',
+      tipo,
       ...content
     }: LinkEmailContent,
   ): Promise<void> {
@@ -258,6 +281,7 @@ export class EmailService {
         ),
       },
       'verify-' + createHash('sha256').update(token).digest('hex'),
+      { tipo },
     );
   }
 
@@ -291,9 +315,10 @@ export class EmailService {
     to: string,
     { subject, text, html }: EmailMessage,
     idempotencyKey: string,
-    headers: Record<string, string> = {},
-    categoria: CategoriaEmail = 'transacional',
+    { tipo, headers = {}, categoria = 'transacional' }: OpcoesDeEnvio,
   ): Promise<void> {
+    const registrar = (resultado: ResultadoEmail) =>
+      registrarEnvioEmail(this.redis, { tipo, categoria, resultado });
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const from = process.env.EMAIL_FROM?.trim();
     if (!apiKey || !from)
@@ -309,51 +334,27 @@ export class EmailService {
       this.logger.warn(
         `Orçamento diário global de e-mails esgotado para ${categoria}; envio não realizado.`,
       );
+      registrar('sem_cota');
       throw new OrcamentoEmailEsgotado(categoria);
     }
     try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + apiKey,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          subject,
-          html,
-          text,
-          ...(Object.keys(headers).length ? { headers } : {}),
-        }),
-        signal: AbortSignal.timeout(10000),
+      await postarNoResend({
+        apiKey,
+        from,
+        to,
+        subject,
+        html,
+        text,
+        headers,
+        idempotencyKey,
       });
-      if (!response.ok) throw await this.responseError(response);
+      registrar('enviado');
     } catch (error) {
+      registrar('falha');
       this.logger.warn(
         error instanceof Error ? error.message : 'Falha no envio de e-mail',
       );
       throw new ServiceUnavailableException('Não foi possível enviar o e-mail');
     }
-  }
-
-  private async responseError(response: Response): Promise<Error> {
-    const body = (await response.json().catch(() => null)) as {
-      message?: unknown;
-      error?: unknown;
-    } | null;
-    const reason =
-      typeof body?.message === 'string'
-        ? body.message
-        : typeof body?.error === 'string'
-          ? body.error
-          : 'motivo não informado';
-    const safeReason = reason
-      .replace(/\bre_[A-Za-z0-9_-]+\b/g, '[chave ocultada]')
-      .replace(/https?:\/\/\S+/g, '[link ocultado]')
-      .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[e-mail ocultado]')
-      .slice(0, 400);
-    return new Error(`Resend ${response.status}: ${safeReason}`);
   }
 }

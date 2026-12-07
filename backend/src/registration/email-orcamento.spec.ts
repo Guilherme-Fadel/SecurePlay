@@ -4,6 +4,7 @@ import {
   limiteTotalDiario,
   OrcamentoEmailEsgotado,
   reservaTransacional,
+  SCRIPT_CONSUMIR_ORCAMENTO,
   tetoDaCategoria,
 } from './email-orcamento';
 import type { RedisService } from '../redis/redis.service';
@@ -17,7 +18,9 @@ function redisFalso() {
       Promise.resolve(valores.has(chave) ? String(valores.get(chave)) : null),
     ),
     eval: jest.fn(
-      (_script: string, [chave]: string[], [teto]: (string | number)[]) => {
+      (script: string, [chave]: string[], [teto]: (string | number)[]) => {
+        // Outros scripts (estatísticas do painel de saúde) não mexem no orçamento.
+        if (script !== SCRIPT_CONSUMIR_ORCAMENTO) return Promise.resolve(1);
         const usados = valores.get(chave) ?? 0;
         if (usados >= Number(teto)) return Promise.resolve(-1);
         valores.set(chave, usados + 1);
