@@ -6,7 +6,12 @@
 const BOM = String.fromCharCode(0xfeff);
 const PERIGOSAS = /^[=+\-@\t\r]/;
 
-export function celulaCsv(valor: unknown): string {
+export type SeparadorCsv = ';' | ',';
+
+export function celulaCsv(
+  valor: unknown,
+  separador: SeparadorCsv = ';',
+): string {
   let texto = '';
   if (valor instanceof Date) texto = valor.toISOString();
   else if (typeof valor === 'string') texto = valor;
@@ -14,10 +19,27 @@ export function celulaCsv(valor: unknown): string {
     texto = String(valor);
   else if (valor !== null && valor !== undefined) texto = JSON.stringify(valor);
   if (PERIGOSAS.test(texto)) texto = `'${texto}`;
-  return /[;"\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+  const precisaAspas = separador === ',' ? /[,;"\r\n]/ : /[;"\r\n]/;
+  return precisaAspas.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 
 export function toCsv(cabecalho: string[], linhas: unknown[][]): string {
-  const todas = [cabecalho, ...linhas];
-  return `${BOM}${todas.map((linha) => linha.map(celulaCsv).join(';')).join('\r\n')}\r\n`;
+  return csvCom(cabecalho, linhas);
+}
+
+/**
+ * Mesmo CSV com separador e BOM escolhidos: sistemas que importam o arquivo
+ * (Moodle, Google Classroom) esperam vírgula e, às vezes, UTF-8 sem BOM. A
+ * proteção contra fórmula vale em qualquer formato.
+ */
+export function csvCom(
+  cabecalho: string[],
+  linhas: unknown[][],
+  opcoes: { separador?: SeparadorCsv; bom?: boolean } = {},
+): string {
+  const separador = opcoes.separador ?? ';';
+  const corpo = [cabecalho, ...linhas]
+    .map((linha) => linha.map((c) => celulaCsv(c, separador)).join(separador))
+    .join('\r\n');
+  return `${opcoes.bom === false ? '' : BOM}${corpo}\r\n`;
 }
