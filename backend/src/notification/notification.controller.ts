@@ -18,6 +18,7 @@ import {
 } from './dto/notification.dto';
 import { Roles } from 'src/auth/roles.decorator';
 import { Role } from 'src/auth/roles.enum';
+import { EscritaDaPropriaConta } from '../auth/permissoes';
 
 @Controller('notification')
 export class NotificationController {
@@ -50,6 +51,7 @@ export class NotificationController {
   }
 
   @Delete('deletar/:id')
+  @EscritaDaPropriaConta()
   async deletarNotification(
     @Param('id') id: string,
     @Request() req: any,
@@ -61,6 +63,7 @@ export class NotificationController {
   }
 
   @Patch('ler/:id')
+  @EscritaDaPropriaConta()
   async lerNotification(
     @Param('id') id: string,
     @Request() req: any,
@@ -69,6 +72,7 @@ export class NotificationController {
   }
 
   @Patch('ler-todas/:usuario_id')
+  @EscritaDaPropriaConta()
   async lerTodasNotification(
     @Param('usuario_id') usuario_id: string,
     @Request() req: any,

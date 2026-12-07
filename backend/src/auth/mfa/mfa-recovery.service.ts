@@ -19,6 +19,7 @@ import { LoginAttemptsService } from '../login-attempts.service';
 import { Role } from '../roles.enum';
 import { MfaService } from './mfa.service';
 import { MfaStore } from './mfa.store';
+import { PAPEIS_DE_GESTAO } from '../permissoes';
 
 /** Validade do link de recuperação do MFA. */
 export const MFA_RECOVERY_MINUTES = 60;
@@ -31,11 +32,7 @@ export const MFA_RECOVERY_LINK_INVALID = {
   code: 'mfa_recovery_invalid',
 } as const;
 
-const MANAGEMENT_ROLES: readonly Role[] = [
-  Role.ADMIN,
-  Role.TEACHER,
-  Role.PLATFORM_ADMIN,
-];
+const MANAGEMENT_ROLES: readonly Role[] = PAPEIS_DE_GESTAO;
 
 export function hashRecoveryToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');

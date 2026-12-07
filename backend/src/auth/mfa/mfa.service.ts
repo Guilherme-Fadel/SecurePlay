@@ -27,6 +27,7 @@ import {
 import { MfaStore } from './mfa.store';
 import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes';
 import { generateTotpSecret, otpauthUrl, verifyTotp } from './totp';
+import { ehGestao } from '../permissoes';
 
 export interface MfaVerifyInput {
   code?: string;
@@ -78,11 +79,7 @@ export class MfaService {
   }
 
   private appliesToRole(role: Role): boolean {
-    return (
-      role === Role.ADMIN ||
-      role === Role.TEACHER ||
-      role === Role.PLATFORM_ADMIN
-    );
+    return ehGestao(role);
   }
 
   /**

@@ -20,6 +20,7 @@ import { extractRequestToken } from '../common/utils/token.utils';
 import type { AuthenticatedRequest } from './session';
 import { MFA_CHALLENGE_COOKIE } from './mfa/mfa-challenge';
 import type { FastifyReply } from 'fastify';
+import { EscritaDaPropriaConta } from './permissoes';
 
 @Controller('auth')
 export class AuthController {
@@ -75,6 +76,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @EscritaDaPropriaConta()
   @AllowExpiredTrial()
   @HttpCode(HttpStatus.OK)
   async signOut(
@@ -100,6 +102,7 @@ export class AuthController {
   }
 
   @Patch('password')
+  @EscritaDaPropriaConta()
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   async changePassword(

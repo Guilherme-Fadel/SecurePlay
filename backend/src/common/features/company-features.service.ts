@@ -1,7 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { Usuario } from '../../usuario/usuario.entity';
-import { Role } from '../../auth/roles.enum';
 import {
   CompanyParameters,
   FeatureName,
@@ -10,6 +9,7 @@ import {
   platformAdminParameters,
   resolveCompanyParameters,
 } from '../../config/features';
+import { ehDaPlataforma } from '../../auth/permissoes';
 
 @Injectable()
 export class CompanyFeaturesService {
@@ -27,7 +27,7 @@ export class CompanyFeaturesService {
       .leftJoinAndSelect('u.empresa', 'empresa')
       .where('u.id = :userId', { userId })
       .getOne();
-    if (usuario?.role === Role.PLATFORM_ADMIN) return platformAdminParameters();
+    if (ehDaPlataforma(usuario?.role)) return platformAdminParameters();
     const parameters = usuario?.empresa
       ? resolveCompanyParameters(usuario.empresa.parametros_funcionalidades)
       : noCompanyParameters();

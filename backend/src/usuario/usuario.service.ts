@@ -26,6 +26,7 @@ import {
   platformAdminParameters,
   resolveCompanyParameters,
 } from '../config/features';
+import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 @Injectable()
 export class UsuarioService {
   constructor(
@@ -69,19 +70,18 @@ export class UsuarioService {
           )
         : null,
       empresa_nome: usuario.empresa?.nome || null,
-      empresa_parametros:
-        usuario.role === Role.PLATFORM_ADMIN
-          ? platformAdminParameters()
-          : usuario.empresa
-            ? {
-                ...resolveCompanyParameters(
-                  usuario.empresa.parametros_funcionalidades,
-                ),
-                ...(usuario.trial_started_at
-                  ? { globalRankingEnabled: false }
-                  : {}),
-              }
-            : noCompanyParameters(),
+      empresa_parametros: ehDaPlataforma(usuario.role)
+        ? platformAdminParameters()
+        : usuario.empresa
+          ? {
+              ...resolveCompanyParameters(
+                usuario.empresa.parametros_funcionalidades,
+              ),
+              ...(usuario.trial_started_at
+                ? { globalRankingEnabled: false }
+                : {}),
+            }
+          : noCompanyParameters(),
       nickname: usuario.nickname,
       nickname_pending: usuario.nickname_pending,
       nickname_request_status: usuario.nickname_request_status,
@@ -192,7 +192,7 @@ export class UsuarioService {
   }
   async requestNickname(userId: number, requestedNickname: string) {
     const usuario = await this.getUsuarioById(userId);
-    if (usuario?.role === Role.ADMIN || usuario?.role === Role.PLATFORM_ADMIN) {
+    if (ehGestao(usuario?.role) && usuario?.role !== Role.TEACHER) {
       throw new BadRequestException(
         'Usuários de gerência não utilizam apelidos no ranking',
       );

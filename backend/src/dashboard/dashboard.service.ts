@@ -27,6 +27,7 @@ import type { CategoryBoardCache } from './ranking-category-context';
 import { TtlCache, globalEligibleCompanySql, type RankingCategory, type RankingUnit } from './ranking-category';
 import { erroParaLog } from '../common/utils/erro-log';
 import { closeRankingSeason, ensurePendingRankingSeasonsClosed, historicalSeason, loadSeasonPoints, rankingHistoryContext, RankingMode } from './ranking-history';
+import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 /** Participantes do escopo e pontos usados para ordenar o ranking. */
 interface RankingDataset {
   allStats: UsuarioStats[];
@@ -144,11 +145,8 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
         .getOne(),
     ]);
     const currentUserRecord = currentEntry?.usuario ?? await this.dataSource.getRepository(Usuario).findOne({ where: { id: usuario_id }, relations: ['empresa'] });
-    const isManagementUser =
-      currentUserRecord?.role === Role.ADMIN ||
-      currentUserRecord?.role === Role.TEACHER ||
-      currentUserRecord?.role === Role.PLATFORM_ADMIN;
-    const company = isManagementUser && currentUserRecord?.role === Role.PLATFORM_ADMIN && options.companyId
+    const isManagementUser = ehGestao(currentUserRecord?.role);
+    const company = isManagementUser && ehDaPlataforma(currentUserRecord?.role) && options.companyId
       ? await this.dataSource.getRepository(Empresa).findOne({ where: { id: options.companyId } })
       : currentUserRecord?.empresa ?? null;
     const companyAvailable = !!company;

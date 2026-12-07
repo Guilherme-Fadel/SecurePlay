@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 import { AcessibilidadeService } from './acessibilidade.service';
 import { PreferenciaAcessibilidadeDto } from './acessibilidade.dto';
+import { EscritaDaPropriaConta } from '../../auth/permissoes';
 
 type AtorRequest = { user: { userId: number } };
 
@@ -25,6 +26,7 @@ export class AcessibilidadeController {
   }
 
   @Put()
+  @EscritaDaPropriaConta()
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   definir(
     @Request() req: AtorRequest,
