@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { guessPalavra, startRun, type PalavraRunView } from '@/services/arcade';
+import { guessPalavra, startRun, type PalavraRunView, type SubmitRunResponse } from '@/services/arcade';
+import { ehNivelJogo, type NivelJogo } from '@/lib/nivelJogo';
 import { classifyGuessError, phaseForRun, type GuessErrorKind } from './palavraLogic';
 
 export type PalavraPhase = 'loading' | 'error' | 'opening' | 'playing' | 'result';
@@ -28,6 +29,9 @@ export function usePalavraRun() {
     const [run, setRun] = useState<PalavraRunView | null>(null);
     const [phase, setPhase] = useState<PalavraPhase>('loading');
     const [errorMsg, setErrorMsg] = useState('');
+    // Nível da partida do dia (vem do start) e recompensa ao terminar (traz a subida de nível).
+    const [nivel, setNivel] = useState<NivelJogo | null>(null);
+    const [resultado, setResultado] = useState<SubmitRunResponse | null>(null);
     const aliveRef = useRef(true);
     const fetchRun = useCallback(async () => {
         const res = await startRun(SLUG);
@@ -35,6 +39,8 @@ export function usePalavraRun() {
         if (aliveRef.current) {
             setRunId(res.runId);
             setRun(view);
+            if (res.nivel && ehNivelJogo(res.nivel.nivel))
+                setNivel(res.nivel.nivel);
         }
         return view;
     }, []);
@@ -65,9 +71,12 @@ export function usePalavraRun() {
             return { ok: false, kind: 'network', message: null };
         const attempt = run.guesses.length;
         try {
-            const { payload } = await guessPalavra(runId, candidate, attempt);
-            if (aliveRef.current)
+            const { payload, result } = await guessPalavra(runId, candidate, attempt);
+            if (aliveRef.current) {
                 setRun(payload);
+                if (result)
+                    setResultado(result);
+            }
             return { ok: true, added: payload.guesses.length > attempt, run: payload };
         }
         catch (err) {
@@ -78,5 +87,5 @@ export function usePalavraRun() {
             return { ok: false, ...failure };
         }
     }, [runId, run, fetchRun]);
-    return { run, phase, setPhase, errorMsg, loadRun, send, alive: aliveRef };
+    return { run, phase, setPhase, errorMsg, loadRun, send, alive: aliveRef, nivel, resultado };
 }

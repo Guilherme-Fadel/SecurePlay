@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { arcadeRewardNote } from '@/lib/arcadeReward';
+import { arcadeResultNote } from '@/lib/arcadeReward';
+import type { NivelVisivel } from '@/lib/nivelJogo';
 import { useReducedMotion } from 'motion/react';
 import { startRun, submitRun, type DataItemView, type DataAnswer, type SubmitRunResponse, type TokenState, } from '@/services/arcade';
 import { CoinFact, GameWorld, WorldButton, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState, } from '../world';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
+import { useNivelDoJogo } from './useNivelDoJogo';
 import '@/styles/games/escudos.css';
 interface DataClassifyProps {
     onExit: () => void;
     xp?: number;
     roundSize?: number;
+    /** Nível do aluno no catálogo; o da partida vem do servidor. */
+    nivel?: NivelVisivel;
     onFinished?: (tokens: TokenState | null) => void;
 }
 type Phase = 'opening' | 'starting' | 'error' | 'playing' | 'submitting' | 'result';
@@ -44,7 +48,9 @@ function Deco() {
       <span className="be-ban r"/>
     </>);
 }
-export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassifyProps) {
+export function DataClassify({ onExit, xp, roundSize, nivel, onFinished }: DataClassifyProps) {
+    const nivelDoJogo = useNivelDoJogo(nivel);
+    const atualizarNivel = nivelDoJogo.atualizar;
     const reduceMotion = useReducedMotion() === true;
     const [phase, setPhase] = useState<Phase>('opening');
     const [errorMsg, setErrorMsg] = useState('');
@@ -76,6 +82,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
             .then((res) => {
             if (!aliveRef.current)
                 return;
+            atualizarNivel(res.nivel);
             setRunId(res.runId);
             setItems((res.payload.items as DataItemView[]) ?? []);
             setChoices({});
@@ -94,7 +101,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
             .finally(() => {
             isStartingRef.current = false;
         });
-    }, []);
+    }, [atualizarNivel]);
     const playAgain = () => {
         if (flyTimerRef.current)
             clearTimeout(flyTimerRef.current);
@@ -158,6 +165,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         try {
             const res = await submitRun(runId, { dataAnswers });
             setResult(res);
+            atualizarNivel(res.nivel);
             setPhase('result');
             onFinished?.(res.tokens);
         }
@@ -169,7 +177,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         finally {
             isSubmittingRef.current = false;
         }
-    }, [runId, choices, onFinished]);
+    }, [runId, choices, onFinished, atualizarNivel]);
     const artwork = getChallengeArtwork(null, 'classificacao-dados');
     const classifiedCount = Object.keys(choices).length;
     const allClassified = items.length > 0 && items.every((it) => choices[it.id]);
@@ -181,7 +189,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
                 roundSize === undefined ? 'As informações chegam à mesa, uma de cada vez.' : roundSize === 1 ? '1 informação chega à mesa, uma de cada vez.' : `${roundSize} informações chegam à mesa, uma de cada vez.`,
                 'Toque no escudo que deve guardar cada uma.',
                 'Mudou de ideia? Toque no bilhete embaixo do escudo.',
-            ]} facts={[...(xp !== undefined ? [`${xp} XP`] : []), <CoinFact key="coin"/>, 'Sem relógio']} guide="Os segredos precisam de um guardião. Topa?" startLabel="Proteger os segredos" startSuffix="· 1 ficha" onStart={start} busy={phase === 'starting'} busyLabel="Preparando…" onExit={onExit}/>
+            ]} facts={[...(nivelDoJogo.rotulo ? [nivelDoJogo.rotulo] : []), ...(xp !== undefined ? [`${xp} XP`] : []), <CoinFact key="coin"/>, 'Sem relógio']} guide="Os segredos precisam de um guardião. Topa?" startLabel="Proteger os segredos" startSuffix="· 1 ficha" onStart={start} busy={phase === 'starting'} busyLabel="Preparando…" onExit={onExit}/>
       </GameWorld>);
     }
     if (phase === 'error') {
@@ -200,7 +208,7 @@ export function DataClassify({ onExit, xp, roundSize, onFinished }: DataClassify
         })?.items ?? [];
         const okCount = feedbackItems.filter((item) => item.correct).length;
         return (<GameWorld {...world} deco={<Deco />} celebrate>
-        <WorldResult title="Segredos protegidos!" score={result.score} xp={result.xpEarned} xpText={`${okCount} de ${items.length} informações no escudo certo.`} note={arcadeRewardNote(result)} guide="Tudo guardado! Confira se cada escudo ficou certinho." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
+        <WorldResult title="Segredos protegidos!" score={result.score} xp={result.xpEarned} xpText={`${okCount} de ${items.length} informações no escudo certo.`} note={arcadeResultNote(result)} guide="Tudo guardado! Confira se cada escudo ficou certinho." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
           <WorldReviewList label="Resultado de cada informação">
             {feedbackItems.map((item) => {
                 const levelLabel = LEVELS.find((level) => level.key === item.correctLevel)?.label ?? item.correctLevel;

@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { arcadeRewardNote } from '@/lib/arcadeReward';
+import { arcadeResultNote } from '@/lib/arcadeReward';
+import type { NivelVisivel } from '@/lib/nivelJogo';
 import { startRun, submitRun, type PhishingSampleView, type PhishingAnswer, type SubmitRunResponse, type TokenState, } from '@/services/arcade';
 import { CoinFact, GameWorld, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState } from '../world';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
+import { useNivelDoJogo } from './useNivelDoJogo';
 import '@/styles/games/detetives.css';
 interface PhishingHuntProps {
     onExit: () => void;
     xp?: number;
     roundSize?: number;
+    /** Nível do aluno no catálogo; o da partida vem do servidor. */
+    nivel?: NivelVisivel;
     onFinished?: (tokens: TokenState | null) => void;
 }
 type Phase = 'opening' | 'error' | 'playing' | 'submitting' | 'result';
@@ -23,7 +27,9 @@ interface FeedbackItem {
     explanation: string;
 }
 type Stamp = '' | 'safe' | 'sus';
-export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHuntProps) {
+export function PhishingHunt({ onExit, onFinished, xp, roundSize, nivel }: PhishingHuntProps) {
+    const nivelDoJogo = useNivelDoJogo(nivel);
+    const atualizarNivel = nivelDoJogo.atualizar;
     const [phase, setPhase] = useState<Phase>('opening');
     const [starting, setStarting] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
@@ -62,6 +68,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
             .then((res) => {
             if (!aliveRef.current)
                 return;
+            atualizarNivel(res.nivel);
             setRunId(res.runId);
             setSamples((res.payload.samples as PhishingSampleView[]) ?? []);
             setStarting(false);
@@ -79,7 +86,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
             .finally(() => {
             isStartingRef.current = false;
         });
-    }, []);
+    }, [atualizarNivel]);
     const playAgain = () => {
         if (stampTimerRef.current)
             clearTimeout(stampTimerRef.current);
@@ -107,6 +114,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
             if (!aliveRef.current)
                 return;
             setResult(res);
+            atualizarNivel(res.nivel);
             setPhase('result');
             onFinished?.(res.tokens);
         }
@@ -120,7 +128,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
         finally {
             isSubmittingRef.current = false;
         }
-    }, [runId, onFinished]);
+    }, [runId, onFinished, atualizarNivel]);
     const decide = (report: boolean) => {
         const current = samples[index];
         if (!current || phase !== 'playing' || isSubmittingRef.current || stampingRef.current || decidedSampleRef.current === current.id)
@@ -159,7 +167,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
                 roundSize === undefined ? 'As mensagens chegam ao mural.' : roundSize === 1 ? '1 mensagem chega ao mural.' : `${roundSize} mensagens chegam ao mural.`,
                 'Leia com calma e pense: dá para confiar?',
                 'Carimbe cada uma como segura ou suspeita.',
-            ]} facts={[...(xp !== undefined ? [`${xp} XP`] : []), <CoinFact key="coin"/>]} guide="Pegue a lupa, detetive! Tem carta estranha chegando." startLabel="Abrir o correio" startSuffix="· 1 ficha" onStart={begin} busy={starting} busyLabel="Abrindo o correio…" onExit={onExit}/>)}
+            ]} facts={[...(nivelDoJogo.rotulo ? [nivelDoJogo.rotulo] : []), ...(xp !== undefined ? [`${xp} XP`] : []), <CoinFact key="coin"/>]} guide="Pegue a lupa, detetive! Tem carta estranha chegando." startLabel="Abrir o correio" startSuffix="· 1 ficha" onStart={begin} busy={starting} busyLabel="Abrindo o correio…" onExit={onExit}/>)}
 
       {phase === 'error' && (<WorldState tone="error" title={submissionFailed ? 'Não foi possível confirmar a missão' : 'Não foi possível iniciar'} description={errorMsg} onExit={onExit}/>)}
 
@@ -194,7 +202,7 @@ export function PhishingHunt({ onExit, onFinished, xp, roundSize }: PhishingHunt
           </div>
         </div>)}
 
-      {phase === 'result' && result && (<WorldResult title="Casos encerrados!" score={result.score} xp={result.xpEarned} xpText={`${solved} de ${feedbackItems.length || total} casos resolvidos corretamente.`} note={arcadeRewardNote(result)} guide="Bom faro! Veja o que cada mensagem escondia." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
+      {phase === 'result' && result && (<WorldResult title="Casos encerrados!" score={result.score} xp={result.xpEarned} xpText={`${solved} de ${feedbackItems.length || total} casos resolvidos corretamente.`} note={arcadeResultNote(result)} guide="Bom faro! Veja o que cada mensagem escondia." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
           <WorldReviewList label="Resultado de cada caso">
             {feedbackItems.map((item, itemIndex) => {
                 const chosen = answers.find((answer) => answer.sampleId === item.sampleId);

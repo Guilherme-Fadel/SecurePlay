@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { arcadeRewardNote } from '@/lib/arcadeReward';
+import { arcadeResultNote } from '@/lib/arcadeReward';
+import type { NivelVisivel } from '@/lib/nivelJogo';
 import { startRun, submitRun, type QuizAnswer, type QuizQuestion, type SubmitRunResponse, type TokenState, } from '@/services/arcade';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { CoinFact, GameWorld, WorldFlags, WorldGuide, WorldOpening, WorldResult, WorldReviewItem, WorldReviewList, WorldState, } from '../world';
+import { useNivelDoJogo } from './useNivelDoJogo';
 import '@/styles/games/quiz.css';
 interface QuizBlitzProps {
     onExit: () => void;
     xp?: number;
     roundSize?: number;
+    /** Nível do aluno no catálogo; o da partida vem no start. */
+    nivel?: NivelVisivel;
+    /** Segundos da rodada no nível do aluno (catálogo); o start manda o valor da partida. */
+    roundSeconds?: number;
     onFinished?: (tokens: TokenState | null) => void;
 }
 const ROUND_SECONDS = 60;
@@ -67,7 +73,11 @@ const STAGE_DECO = (<>
     <span className="bq-val"/>
   </>);
 const ARTWORK = getChallengeArtwork(null, 'quiz-relampago');
-export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps) {
+export function QuizBlitz({ onExit, xp, roundSize, nivel, roundSeconds, onFinished }: QuizBlitzProps) {
+    const nivelDoJogo = useNivelDoJogo(nivel);
+    const atualizarNivel = nivelDoJogo.atualizar;
+    const [seconds, setSeconds] = useState(roundSeconds ?? ROUND_SECONDS);
+    const secondsRef = useRef(seconds);
     const [phase, setPhase] = useState<Phase>('opening');
     const [errorMsg, setErrorMsg] = useState<string>('');
     const [runId, setRunId] = useState<string | null>(null);
@@ -77,8 +87,15 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
     const [hit, setHit] = useState<number | null>(null);
     const [countdown, setCountdown] = useState(3);
     const [submissionFailed, setSubmissionFailed] = useState(false);
-    const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
+    const [secondsLeft, setSecondsLeft] = useState(seconds);
     const [result, setResult] = useState<SubmitRunResponse | null>(null);
+    // Catálogo recarregado depois da partida: o "Jogar de novo" já mostra o tempo do nível novo.
+    useEffect(() => {
+        if (roundSeconds === undefined || roundSeconds <= 0 || phase === 'countdown' || phase === 'playing' || phase === 'submitting')
+            return;
+        secondsRef.current = roundSeconds;
+        setSeconds(roundSeconds);
+    }, [roundSeconds, phase]);
     const answersRef = useRef<QuizAnswer[]>([]);
     const isSubmittingRef = useRef(false);
     const finishedRef = useRef(false);
@@ -118,6 +135,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
         try {
             const res = await submitRun(runId, { quizAnswers: finalAnswers });
             setResult(res);
+            atualizarNivel(res.nivel);
             setPhase('result');
             onFinished?.(res.tokens);
         }
@@ -129,7 +147,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
         finally {
             isSubmittingRef.current = false;
         }
-    }, [runId, onFinished]);
+    }, [runId, onFinished, atualizarNivel]);
     const finishRef = useRef(finish);
     useEffect(() => {
         finishRef.current = finish;
@@ -141,10 +159,10 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
         [2, 1, 0].forEach((n, k) => {
             countdownTimersRef.current.push(window.setTimeout(() => setCountdown(n), COUNTDOWN_STEP_MS * (k + 1)));
         });
-        // O relógio de 60 s só começa depois do "Vai!".
+        // O relógio só começa depois do "Vai!".
         countdownTimersRef.current.push(window.setTimeout(() => {
-            deadlineRef.current = Date.now() + ROUND_SECONDS * 1000;
-            setSecondsLeft(ROUND_SECONDS);
+            deadlineRef.current = Date.now() + secondsRef.current * 1000;
+            setSecondsLeft(secondsRef.current);
             setPhase('playing');
         }, COUNTDOWN_STEP_MS * 4));
     }, [clearTimers]);
@@ -158,6 +176,13 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
             if (!aliveRef.current)
                 return;
             const nextQuestions = res.payload.questions ?? [];
+            // Tempo e nível da partida decididos no servidor.
+            const tempo = res.payload.tempoSegundos;
+            if (typeof tempo === 'number' && tempo > 0) {
+                secondsRef.current = tempo;
+                setSeconds(tempo);
+            }
+            atualizarNivel(res.nivel);
             setRunId(res.runId);
             setQuestions(nextQuestions);
             if (nextQuestions.length === 0) {
@@ -178,7 +203,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
             .finally(() => {
             startingRef.current = false;
         });
-    }, [runCountdown]);
+    }, [runCountdown, atualizarNivel]);
     /** "Jogar de novo": volta para a abertura com tudo zerado (a ficha só é gasta ao subir no palco). */
     const playAgain = () => {
         clearTimers();
@@ -194,7 +219,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
         setAnswers([]);
         setHit(null);
         setCountdown(3);
-        setSecondsLeft(ROUND_SECONDS);
+        setSecondsLeft(secondsRef.current);
         setResult(null);
         setSubmissionFailed(false);
         setErrorMsg('');
@@ -252,8 +277,8 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
       {(phase === 'opening' || phase === 'starting') && (<WorldOpening title="Quiz Relâmpago" artwork={ARTWORK} kicker="Nº 01/04 · Desafio" steps={[
                 roundSize === undefined ? 'As perguntas aparecem no telão do palco.' : roundSize === 1 ? '1 pergunta aparece no telão do palco.' : `${roundSize} perguntas aparecem no telão do palco.`,
                 'Toque na resposta que você acha certa.',
-                `As lâmpadas apagam em ${ROUND_SECONDS} segundos. Corra!`,
-            ]} facts={[xp !== undefined ? `${xp} XP` : null, <CoinFact key="coin"/>].filter((fact) => fact !== null)} guide="Eu fico na plateia torcendo por você!" startLabel="Subir no palco" startSuffix="· 1 ficha" onStart={begin} busy={phase === 'starting'} busyLabel="Preparando a rodada…" onExit={onExit}/>)}
+                `As lâmpadas apagam em ${seconds} segundos. Corra!`,
+            ]} facts={[nivelDoJogo.rotulo, xp !== undefined ? `${xp} XP` : null, <CoinFact key="coin"/>].filter((fact) => fact !== null)} guide="Eu fico na plateia torcendo por você!" startLabel="Subir no palco" startSuffix="· 1 ficha" onStart={begin} busy={phase === 'starting'} busyLabel="Preparando a rodada…" onExit={onExit}/>)}
 
       {phase === 'empty' && (<WorldState tone="empty" title="As perguntas estão a caminho" description="Volte aos jogos e tente esta aventura mais tarde." onExit={onExit}/>)}
 
@@ -275,7 +300,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
                 <div className="bq-top">
                   <span className="gw-k">Pergunta {questionNumber} de {total}</span>
                   <ol className="bq-lamps" aria-hidden="true">
-                    {Array.from({ length: LAMPS }, (_, lamp) => (<li key={lamp} className={lamp < Math.ceil(secondsLeft / 5) ? 'on' : undefined}/>))}
+                    {Array.from({ length: LAMPS }, (_, lamp) => (<li key={lamp} className={lamp < Math.ceil((secondsLeft / seconds) * LAMPS) ? 'on' : undefined}/>))}
                   </ol>
                 </div>
                 <h1 className="bq-q" aria-live="polite">{current.text}</h1>
@@ -296,7 +321,7 @@ export function QuizBlitz({ onExit, xp, roundSize, onFinished }: QuizBlitzProps)
           </div>
         </>)}
 
-      {phase === 'result' && result && (<WorldResult title="Show encerrado!" score={result.score} xp={result.xpEarned} xpText={`${okCount} de ${total} respostas certas.`} note={arcadeRewardNote(result, true)} guide="Mandou bem! Vamos ver o que aprendemos." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
+      {phase === 'result' && result && (<WorldResult title="Show encerrado!" score={result.score} xp={result.xpEarned} xpText={`${okCount} de ${total} respostas certas.`} note={arcadeResultNote(result, true)} guide="Mandou bem! Vamos ver o que aprendemos." onPlayAgain={playAgain} playAgainSuffix="· 1 ficha" onExit={onExit}>
           <WorldReviewList>
             {feedbackItems.map((item, itemIndex) => {
                 const question = questions.find((candidate) => candidate.id === item.questionId);

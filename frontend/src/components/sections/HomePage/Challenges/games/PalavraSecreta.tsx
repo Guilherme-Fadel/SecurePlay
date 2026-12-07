@@ -3,6 +3,7 @@ import { useReducedMotion } from 'motion/react';
 import { hintTextFor, keyStatesFor, type LetterState } from './palavraLogic';
 import { usePalavraRun } from './usePalavraRun';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
+import { mensagemDeSubida, rotuloDoNivel } from '@/lib/nivelJogo';
 import type { PalavraGuessView } from '@/services/arcade';
 import { GameWorld, WorldButton, WorldGuide, WorldOpening, WorldResult, WorldState } from '../world';
 import '@/styles/games/palavra.css';
@@ -40,7 +41,7 @@ const stateSymbol: Record<LetterState, string> = {
  */
 export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
     // Abertura só no primeiro acesso do dia; com tentativas vai direto ao jogo; terminado vai ao resultado.
-    const { run, phase, setPhase, errorMsg, loadRun, send, alive } = usePalavraRun();
+    const { run, phase, setPhase, errorMsg, loadRun, send, alive, nivel, resultado } = usePalavraRun();
     const hint = run?.hint;
     const answer = run?.answer ?? '';
     const guesses = run?.guesses ?? NO_GUESSES;
@@ -194,7 +195,7 @@ export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
                 `A palavra tem ${WORD_LEN} letras.`,
                 `Você tem ${MAX_ATTEMPTS} tentativas.`,
                 'As cores das letras mostram se você está perto.',
-            ]} facts={['Não usa ficha', 'Nova palavra todo dia', 'Funciona com o teclado']} guide="Todo dia tem uma palavra secreta. Vamos descobrir?" startLabel="Começar" onStart={() => setPhase('playing')} onExit={onExit}/>)}
+            ]} facts={[...(nivel ? [rotuloDoNivel(nivel)] : []), 'Não usa ficha', 'Nova palavra todo dia', 'Funciona com o teclado']} guide="Todo dia tem uma palavra secreta. Vamos descobrir?" startLabel="Começar" onStart={() => setPhase('playing')} onExit={onExit}/>)}
 
       {phase === 'playing' && (<div className="bp-grid">
           <aside className="bp-note" aria-label="Dica da palavra">
@@ -258,7 +259,7 @@ export function PalavraSecreta({ onExit, onWin }: PalavraSecretaProps) {
             </div>
           </>} xpText={won
                 ? `Descoberta em ${guesses.length} de ${MAX_ATTEMPTS} tentativas.`
-                : `A palavra era ${answer}. Amanhã tem outra!`} guide="Amanhã tem uma palavra nova. Até lá!" onExit={onExit}>
+                : `A palavra era ${answer}. Amanhã tem outra!`} note={mensagemDeSubida(resultado?.nivel) ?? undefined} guide="Amanhã tem uma palavra nova. Até lá!" onExit={onExit}>
           <p className="gw-k">Suas tentativas</p>
           <div className="bp-mini" role="img" aria-label={`Suas tentativas: ${guesses.map((guess) => guess.word).join(', ')}`}>
             {guesses.map((guess, r) => (<div key={r}>{guess.word.split('').map((ch, c) => (<span key={c} className={stateClass[guess.states[c]]}>{ch}</span>))}</div>))}
