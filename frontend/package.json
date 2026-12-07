@@ -21,6 +21,7 @@
     "test:palavra-server": "node --test scripts/test-palavra-server.cjs",
     "test:company-parameters": "node scripts/test-company-parameters.cjs",
     "test:admin-console": "node scripts/test-admin-console.cjs",
+    "test:ao-vivo": "node --test scripts/test-ao-vivo.cjs",
     "test:admin-collectibles": "node --test scripts/test-admin-collectibles.cjs",
     "test:app-paths": "node --test scripts/test-app-paths.cjs",
     "test:turmas": "node --test scripts/test-turmas.cjs",

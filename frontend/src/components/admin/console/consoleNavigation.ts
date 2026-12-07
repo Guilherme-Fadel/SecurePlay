@@ -71,14 +71,14 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/conta\/?$/, id: 'account', title: 'Minha conta' },
   { pattern: /^\/admin\/turmas\/?$/, id: 'classes', title: 'Turmas', list: true },
   { pattern: /^\/admin\/turmas\/nova\/?$/, id: 'new-class', title: 'Nova turma' },
-  { pattern: /^\/admin\/turmas\/[1-9]\d*(?:\/(?:jornada|painel|tarefas|desafio|alunos|professores|dados))?\/?$/, id: 'class-detail', title: 'Turma' },
+  { pattern: /^\/admin\/turmas\/[1-9]\d*(?:\/(?:jornada|painel|tarefas|desafio|ao-vivo|alunos|professores|dados))?\/?$/, id: 'class-detail', title: 'Turma' },
 ];
 
-export type TurmaTab = 'jornada' | 'painel' | 'tarefas' | 'desafio' | 'alunos' | 'professores' | 'dados';
+export type TurmaTab = 'jornada' | 'painel' | 'tarefas' | 'desafio' | 'ao-vivo' | 'alunos' | 'professores' | 'dados';
 
 /** Aba da turma pela rota (`/admin/turmas/7/alunos` ou no escopo de uma empresa); padrão: Jornada. */
 export function turmaTabFromPath(pathname: string): TurmaTab {
-  const match = pathname.match(/\/turmas\/[1-9]\d*\/(jornada|painel|tarefas|desafio|alunos|professores|dados)\/?$/);
+  const match = pathname.match(/\/turmas\/[1-9]\d*\/(jornada|painel|tarefas|desafio|ao-vivo|alunos|professores|dados)\/?$/);
   return (match?.[1] as TurmaTab | undefined) ?? 'jornada';
 }
 
