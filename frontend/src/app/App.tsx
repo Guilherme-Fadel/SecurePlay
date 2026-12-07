@@ -22,6 +22,7 @@ const PrivacyPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ 
 const TermsPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.TermsPage })));
 const NotFoundPage = lazy(() => import('@/pages/LegalPages').then((module) => ({ default: module.NotFoundPage })));
 const CertificadoAlunoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoAlunoPage })));
+const AoVivoApresentacao = lazy(() => import('@/pages/AoVivoApresentacao'));
 const CertificadoGestaoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.CertificadoGestaoPage })));
 const VerificarCertificadoPage = lazy(() => import('@/pages/Certificado').then((module) => ({ default: module.VerificarCertificadoPage })));
 const ConfirmarResponsavelPage = lazy(() => import('@/pages/Responsavel').then((module) => ({ default: module.ConfirmarResponsavelPage })));
@@ -65,6 +66,8 @@ export default function App() {
         <Route path="/relatorios/descadastrar" element={<Suspense fallback={<PageLoading />}><DescadastrarRelatorioPage /></Suspense>}/>
         {/* Links antigos (/home/...) seguem funcionando e caem no caminho novo. */}
         <Route path="/home/*" element={<LegacyHomeRedirect />}/>
+        {/* Modo ao vivo (J5): apresentação em tela cheia para o projetor, sem o menu do console. */}
+        <Route path="/admin/ao-vivo/:salaId" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AoVivoApresentacao /></Suspense></PrivateRoute>}/>
         <Route path="/admin/*" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AdminConsole /></Suspense></PrivateRoute>}/>
         {AdminGridPreview && <Route path="/__dev/admin-grid" element={<Suspense fallback={<PageLoading />}><AdminGridPreview /></Suspense>}/>}
         <Route path="/cadastro" element={<Suspense fallback={<PageLoading />}>
