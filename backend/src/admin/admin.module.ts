@@ -30,6 +30,8 @@ import { TurmaPainelController } from './professor/turma-painel.controller';
 import { TurmaModule } from '../turma/turma.module';
 import { RelatoriosService } from './relatorios/relatorios.service';
 import { RelatoriosController } from './relatorios/relatorios.controller';
+import { ExportacaoEscolarService } from './relatorios/escolar/exportacao-escolar.service';
+import { ExportacaoEscolarController } from './relatorios/escolar/exportacao-escolar.controller';
 import { RelatorioInstituicaoService } from './relatorios/instituicao/relatorio-instituicao.service';
 import { RelatorioInstituicaoController } from './relatorios/instituicao/relatorio-instituicao.controller';
 import { LgpdService } from './lgpd/lgpd.service';
@@ -59,6 +61,7 @@ import {
     AdminLgpdController,
     TurmaPainelController,
     RelatoriosController,
+    ExportacaoEscolarController,
     RelatorioInstituicaoController,
     PlatformLgpdController,
     ConvitesController,
@@ -77,6 +80,7 @@ import {
     LgpdService,
     TurmaPainelService,
     RelatoriosService,
+    ExportacaoEscolarService,
     RelatorioInstituicaoService,
     RetencaoService,
     ConvitesService,
