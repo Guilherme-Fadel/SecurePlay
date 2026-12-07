@@ -80,6 +80,23 @@ describe('nível adaptativo — regras', () => {
     expect(sobe.subidas.filter(Boolean)).toHaveLength(1);
   });
 
+  it('9 a 10 anos para no Difícil; descer marca só `desceu` (nada de subida)', () => {
+    const topo = jogar([100, 100, 100, 100, 100, 100, 100, 100]);
+    expect(topo.estado.nivel).toBe(3);
+    expect(topo.subidas.filter(Boolean)).toHaveLength(1);
+    const base = jogar([10, 10]).estado;
+    const desce = aplicarPartida(base, partida(10, { nivel: 2 }));
+    expect(desce.estado.nivel).toBe(1);
+    expect(desce.anterior).toBe(2);
+    expect(desce.desceu).toBe(true);
+    expect(desce.subiu).toBe(false);
+  });
+
+  it('travado também não desce com acerto baixo', () => {
+    const { estado } = jogar([0, 0, 0, 0], null, { travado: true, nivel: 1 });
+    expect(estado.nivel).toBe(2);
+  });
+
   it('considera só as últimas 5 partidas', () => {
     const { estado } = jogar([0, 0, 100, 100, 100, 100, 100]);
     expect(estado.historico).toHaveLength(5);
