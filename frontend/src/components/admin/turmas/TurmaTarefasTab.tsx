@@ -12,7 +12,7 @@ import { listarTarefas, type FiltroTarefas, type TarefaResumo } from '@/services
 import { NovaTarefaDialog } from './NovaTarefaDialog';
 import { AcompanhamentoTarefaDialog, CancelarTarefaDialog, EditarTarefaDialog } from './TarefaDialogs';
 import { feitas, percentualFeitas, rotuloSituacao } from './tarefaTurma';
-import type { EscopoTurmas } from './turmaUi';
+import { podePedagogico, type EscopoTurmas } from './turmaUi';
 import './turma-painel.css';
 
 type Acao = { tipo: 'acompanhar' | 'editar' | 'cancelar'; tarefa: TarefaResumo };
@@ -27,7 +27,10 @@ function Progresso({ tarefa }: { tarefa: TarefaResumo }) {
 }
 
 /** Tarefas com prazo da turma: lista, nova tarefa, editar prazo, cancelar e acompanhamento por aluno. */
-export function TurmaTarefasTab({ escopo, turmaId, ativa }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+  // Suporte só vê: sem criar, editar nem cancelar. O aviso de arquivada usa `turmaAtiva`.
+  const edita = podePedagogico(escopo);
+  const ativa = turmaAtiva && edita;
   const [situacao, setSituacao] = useState<FiltroTarefas>('em_andamento');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -56,7 +59,7 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa }: { escopo: EscopoTurm
           { key: 'acoes', label: 'Ações', render: (tarefa) => <div className="flex flex-wrap gap-1">
             <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'acompanhar', tarefa })}>Ver alunos</AppButton>
             {tarefa.status === 'aberta' && ativa && <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'editar', tarefa })}>Editar prazo</AppButton>}
-            {tarefa.status === 'aberta' && <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'cancelar', tarefa })}>Cancelar</AppButton>}
+            {tarefa.status === 'aberta' && edita && <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'cancelar', tarefa })}>Cancelar</AppButton>}
           </div> },
         ]}
         rows={resultado.items}
@@ -74,7 +77,7 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa }: { escopo: EscopoTurm
         </AdminListToolbar>}
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de tarefas da turma" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />
-      {!ativa && <p className="turma-hint">Turma arquivada: reative a turma para criar ou editar tarefas.</p>}
+      {!turmaAtiva && <p className="turma-hint">Turma arquivada: reative a turma para criar ou editar tarefas.</p>}
       {criando && <NovaTarefaDialog escopo={escopo} turmaId={turmaId} onClose={() => setCriando(false)} onCriada={(tarefa) => concluir(`Tarefa "${tarefa.titulo}" criada.`)} />}
       {acao?.tipo === 'acompanhar' && <AcompanhamentoTarefaDialog escopo={escopo} turmaId={turmaId} tarefa={acao.tarefa} onClose={() => setAcao(null)} />}
       {acao?.tipo === 'editar' && <EditarTarefaDialog escopo={escopo} turmaId={turmaId} tarefa={acao.tarefa} onClose={() => setAcao(null)} onSalva={() => concluir('Tarefa atualizada.')} />}

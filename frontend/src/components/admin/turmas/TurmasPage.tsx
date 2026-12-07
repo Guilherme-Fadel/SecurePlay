@@ -16,7 +16,7 @@ import { TurmaTarefasTab } from './TurmaTarefasTab';
 import { TurmaDesafioTab } from './TurmaDesafioTab';
 import { TurmaAoVivoTab } from './TurmaAoVivoTab';
 import { TurmaProfessoresTab } from './TurmaProfessoresTab';
-import { rotaTurma, statusDoErro, type EscopoTurmas } from './turmaUi';
+import { podeEstrutura, podePedagogico, rotaTurma, statusDoErro, type EscopoTurmas } from './turmaUi';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import './turmas.css';
 
@@ -46,7 +46,8 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
   const [local, setLocal] = useState<JornadaEdicao | null>(null);
   useEffect(() => setLocal(null), [query.data]);
   const jornada = local ?? query.data;
-  const abas = ABAS.filter((item) => escopo.gestao || !item.gestao);
+  // Dados da turma é edição da estrutura: coordenação e suporte não abrem.
+  const abas = ABAS.filter((item) => (escopo.gestao || !item.gestao) && (item.id !== 'dados' || podeEstrutura(escopo)));
   if (!abas.some((item) => item.id === aba)) return <Indisponivel titulo="Acesso indisponível" texto="Esta seção da turma é da gestão da escola." voltar={rotaTurma(escopo, turmaId, 'jornada')} />;
   if (query.loading && !jornada) return <LoadingIndicator layout="page" label="Carregando turma" />;
   if (!jornada) {
@@ -67,8 +68,8 @@ function TurmaDetalhe({ escopo, turmaId, aba }: { escopo: EscopoTurmas; turmaId:
       <nav className="admin-company-editor-tabs" aria-label="Seções da turma">
         {abas.map((item) => <Link key={item.id} to={rotaTurma(escopo, turmaId, item.id)} aria-current={item.id === aba ? 'page' : undefined}>{item.label}</Link>)}
       </nav>
-      {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} onAtualizada={setLocal} />}
-      {aba === 'jornada' && <TurmaJogosNivel key={chaveDosJogos(turma)} turmaId={turmaId} empresaId={escopo.empresaId} ativa={turma.ativa} jogos={turma} onSalvo={(jogos) => setLocal({ ...jornada, turma: { ...turma, ...jogos } })} />}
+      {aba === 'jornada' && <TurmaJornadaTab turmaId={turmaId} empresaId={escopo.empresaId} jornada={jornada} somenteLeitura={!podePedagogico(escopo)} onAtualizada={setLocal} />}
+      {aba === 'jornada' && <TurmaJogosNivel key={chaveDosJogos(turma)} turmaId={turmaId} empresaId={escopo.empresaId} ativa={turma.ativa} somenteLeitura={!podePedagogico(escopo)} jogos={turma} onSalvo={(jogos) => setLocal({ ...jornada, turma: { ...turma, ...jogos } })} />}
       {aba === 'painel' && <TurmaPainelTab escopo={escopo} turmaId={turmaId} />}
       {aba === 'tarefas' && <TurmaTarefasTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
       {aba === 'desafio' && <TurmaDesafioTab escopo={escopo} turmaId={turmaId} ativa={turma.ativa} />}
@@ -87,7 +88,7 @@ export function TurmasPage({ escopo }: { escopo: EscopoTurmas }) {
   const pagina = resolveConsolePage(path).id;
   if (pagina === 'classes') return <TurmasListPage escopo={escopo} />;
   if (pagina === 'new-class')
-    return escopo.gestao ? <TurmaFormPage escopo={escopo} /> : <Indisponivel titulo="Acesso indisponível" texto="Turmas são criadas pela gestão da escola." voltar={rotaTurma(escopo)} />;
+    return podeEstrutura(escopo) ? <TurmaFormPage escopo={escopo} /> : <Indisponivel titulo="Acesso indisponível" texto="Turmas são criadas pela gestão da escola." voltar={rotaTurma(escopo)} />;
   const turmaId = turmaIdFromPath(path);
   if (pagina === 'class-detail' && turmaId) return <TurmaDetalhe key={turmaId} escopo={escopo} turmaId={turmaId} aba={turmaTabFromPath(path)} />;
   return <Indisponivel titulo="Página indisponível" texto="Esta página de turma não existe." voltar={rotaTurma(escopo)} />;

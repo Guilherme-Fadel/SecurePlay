@@ -21,6 +21,8 @@ type Modulo = JornadaEdicao['modulos'][number];
 type Aula = Modulo['aulas'][number];
 
 interface TurmaJornadaTabProps {
+  /** Suporte da plataforma: vê a jornada sem editar. */
+  somenteLeitura?: boolean;
   turmaId: number;
   /** Escola escolhida pela plataforma; ausente para admin e professor (escola da sessão). */
   empresaId?: number;
@@ -186,8 +188,10 @@ function useModulosUi() {
 }
 
 /** Jornada da turma: ordem dos módulos e abertura de cada aula (agora ou agendada). */
-export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: TurmaJornadaTabProps) {
-  const ativa = jornada.turma.ativa;
+export function TurmaJornadaTab({ turmaId, empresaId, jornada, somenteLeitura = false, onAtualizada }: TurmaJornadaTabProps) {
+  const turmaAtiva = jornada.turma.ativa;
+  // `ativa` decide os controles de edição; o aviso de turma arquivada usa `turmaAtiva`.
+  const ativa = turmaAtiva && !somenteLeitura;
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<{ alvo: string; mensagem: string } | null>(null);
@@ -281,7 +285,7 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
         <p>{jornada.resumo.proximaAbertura ? <>Próxima abertura: <strong>{jornada.resumo.proximaAbertura.titulo}</strong> · {formatarAbertura(jornada.resumo.proximaAbertura.abre_em)}</> : 'Nenhuma aula agendada.'}</p>
         {jornada.resumo.aulasAbertas === 0 && <p className="turma-alerta">Nenhuma aula aberta — os alunos só podem jogar.</p>}
       </div>
-      {!ativa && <p className="turma-alerta" role="status">Turma arquivada: a jornada está congelada.</p>}
+      {!turmaAtiva && <p className="turma-alerta" role="status">Turma arquivada: a jornada está congelada.</p>}
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       {erroDe('geral')}
       {!jornada.modulos.length && <p className="turma-vazio">A jornada está sem módulos. Adicione módulos do catálogo abaixo.</p>}

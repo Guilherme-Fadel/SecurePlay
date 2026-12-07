@@ -24,7 +24,27 @@ export interface EscopoTurmas {
   empresaId?: number;
   base: string;
   gestao: boolean;
+  /** Criar, editar e arquivar a turma, vincular professores, pôr e tirar alunos. Padrão: `gestao`. */
+  estrutura?: boolean;
+  /** Jornada, aulas, tarefas, desafios, ao vivo, nível dos jogos e avisos. Padrão: sim. */
+  pedagogico?: boolean;
+  /** Planilha, folha de acesso, redefinição de acesso e responsáveis. Padrão: sim. */
+  alunos?: boolean;
+  /** Relatório da turma em planilha. Padrão: sim. */
+  exportar?: boolean;
 }
+
+/** A7: o que cada papel faz na turma além de ver; o backend confere de novo. */
+export function permissoesDeTurma(role?: string): Pick<EscopoTurmas, 'estrutura' | 'pedagogico' | 'alunos' | 'exportar'> {
+  if (role === 'support') return { estrutura: false, pedagogico: false, alunos: false, exportar: false };
+  if (role === 'coordinator') return { estrutura: false, alunos: false };
+  return {};
+}
+
+export const podeEstrutura = (escopo: EscopoTurmas) => escopo.gestao && escopo.estrutura !== false;
+export const podePedagogico = (escopo: EscopoTurmas) => escopo.pedagogico !== false;
+export const podeGerirAlunos = (escopo: EscopoTurmas) => escopo.alunos !== false;
+export const podeExportar = (escopo: EscopoTurmas) => escopo.exportar !== false;
 
 export function rotaTurma(escopo: EscopoTurmas, turmaId?: number, aba?: string): string {
   if (turmaId === undefined) return `${escopo.base}/turmas`;

@@ -8,14 +8,14 @@ import { formatarAbertura } from '@/lib/brasiliaTime';
 import { listarDesafios, type DesafioResumo } from '@/services/desafios';
 import { CancelarDesafioDialog, DetalheDesafioDialog, EditarMetaDialog, NovoDesafioDialog } from './DesafioDialogs';
 import { resumoDoProgresso, rotuloDaSemana, rotuloSituacaoDesafio } from './desafioTurma';
-import type { EscopoTurmas } from './turmaUi';
+import { podePedagogico, type EscopoTurmas } from './turmaUi';
 import './turma-painel.css';
 
 type Acao = { tipo: 'detalhe' | 'editar' | 'cancelar'; desafio: DesafioResumo };
 
 const HISTORICO = 25;
 
-function CartaoDesafio({ desafio, ativa, onAcao }: { desafio: DesafioResumo; ativa: boolean; onAcao: (acao: Acao) => void }) {
+function CartaoDesafio({ desafio, ativa, edita, onAcao }: { desafio: DesafioResumo; ativa: boolean; edita: boolean; onAcao: (acao: Acao) => void }) {
   return <article className="turma-desafio-card" aria-label={`Desafio de ${desafio.jogo_nome}`}>
     <div className="turma-desafio-card-topo">
       <div className="turma-tarefa-info">
@@ -33,7 +33,7 @@ function CartaoDesafio({ desafio, ativa, onAcao }: { desafio: DesafioResumo; ati
     <div className="flex flex-wrap gap-1">
       {desafio.situacao !== 'agendado' && <AppButton variant="ghost" size="sm" onClick={() => onAcao({ tipo: 'detalhe', desafio })}>Ver partidas</AppButton>}
       {desafio.pode_editar && ativa && <AppButton variant="ghost" size="sm" onClick={() => onAcao({ tipo: 'editar', desafio })}>Alterar meta</AppButton>}
-      {desafio.pode_cancelar && <AppButton variant="ghost" size="sm" onClick={() => onAcao({ tipo: 'cancelar', desafio })}>Cancelar</AppButton>}
+      {desafio.pode_cancelar && edita && <AppButton variant="ghost" size="sm" onClick={() => onAcao({ tipo: 'cancelar', desafio })}>Cancelar</AppButton>}
     </div>
   </article>;
 }
@@ -50,7 +50,10 @@ function ItemHistorico({ desafio, onAcao }: { desafio: DesafioResumo; onAcao: (a
 }
 
 /** Desafio da semana: o atual e os próximos em destaque; abaixo, as medalhas e os anteriores. */
-export function TurmaDesafioTab({ escopo, turmaId, ativa }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+export function TurmaDesafioTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+  // Suporte só vê: sem criar, alterar meta nem cancelar. O aviso de arquivada usa `turmaAtiva`.
+  const edita = podePedagogico(escopo);
+  const ativa = turmaAtiva && edita;
   const [criando, setCriando] = useState(false);
   const [acao, setAcao] = useState<Acao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -73,13 +76,13 @@ export function TurmaDesafioTab({ escopo, turmaId, ativa }: { escopo: EscopoTurm
         : <>
           {vigentes.length === 0
             ? <p className="turma-vazio">Nenhum desafio para esta semana nem para as próximas.{ativa ? ' Crie um para a turma.' : ''}</p>
-            : <div className="turma-desafio-cards">{vigentes.map((desafio) => <CartaoDesafio key={desafio.id} desafio={desafio} ativa={ativa} onAcao={setAcao} />)}</div>}
+            : <div className="turma-desafio-cards">{vigentes.map((desafio) => <CartaoDesafio key={desafio.id} desafio={desafio} ativa={ativa} edita={edita} onAcao={setAcao} />)}</div>}
           {anteriores.length > 0 && <div className="turma-desafio-historico">
             <h2 className="turma-desafio-subtitulo">Anteriores{medalhas ? ` · ${medalhas} ${medalhas === 1 ? 'medalha' : 'medalhas'}` : ''}</h2>
             <ul className="turma-painel-lista">{anteriores.map((desafio) => <ItemHistorico key={desafio.id} desafio={desafio} onAcao={setAcao} />)}</ul>
           </div>}
         </>}
-      {!ativa && <p className="turma-hint">Turma arquivada: reative a turma para criar desafios.</p>}
+      {!turmaAtiva && <p className="turma-hint">Turma arquivada: reative a turma para criar desafios.</p>}
       {criando && <NovoDesafioDialog escopo={escopo} turmaId={turmaId} onClose={() => setCriando(false)} onCriado={(desafio) => concluir(`Desafio de ${desafio.jogo_nome} criado.`)} />}
       {acao?.tipo === 'detalhe' && <DetalheDesafioDialog escopo={escopo} turmaId={turmaId} desafio={acao.desafio} onClose={() => setAcao(null)} />}
       {acao?.tipo === 'editar' && <EditarMetaDialog escopo={escopo} turmaId={turmaId} desafio={acao.desafio} onClose={() => setAcao(null)} onSalvo={() => concluir('Meta atualizada.')} />}

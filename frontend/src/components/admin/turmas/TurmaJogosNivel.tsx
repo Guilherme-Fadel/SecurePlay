@@ -11,6 +11,8 @@ interface TurmaJogosNivelProps {
   /** Escola escolhida pela plataforma; ausente para admin e professor. */
   empresaId?: number;
   ativa: boolean;
+  /** Suporte da plataforma: vê o nível sem salvar. */
+  somenteLeitura?: boolean;
   jogos: JogosDaTurma;
   onSalvo: (jogos: JogosDaTurma) => void;
 }
@@ -21,7 +23,7 @@ const valorDe = (nivel: NivelJogo | null | undefined, vazio: string) => (nivel ?
  * Nível dos jogos da turma (J8), na aba Jornada: professor vinculado e gestão. Sem trava, cada
  * aluno joga no próprio nível, ajustado pelo servidor. A faixa etária fica nos Dados da turma.
  */
-export function TurmaJogosNivel({ turmaId, empresaId, ativa, jogos, onSalvo }: TurmaJogosNivelProps) {
+export function TurmaJogosNivel({ turmaId, empresaId, ativa, somenteLeitura = false, jogos, onSalvo }: TurmaJogosNivelProps) {
   const [geral, setGeral] = useState(valorDe(jogos.nivel_jogos, 'auto'));
   const [porJogo, setPorJogo] = useState<Record<string, string>>(() => Object.fromEntries(JOGOS_COM_NIVEL.map(({ slug }) => [slug, valorDe(jogos.niveis_jogos[slug], 'turma')])));
   const [salvando, setSalvando] = useState(false);
@@ -56,7 +58,7 @@ export function TurmaJogosNivel({ turmaId, empresaId, ativa, jogos, onSalvo }: T
       {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       <form className="turma-form" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
-        <fieldset className="admin-form-grid" disabled={salvando || !ativa}>
+        <fieldset className="admin-form-grid" disabled={salvando || !ativa || somenteLeitura}>
           <label className="admin-console-setting-field"><span>Todos os jogos</span>
             <AppSelect aria-label="Nível de todos os jogos" value={geral} onChange={(event) => setGeral(event.target.value)}>
               <option value="auto">Automático</option>
@@ -72,7 +74,7 @@ export function TurmaJogosNivel({ turmaId, empresaId, ativa, jogos, onSalvo }: T
             </label>
           ))}
         </fieldset>
-        {ativa && <div className="admin-console-setting-actions">
+        {ativa && !somenteLeitura && <div className="admin-console-setting-actions">
           <AppButton type="submit" disabled={salvando || !alterado}>{salvando ? 'Salvando…' : 'Salvar nível'}</AppButton>
         </div>}
       </form>

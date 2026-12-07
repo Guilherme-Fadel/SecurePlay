@@ -11,7 +11,7 @@ import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { formatarAbertura } from '@/lib/brasiliaTime';
 import { listarTurmas, listarTurmasPlataforma, minhasTurmas, type FiltrosTurmas, type TurmaDaPlataforma, type TurmaResumo } from '@/services/turmas';
-import { anosLetivos, rotaTurma, type EscopoTurmas } from './turmaUi';
+import { anosLetivos, podeEstrutura, rotaTurma, type EscopoTurmas } from './turmaUi';
 import './turmas.css';
 
 /** Plataforma em /admin/turmas: escola escolhida no filtro (ou todas) e o próprio filtro, para a barra da grade. */
@@ -89,7 +89,7 @@ function TurmasDaEscola({ escopo, plataforma }: { escopo: EscopoTurmas; platafor
         error={query.error ? 'Não foi possível carregar as turmas.' : undefined}
         onRetry={query.refetch}
         empty={mensagemVazia(busca, ano, situacao)}
-        toolbar={<AdminListToolbar actions={<NovaTurma escopo={escopo} plataforma={plataforma} />}>
+        toolbar={<AdminListToolbar actions={podeEstrutura(escopo) ? <NovaTurma escopo={escopo} plataforma={plataforma} /> : undefined}>
           <AppSearchInput label="Buscar turmas" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(1); }} placeholder="Buscar pelo nome da turma" />
           {plataforma?.filtroEmpresa}
           <AppSelect aria-label="Filtrar por ano letivo" value={ano} onChange={(event) => { setAno(event.target.value); setPage(1); }}>
