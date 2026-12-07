@@ -12,6 +12,8 @@ import {
   TurmaPlatformGlobalController,
 } from './turma-platform.controller';
 import { JornadaController } from './jornada.controller';
+import { TurmaJogosController } from './turma-jogos.controller';
+import { TurmaJogosService } from './turma-jogos.service';
 import { ImportacaoAlunosController } from './importacao-alunos.controller';
 import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { JornadaEdicaoService } from './jornada-edicao.service';
@@ -42,6 +44,7 @@ import { MeuDesafioService } from './desafios/meu-desafio.service';
     TurmaPlatformController,
     TurmaPlatformGlobalController,
     JornadaController,
+    TurmaJogosController,
     TurmaAvisosAdminController,
     TurmaAvisosPlatformController,
     ImportacaoAlunosController,
@@ -59,6 +62,7 @@ import { MeuDesafioService } from './desafios/meu-desafio.service';
     TurmaService,
     TurmaAvisosService,
     JornadaEdicaoService,
+    TurmaJogosService,
     ImportacaoAlunosService,
     TarefasService,
     TarefasAvisosService,

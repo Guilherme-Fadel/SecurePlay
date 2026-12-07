@@ -17,6 +17,7 @@ import { TurmaAluno } from './entities/turma-aluno.entity';
 import { TurmaModulo } from './entities/turma-modulo.entity';
 import { TURMA_NAO_ENCONTRADA } from './turma-acesso.service';
 import { duplicado, nomeValido } from './turma-validacao';
+import { DadosTurma, aplicarJogos } from './turma-jogos';
 import {
   revogarConvitesDaTurma,
   vincularAlunosNaTurma,
@@ -37,7 +38,6 @@ import {
 const TURMA_ARQUIVADA = 'Turma arquivada';
 const NOME_DUPLICADO = 'Já existe uma turma com este nome neste ano';
 
-type DadosTurma = { nome: string; ano_letivo: number };
 type Evento = { acao: string; detalhes?: Record<string, unknown> };
 
 /** Gestão de turmas. `empresaId` já foi resolvido pelo controller (escola do admin ou rota da plataforma). */
@@ -129,14 +129,11 @@ export class TurmaService {
     try {
       return await this.dataSource.transaction(async (manager) => {
         const repository = manager.getRepository(Turma);
-        const turma = await repository.save(
-          repository.create({
-            empresa_id: empresaId,
-            nome,
-            ano_letivo: dto.ano_letivo,
-            ativa: true,
-          }),
-        );
+        const nova = repository.create({ empresa_id: empresaId, nome });
+        nova.ano_letivo = dto.ano_letivo;
+        nova.ativa = true;
+        const jogos = aplicarJogos(nova, dto);
+        const turma = await repository.save(nova);
         const catalogo = await manager.getRepository(Modulo).find({
           where: { active: true },
           order: { order: 'ASC', id: 'ASC' },
@@ -156,6 +153,7 @@ export class TurmaService {
             nome,
             ano_letivo: dto.ano_letivo,
             modulos: catalogo.length,
+            ...jogos,
           },
         });
         return this.resumo(manager, turma);
@@ -178,10 +176,11 @@ export class TurmaService {
         this.exigirAtiva(turma);
         turma.nome = nome;
         turma.ano_letivo = dto.ano_letivo;
+        const jogos = aplicarJogos(turma, dto);
         await manager.getRepository(Turma).save(turma);
         await this.registrar(manager, atorId, turma, {
           acao: 'turma.atualizada',
-          detalhes: { nome, ano_letivo: dto.ano_letivo },
+          detalhes: { nome, ano_letivo: dto.ano_letivo, ...jogos },
         });
         return this.resumo(manager, turma);
       });

@@ -155,6 +155,30 @@ describe('HTTP — gestão de turmas', () => {
     expect(service.criar).not.toHaveBeenCalled();
   });
 
+  it('faixa etária e nível dos jogos (J8): valores fechados, null destrava', async () => {
+    const criar = (extra: Record<string, unknown>) =>
+      chamar('POST', '/admin/empresa/turmas', 1, {
+        nome: '1º A',
+        ano_letivo: 2026,
+        ...extra,
+      });
+    expect((await criar({ faixa_etaria: '5-7' })).statusCode).toBe(400);
+    expect((await criar({ faixa_etaria: 7 })).statusCode).toBe(400);
+    expect((await criar({ nivel_jogos: 4 })).statusCode).toBe(400);
+    expect((await criar({ nivel_jogos: '2' })).statusCode).toBe(400);
+    expect(service.criar).not.toHaveBeenCalled();
+    expect(
+      (await criar({ faixa_etaria: '6-8', nivel_jogos: null })).statusCode,
+    ).toBe(201);
+    expect(service.criar).toHaveBeenLastCalledWith(1, 10, {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '6-8',
+      nivel_jogos: null,
+    });
+    expect((await criar({ nivel_jogos: 3 })).statusCode).toBe(201);
+  });
+
   it('valida a lista de alunos', async () => {
     expect(
       (
