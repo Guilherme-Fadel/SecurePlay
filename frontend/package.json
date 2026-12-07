@@ -25,6 +25,7 @@
     "test:admin-collectibles": "node --test scripts/test-admin-collectibles.cjs",
     "test:app-paths": "node --test scripts/test-app-paths.cjs",
     "test:turmas": "node --test scripts/test-turmas.cjs",
+    "test:nivel-jogo": "node --test scripts/test-nivel-jogo.cjs",
     "test:album-model": "node --test scripts/test-album-model.cjs",
     "test:collectibles-model": "node --test scripts/test-collectibles-model.cjs",
     "test:character-model": "node --test scripts/test-character-model.cjs",
