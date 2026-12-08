@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { LoginExternoModule } from './auth/externo/login-externo.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { ConfigModule } from '@nestjs/config/dist/config.module';
 import { BenefitsModule } from './benefits/benefits.module';
@@ -56,6 +57,7 @@ import { PainelSaudeModule } from './saude/painel-saude.module';
     RedisModule,
     DatabaseModule,
     AuthModule,
+    LoginExternoModule,
     UsuarioModule,
     BenefitsModule,
     NotificationModule,

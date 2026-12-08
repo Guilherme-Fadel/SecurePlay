@@ -113,6 +113,7 @@ describe('A7: suporte só lê (metadados de todas as rotas)', () => {
       'OwnCompanyRegistrationController',
       'ResponsaveisController',
       'AdminUsuarioAtividadeController',
+      'LoginExternoAdminController',
     ];
     const vazadas = rotas
       .filter(
