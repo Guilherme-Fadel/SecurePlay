@@ -25,6 +25,11 @@ import {
   type RelatorioInstituicao,
 } from './relatorio-instituicao.regras';
 import { limitesDoMes } from '../../../relatorios-email/relatorios-email-regras';
+import { relatorioBncc } from '../../../conteudo/bncc/bncc-relatorio';
+import type { LinhaBncc } from '../../../conteudo/bncc/bncc.regras';
+
+/** Relatório da tela e da planilha: o do e-mail mais a seção "BNCC" (R8). */
+export type RelatorioDaEscola = RelatorioInstituicao & { bncc: LinhaBncc[] };
 
 /**
  * Relatório da instituição para a direção (admin da escola) e a plataforma:
@@ -56,8 +61,18 @@ export class RelatorioInstituicaoService {
     empresaId: number,
     meses: MesesDoRelatorio,
     now = new Date(),
-  ): Promise<RelatorioInstituicao> {
-    return this.montar(empresaId, meses, janelaDeMeses(now, meses), now);
+  ): Promise<RelatorioDaEscola> {
+    const janela = janelaDeMeses(now, meses);
+    const relatorio = await this.montar(empresaId, meses, janela, now);
+    const e = new EscopoPainel(this.dataSource, empresaId, now);
+    // BNCC: aulas da jornada das turmas ativas; conclusões e quizzes do período
+    // (início do mês mais antigo, meia-noite de Brasília, até agora).
+    const bncc = await relatorioBncc(this.dataSource, {
+      turmaIds: relatorio.turmas.map((t) => t.id),
+      alunos: { sql: e.alunos, params: e.p() },
+      periodo: { inicio: janela.inicio, fim: now },
+    });
+    return { ...relatorio, bncc };
   }
 
   /**
@@ -135,7 +150,10 @@ export class RelatorioInstituicaoService {
       detalhes: {
         tipo: 'instituicao',
         meses,
-        linhas: relatorio.porMes.length + relatorio.turmas.length,
+        linhas:
+          relatorio.porMes.length +
+          relatorio.turmas.length +
+          relatorio.bncc.length,
         dados_pessoais: false,
       },
     });

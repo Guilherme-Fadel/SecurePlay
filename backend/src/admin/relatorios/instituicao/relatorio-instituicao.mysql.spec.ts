@@ -84,6 +84,13 @@ async function relatorioFixture() {
   await source.query(`CREATE TABLE arcade_run (
     id int AUTO_INCREMENT PRIMARY KEY, usuario_id int NOT NULL, slug varchar(80) NOT NULL,
     completed tinyint NOT NULL DEFAULT 0, submitted_at datetime(6) NULL, KEY ix_run_usuario (usuario_id))`);
+  // BNCC (R8): só as colunas lidas pela seção do relatório.
+  await source.query(`CREATE TABLE bncc_habilidade (
+    id int AUTO_INCREMENT PRIMARY KEY, codigo varchar(20) NOT NULL UNIQUE,
+    descricao varchar(600) NOT NULL, eixo varchar(100) NOT NULL DEFAULT '')`);
+  await source.query(`CREATE TABLE aula_bncc (
+    aula_versao_id int NOT NULL, habilidade_id int NOT NULL,
+    PRIMARY KEY (aula_versao_id, habilidade_id))`);
   return source;
 }
 
@@ -387,5 +394,80 @@ turmaIntegration('Relatório da instituição — MySQL descartável', () => {
       tipo: 'instituicao',
       dados_pessoais: false,
     });
+  });
+
+  it('seção BNCC: por habilidade das aulas da jornada, só números do período', async () => {
+    const [aula1, aula2] = massa.aulas;
+    await source.getRepository(TurmaModulo).save({
+      turma_id: turmaId,
+      modulo_id: massa.m1.id,
+      posicao: 1,
+    });
+    await source.query(
+      'UPDATE aula SET versao_publicada_id = CASE id WHEN ? THEN 900001 ELSE 900002 END WHERE id IN (?)',
+      [aula1.id, [aula1.id, aula2.id]],
+    );
+    await source.query(
+      `INSERT INTO bncc_habilidade (id, codigo, descricao, eixo) VALUES
+       (701, 'CG5', '=HYPERLINK("x")', 'Competência geral'), (702, 'EF15LP01', 'Ler', 'Língua Portuguesa')`,
+    );
+    await source.query(
+      'INSERT INTO aula_bncc (aula_versao_id, habilidade_id) VALUES (900001, 701), (900002, 701), (900001, 702)',
+    );
+    // As notas já semeadas (80 do A1 e 60 do A2) passam a ser destas aulas.
+    await source.query(
+      `UPDATE activity_completion SET activity_id = CASE usuario_id WHEN ? THEN ? ELSE ? END
+        WHERE activity_type = 'lesson_quiz' AND usuario_id IN (?)`,
+      [
+        massa.alunoA1.id,
+        aula1.id,
+        aula2.id,
+        [massa.alunoA1.id, massa.alunoA2.id],
+      ],
+    );
+
+    const r = await service.relatorio(massa.escolaA.id, 6, AGORA);
+    // 2 alunos ativos na turma (o bloqueado não conta); A1 concluiu a aula 1 e
+    // A2 a aula 2. O aluno da outra escola não entra.
+    expect(r.bncc).toEqual([
+      expect.objectContaining({
+        codigo: 'CG5',
+        aulas: 2,
+        conclusao: 50,
+        acertoQuiz: 70,
+        quizzes: 2,
+      }),
+      expect.objectContaining({
+        codigo: 'EF15LP01',
+        aulas: 1,
+        conclusao: 50,
+        acertoQuiz: 80,
+        quizzes: 1,
+      }),
+    ]);
+    // Janela de janeiro a março de 2027: as conclusões e notas ficam fora.
+    const depois = await service.relatorio(
+      massa.escolaA.id,
+      3,
+      new Date('2027-03-06T12:00:00-03:00'),
+    );
+    expect(depois.bncc.find((l) => l.codigo === 'EF15LP01')).toMatchObject({
+      aulas: 1,
+      conclusao: 0,
+      acertoQuiz: null,
+    });
+    // A outra escola não tem a turma na jornada: seção vazia.
+    expect((await service.relatorio(massa.escolaB.id, 6, AGORA)).bncc).toEqual(
+      [],
+    );
+
+    const arquivo = await service.planilha(
+      massa.escolaA.id,
+      massa.adminA.id,
+      6,
+    );
+    expect(arquivo.conteudo).toContain('BNCC: habilidades');
+    expect(arquivo.conteudo).toContain(`CG5;"'=HYPERLINK(""x"")"`);
+    expect(arquivo.conteudo).not.toContain(massa.alunoA1.name);
   });
 });
