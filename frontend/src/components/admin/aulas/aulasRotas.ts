@@ -1,7 +1,7 @@
 /** Rotas do construtor no console: módulos (`/admin/modulos`) e o editor de aula (`/admin/aulas/:id`). */
 
 export type PassoEditor = 'dados' | 'conteudo' | 'quiz' | 'publicar';
-export type AbaModulo = 'aulas' | 'dados' | 'plano';
+export type AbaModulo = 'aulas' | 'dados';
 
 export const PASSOS: readonly { id: PassoEditor; rotulo: string }[] = [
   { id: 'dados', rotulo: 'Dados' },
@@ -26,11 +26,11 @@ export type RotaModulos =
   | { tipo: 'novo' }
   | { tipo: 'modulo'; moduloId: number; aba: AbaModulo };
 
-/** `/admin/modulos`, `/admin/modulos/novo` e `/admin/modulos/7/dados` (ou `/plano`); outras rotas devolvem null. */
+/** `/admin/modulos`, `/admin/modulos/novo` e `/admin/modulos/7/dados`; outras rotas devolvem null. */
 export function rotaDosModulos(pathname: string): RotaModulos | null {
   if (/^\/admin\/modulos\/?$/.test(pathname)) return { tipo: 'lista' };
   if (/^\/admin\/modulos\/novo\/?$/.test(pathname)) return { tipo: 'novo' };
-  const m = /^\/admin\/modulos\/([1-9]\d{0,9})(?:\/(aulas|dados|plano))?\/?$/.exec(pathname);
+  const m = /^\/admin\/modulos\/([1-9]\d{0,9})(?:\/(aulas|dados))?\/?$/.exec(pathname);
   if (!m) return null;
   return { tipo: 'modulo', moduloId: Number(m[1]), aba: (m[2] as AbaModulo | undefined) ?? 'aulas' };
 }

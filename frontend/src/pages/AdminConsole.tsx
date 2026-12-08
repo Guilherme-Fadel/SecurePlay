@@ -21,6 +21,8 @@ import { SchoolPilotManagementTab } from '@/components/admin/SchoolPilotManageme
 import { AdminConsoleSettings, type AdminConsoleSettingsKind } from '@/components/admin/console/AdminConsoleSettings';
 import { hasAdminConsoleAccess, resolveAdminConsoleScope, adminConsolePath, resolveConsolePage, initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
 import { TurmasPage } from '@/components/admin/turmas/TurmasPage';
+import { PlanosPage } from '@/components/admin/planos/PlanosPage';
+import { PlanoPage } from '@/components/admin/planos/PlanoPage';
 import { permissoesDeTurma } from '@/components/admin/turmas/turmaUi';
 import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
 import { JogosPage } from '@/components/admin/jogos/JogosPage';
@@ -155,6 +157,10 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   const somenteLeitura = scope.kind === 'platform' && scope.somenteLeitura === true;
   const pageId = resolveConsolePage(location.pathname).id;
   const turmaPage = ['classes', 'new-class', 'class-detail'].includes(pageId);
+  // Planos (P6): biblioteca da escola; professor, coordenação e direção. A plataforma não escreve planos.
+  if (['plans', 'plan-detail'].includes(pageId) && !location.pathname.startsWith('/admin/empresas')) return scope.kind === 'platform'
+    ? <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Os planos são escritos pelos professores e pela gestão de cada escola.</p><Link to="/admin/inicio">Voltar</Link></section>
+    : pageId === 'plans' ? <PlanosPage gestao={scope.kind === 'company'} /> : <PlanoPage />;
   // Professor: só as próprias turmas; qualquer outra rota volta para elas.
   if (scope.kind === 'teacher') return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: false }} /> : <Navigate to="/admin/turmas" replace />;
   // Coordenação: todas as turmas da escola (sem estrutura nem gestão de alunos); pessoas e configurações são da direção.

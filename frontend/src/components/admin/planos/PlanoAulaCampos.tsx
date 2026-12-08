@@ -6,7 +6,7 @@ import { uploadErrorText } from '@/components/admin/collectibles/ArtUploadField'
 import { SeletorBncc } from '@/components/admin/bncc/SeletorBncc';
 import type { HabilidadeBncc } from '@/services/bncc';
 import type { Pagina } from '@/services/jogosAdmin';
-import { enviarMaterialPlano, MATERIAL_ACEITO, PLANO_LIMITES as L, type MaterialPlano, type PassoRoteiro, type PlanoAulaDocumento } from '@/services/planosAula';
+import { enviarMaterialPlano, MATERIAL_ACEITO, PLANO_LIMITES as L, type MaterialPlano, type PassoRoteiro, type PlanoAulaDocumento, type TipoPlano } from '@/services/planosAula';
 
 const AJUDA_TEXTO = 'Texto simples: deixe uma linha em branco entre parágrafos e comece a linha com "- " para fazer lista.';
 
@@ -23,16 +23,14 @@ function mover<T>(lista: T[], i: number, passo: -1 | 1): T[] {
 }
 
 interface CamposProps {
-  moduloId: number;
+  /** Plano de módulo ou de uma aula (muda só o rótulo do objetivo). */
+  tipo: TipoPlano;
   doc: PlanoAulaDocumento;
   bncc: HabilidadeBncc[];
   erros: Record<string, string>;
   onDoc: (doc: PlanoAulaDocumento) => void;
   onBncc: (lista: HabilidadeBncc[]) => void;
-  /** Plano da turma: só os materiais que já existem (renomear ou tirar), sem enviar arquivo novo. */
-  materiaisFixos?: boolean;
-  ajudaBncc?: string;
-  buscarBncc?: (busca: string, page: number) => Promise<Pagina<HabilidadeBncc>>;
+  buscarBncc: (busca: string, page: number) => Promise<Pagina<HabilidadeBncc>>;
 }
 
 function Passo({ passo, i, total, erros, onChange, onMover, onRemover }: {
@@ -65,8 +63,8 @@ function Passo({ passo, i, total, erros, onChange, onMover, onRemover }: {
   </li>;
 }
 
-function Material({ moduloId, material, i, erros, fixo, onChange, onRemover }: {
-  moduloId: number; material: MaterialPlano; i: number; erros: Record<string, string>; fixo?: boolean; onChange: (m: MaterialPlano) => void; onRemover: () => void;
+function Material({ material, i, erros, onChange, onRemover }: {
+  material: MaterialPlano; i: number; erros: Record<string, string>; onChange: (m: MaterialPlano) => void; onRemover: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
@@ -77,7 +75,7 @@ function Material({ moduloId, material, i, erros, fixo, onChange, onRemover }: {
     setEnviando(true);
     setErro(undefined);
     try {
-      const chave = await enviarMaterialPlano(moduloId, arquivo);
+      const chave = await enviarMaterialPlano(arquivo);
       onChange({ ...material, arquivo: chave, nome: material.nome || arquivo.name.replace(/\.[^.]+$/, '').slice(0, L.nomeMaterial) });
     } catch (falha) { setErro(uploadErrorText(falha)); } finally { setEnviando(false); }
   };
@@ -88,27 +86,27 @@ function Material({ moduloId, material, i, erros, fixo, onChange, onRemover }: {
       <AppInput value={material.nome} maxLength={L.nomeMaterial} aria-invalid={erros[`${caminho}.nome`] ? true : undefined} onChange={(e) => onChange({ ...material, nome: e.target.value })} />
       <FieldError>{erros[`${caminho}.nome`]}</FieldError>
     </label>
-    {fixo ? <small className="plano-material-fixo">{material.arquivo?.endsWith('.pdf') ? 'PDF' : 'Imagem'} do plano da SecurePlay</small> : <div className="aula-midia">
+    <div className="aula-midia">
       <div className="aula-midia-estado"><span className={material.arquivo ? 'is-ok' : 'is-vazio'}>{material.arquivo ? (material.arquivo.endsWith('.pdf') ? 'PDF enviado' : 'Imagem enviada') : 'Nenhum arquivo'}</span></div>
       <div className="aula-midia-acoes">
         <AppButton variant="ghost" size="control" aria-label={`${material.arquivo ? 'Trocar' : 'Enviar'} arquivo do material ${i + 1}`} disabled={enviando} onClick={() => input.current?.click()}>{enviando ? 'Enviando…' : material.arquivo ? 'Trocar arquivo' : 'Enviar arquivo'}</AppButton>
         <small>{MATERIAL_ACEITO.rotulo}</small>
       </div>
       <input ref={input} className="collectible-art-file" type="file" accept={Object.keys(MATERIAL_ACEITO.tipos).join(',')} tabIndex={-1} aria-hidden="true" onChange={(event) => void escolher(event.target.files?.[0])} />
-    </div>}
+    </div>
     <FieldError>{erro ?? erros[`${caminho}.arquivo`]}</FieldError>
     <span className="aula-ordem"><AppButton variant="ghost" size="sm" onClick={onRemover}>Remover material</AppButton></span>
   </li>;
 }
 
-/** Campos do plano de aula: objetivo, roteiro com tempos, atividade offline, perguntas, material e BNCC. */
-export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc, materiaisFixos = false, ajudaBncc = 'Aparecem no plano que o professor imprime.', buscarBncc }: CamposProps) {
+/** Campos do plano: objetivo, roteiro com tempos, atividade offline, perguntas, material e BNCC. */
+export function PlanoAulaCampos({ tipo, doc, bncc, erros, onDoc, onBncc, buscarBncc }: CamposProps) {
   const set = (patch: Partial<PlanoAulaDocumento>) => onDoc({ ...doc, ...patch });
   const total = doc.roteiro.reduce((soma, p) => soma + p.minutos, 0);
   return <>
     <section className="admin-console-settings-card" aria-label="Objetivo e atividade offline">
       <div className="admin-form-grid collectible-form-grid">
-        <label className="admin-console-setting-field is-wide"><span>Objetivo da aula</span>
+        <label className="admin-console-setting-field is-wide"><span>{tipo === 'modulo' ? 'Objetivo do módulo' : 'Objetivo da aula'}</span>
           <textarea className="app-text-input collectible-textarea" rows={2} maxLength={L.objetivo} value={doc.objetivo} aria-invalid={erros.objetivo ? true : undefined} onChange={(e) => set({ objetivo: e.target.value })} />
           <FieldError>{erros.objetivo}</FieldError>
         </label>
@@ -129,7 +127,7 @@ export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc, mat
       {doc.roteiro.length < L.passos && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ roteiro: [...doc.roteiro, { id: idLivre('passo', doc.roteiro), titulo: '', minutos: 10, descricao: '' }] })}>Adicionar passo</AppButton></div>}
     </section>
     <section className="admin-console-settings-card" aria-label="Perguntas para discussão">
-      <p className="aula-status-linha"><strong>Perguntas para discussão</strong> · uma por linha, até {L.perguntas}.</p>
+      <p className="aula-status-linha"><strong>Perguntas para discussão</strong> · opcional, uma por linha, até {L.perguntas}.</p>
       <ol className="plano-linhas">{doc.perguntas.map((pergunta, i) => <li key={i} className="plano-linha">
         <strong>Pergunta {i + 1}</strong>
         <AppInput aria-label={`Pergunta ${i + 1}`} value={pergunta} maxLength={L.pergunta} aria-invalid={erros[`perguntas[${i}]`] ? true : undefined} onChange={(e) => set({ perguntas: doc.perguntas.map((x, j) => (j === i ? e.target.value : x)) })} />
@@ -138,15 +136,15 @@ export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc, mat
       </li>)}</ol>
       {doc.perguntas.length < L.perguntas && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ perguntas: [...doc.perguntas, ''] })}>Adicionar pergunta</AppButton></div>}
     </section>
-    {(!materiaisFixos || doc.materiais.length > 0) && <section className="admin-console-settings-card" aria-label="Material para imprimir">
-      <p className="aula-status-linha"><strong>Material para imprimir</strong> · {materiaisFixos ? 'os arquivos do plano da SecurePlay; você pode renomear ou tirar.' : `até ${L.materiais} arquivos.`}</p>
-      <ol className="plano-linhas">{doc.materiais.map((material, i) => <Material key={material.id} moduloId={moduloId} material={material} i={i} erros={erros} fixo={materiaisFixos}
+    <section className="admin-console-settings-card" aria-label="Material para imprimir">
+      <p className="aula-status-linha"><strong>Material para imprimir</strong> · opcional, até {L.materiais} arquivos.</p>
+      <ol className="plano-linhas">{doc.materiais.map((material, i) => <Material key={material.id} material={material} i={i} erros={erros}
         onChange={(m) => set({ materiais: doc.materiais.map((x, j) => (j === i ? m : x)) })}
         onRemover={() => set({ materiais: doc.materiais.filter((_, j) => j !== i) })} />)}</ol>
-      {!materiaisFixos && doc.materiais.length < L.materiais && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ materiais: [...doc.materiais, { id: idLivre('material', doc.materiais), nome: '', arquivo: null }] })}>Adicionar material</AppButton></div>}
-    </section>}
+      {doc.materiais.length < L.materiais && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ materiais: [...doc.materiais, { id: idLivre('material', doc.materiais), nome: '', arquivo: null }] })}>Adicionar material</AppButton></div>}
+    </section>
     <section className="admin-console-settings-card" aria-label="Habilidades da BNCC do plano">
-      <SeletorBncc rotulo="Habilidades da BNCC" ajuda={ajudaBncc} selecionadas={bncc} onChange={onBncc} buscar={buscarBncc} />
+      <SeletorBncc rotulo="Habilidades da BNCC" ajuda="Opcional. Aparecem no plano impresso." selecionadas={bncc} onChange={onBncc} buscar={buscarBncc} />
       <FieldError>{erros.bncc}</FieldError>
     </section>
   </>;

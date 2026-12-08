@@ -44,7 +44,7 @@ export function adminConsolePath(routeId: AdminConsoleRouteId): string {
   return adminConsoleRoutes[routeId].path;
 }
 
-export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'achievements' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'account' | 'unavailable' | 'system-health' | 'bncc';
+export type ConsolePageId = 'overview' | 'companies' | 'new-company' | 'edit-company' | 'summary' | 'users' | 'edit-user' | 'nicknames' | 'invitations' | 'new-invitation' | 'data' | 'appearance' | 'features' | 'audit-settings' | 'audit-events' | 'pilots' | 'new-pilot' | 'edit-pilot' | 'classes' | 'new-class' | 'class-detail' | 'collectibles' | 'achievements' | 'game-content' | 'lessons' | 'modules' | 'new-module' | 'module-detail' | 'lesson-editor' | 'school-report' | 'account' | 'unavailable' | 'system-health' | 'bncc' | 'plans' | 'plan-detail';
 const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; list?: boolean }> = [
   { pattern: /^\/admin\/(?:inicio|visao-geral)\/?$/, id: 'overview', title: 'Visão geral' },
   { pattern: /^\/admin\/empresas\/?$/, id: 'companies', title: 'Cadastro de empresas', list: true },
@@ -70,9 +70,11 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/aulas\/?$/, id: 'lessons', title: 'Módulos' },
   { pattern: /^\/admin\/modulos\/?$/, id: 'modules', title: 'Módulos', list: true },
   { pattern: /^\/admin\/modulos\/novo\/?$/, id: 'new-module', title: 'Novo módulo' },
-  { pattern: /^\/admin\/modulos\/[1-9]\d*(?:\/(?:aulas|dados|plano))?\/?$/, id: 'module-detail', title: 'Módulo' },
+  { pattern: /^\/admin\/modulos\/[1-9]\d*(?:\/(?:aulas|dados))?\/?$/, id: 'module-detail', title: 'Módulo' },
   { pattern: /^\/admin\/aulas\/[1-9]\d*(?:\/(?:dados|conteudo|quiz|publicar))?\/?$/, id: 'lesson-editor', title: 'Editar aula' },
   { pattern: /^\/admin\/conteudo\/bncc\/?$/, id: 'bncc', title: 'BNCC' },
+  { pattern: /^\/admin\/planos(?:\/(?:modulo|aula))?\/?$/, id: 'plans', title: 'Planos', list: true },
+  { pattern: /^\/admin\/planos\/(?:novo|[1-9]\d*)\/?$/, id: 'plan-detail', title: 'Plano' },
   { pattern: /^\/admin\/relatorios\/escola\/?$/, id: 'school-report', title: 'Relatório da escola' },
   { pattern: /^\/admin\/plataforma\/saude\/?$/, id: 'system-health', title: 'Saúde do sistema' },
   { pattern: /^\/admin\/conta\/?$/, id: 'account', title: 'Minha conta' },

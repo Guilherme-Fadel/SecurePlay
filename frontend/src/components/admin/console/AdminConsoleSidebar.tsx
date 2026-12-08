@@ -25,6 +25,10 @@ function IconeBncc({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: n
 function IconeSaude({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12h4l3-7 4 14 3-7h4" /></svg>;
 }
+/** Desenho próprio (prancheta com linhas), no mesmo traço dos demais itens. */
+function IconePlano({ size = 17, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" /></svg>;
+}
 interface Item { label: string; to: string; icon: LucideIcon | typeof IconeRelatorio; active: boolean; }
 export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { scope: AdminConsoleScope; collapsed?: boolean; onToggle?: () => void }) {
   const location = useLocation();
@@ -37,17 +41,18 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
   const conteudo = platform && !scope.somenteLeitura;
   const coordenacao = scope.kind === 'company' && scope.coordenacao === true;
   const turmas = ['classes', 'new-class', 'class-detail'].includes(page);
+  const planos = { label: 'Planos', to: '/admin/planos/modulo', icon: IconePlano, active: page === 'plans' || page === 'plan-detail' };
   // Professor só gerencia as próprias turmas; o restante do console é da gestão.
   const companies = ['companies', 'new-company', 'edit-company', 'data', 'summary', 'appearance', 'features'].includes(page);
   // Ordem pensada pela frequência de uso: painel, pessoas, ensino; cadastro e auditoria ficam no fim.
   // Professor só gerencia as próprias turmas; o restante do console é da gestão.
   const conta = { label: 'MINHA CONTA', items: [{ label: 'Minha conta', to: '/admin/conta', icon: IconeConta, active: page === 'account' }] };
   const groups: { label?: string; items: Item[] }[] = scope.kind === 'teacher' ? [
-    { label: 'TURMAS', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
+    { label: 'ENSINO', items: [{ label: 'Minhas turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }, planos] },
     conta,
   ] : coordenacao ? [
     // Coordenação: turmas e relatório da escola; pessoas e configurações ficam com a direção.
-    { label: 'ENSINO', items: [{ label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }] },
+    { label: 'ENSINO', items: [{ label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas }, planos] },
     { label: 'RELATÓRIOS', items: [{ label: 'Relatório da escola', to: '/admin/relatorios/escola', icon: IconeRelatorio, active: page === 'school-report' }] },
     conta,
   ] : [
@@ -61,6 +66,7 @@ export function AdminConsoleSidebar({ scope, collapsed = false, onToggle }: { sc
     // ENSINO reúne o que o aluno usa: turmas e, na plataforma, o conteúdo (Aulas entra entre Turmas e Colecionáveis).
     { label: 'ENSINO', items: [
       { label: 'Turmas', to: '/admin/turmas', icon: BookOpen, active: turmas },
+      ...(platform ? [] : [planos]),
       ...(conteudo ? [
         { label: 'Módulos', to: '/admin/modulos', icon: Library, active: ['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(page) },
         { label: 'Jogos', to: '/admin/jogos/perguntas', icon: Gamepad2, active: page === 'game-content' },

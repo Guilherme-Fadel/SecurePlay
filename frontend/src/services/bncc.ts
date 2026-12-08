@@ -24,9 +24,6 @@ export const listarHabilidades = async (busca: string, page: number, situacao: '
   (await api.get(BASE, { params: { ...(busca.trim() ? { busca: busca.trim() } : {}), page, situacao } })).data;
 
 /** Catálogo (só ativas) para quem adapta o plano de aula da turma: professor, coordenação, direção. */
-export const listarHabilidadesDaTurma = async (turmaId: number, busca: string, page: number): Promise<Pagina<HabilidadeBncc>> =>
-  (await api.get(`/turmas/${turmaId}/bncc/catalogo`, { params: { ...(busca.trim() ? { busca: busca.trim() } : {}), page } })).data;
-
 export const criarHabilidade = async (dados: DadosHabilidade): Promise<HabilidadeBncc> => (await api.post(BASE, dados)).data;
 
 export const atualizarHabilidade = async (id: number, dados: DadosHabilidade): Promise<HabilidadeBncc> => (await api.patch(`${BASE}/${id}`, dados)).data;

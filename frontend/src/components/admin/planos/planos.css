@@ -49,3 +49,17 @@
 /* A janela cabe na tela: o conteúdo rola por dentro e o rodapé de salvar fica sempre à vista. */
 .plano-turma { max-height: calc(100dvh - 150px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 @media print { body.imprimindo-plano .plano-turma { max-height: none; overflow: visible; } }
+
+/* Biblioteca de planos: rodapé de salvar fixo no fim da tela, turmas vinculadas e leitura na página. */
+.plano-rodape { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; padding: 12px 0; background: var(--admin-console-surface, var(--surface)); border-top: 1px solid var(--admin-console-border, var(--border)); }
+.plano-rodape-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.plano-turmas { scroll-margin-top: 16px; }
+.plano-turmas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.plano-turmas-lista .aula-check { align-items: flex-start; padding: 10px 12px; border: 1px solid var(--admin-console-border); border-radius: 8px; }
+.plano-turmas-lista .aula-check > span { display: grid; gap: 2px; }
+.plano-turmas-lista small { color: var(--admin-console-muted); font-size: 12px; }
+.plano-turmas-lista .is-desabilitada { opacity: .6; }
+.plano-turmas-vazio { margin: 0; color: var(--admin-console-muted); font-size: 14px; }
+.plano-pagina { max-height: none; overflow: visible; }
+.plano-pagina-corpo { display: grid; gap: 16px; }
+.turma-aula-acoes .app-button, .turma-modulo-acoes .app-button { white-space: nowrap; }
