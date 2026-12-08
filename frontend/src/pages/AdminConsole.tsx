@@ -24,6 +24,7 @@ import { TurmasPage } from '@/components/admin/turmas/TurmasPage';
 import { permissoesDeTurma } from '@/components/admin/turmas/turmaUi';
 import { TurmasListPage } from '@/components/admin/turmas/TurmasListPage';
 import { JogosPage } from '@/components/admin/jogos/JogosPage';
+import { BnccPage } from '@/components/admin/bncc/BnccPage';
 import { CollectiblesPage } from '@/components/admin/collectibles/CollectiblesPage';
 import { AchievementsPage } from '@/components/admin/achievements/AchievementsPage';
 import { AulasPage } from '@/components/admin/aulas/AulasPage';
@@ -147,11 +148,13 @@ function AdminConsolePage({ isOverview, scope, companyId }: { isOverview: boolea
   if (scope.kind === 'teacher') return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: false }} /> : <Navigate to="/admin/turmas" replace />;
   // Coordenação: todas as turmas da escola (sem estrutura nem gestão de alunos); pessoas e configurações são da direção.
   if (scope.kind === 'company' && scope.coordenacao) return turmaPage && !location.pathname.startsWith('/admin/empresas') ? <TurmasPage escopo={{ base: '/admin', gestao: true, ...permissoesDeTurma('coordinator') }} /> : <Navigate to="/admin/turmas" replace />;
-  if (somenteLeitura && (['collectibles', 'achievements', 'game-content', 'lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor', 'new-company', 'new-pilot', 'new-invitation', 'new-class'].includes(pageId) || location.pathname.endsWith('/pessoas/convites/novo'))) return <section className="admin-console-unavailable" role="alert"><h1>Acesso somente leitura</h1><p>Esta conta consulta o console sem criar nem alterar registros.</p><Link to="/admin/inicio">Voltar</Link></section>;
+  if (somenteLeitura && (['collectibles', 'achievements', 'game-content', 'bncc', 'lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor', 'new-company', 'new-pilot', 'new-invitation', 'new-class'].includes(pageId) || location.pathname.endsWith('/pessoas/convites/novo'))) return <section className="admin-console-unavailable" role="alert"><h1>Acesso somente leitura</h1><p>Esta conta consulta o console sem criar nem alterar registros.</p><Link to="/admin/inicio">Voltar</Link></section>;
   // Colecionáveis e conquistas são da plataforma; o backend também exige platform_admin. A própria página abre os formulários de item e de kit.
   if (['collectibles', 'achievements'].includes(resolveConsolePage(location.pathname).id)) return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? (resolveConsolePage(location.pathname).id === 'achievements' ? <AchievementsPage /> : <CollectiblesPage />) : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Colecionáveis e conquistas são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   // Conteúdo dos jogos: da plataforma; o backend também exige platform_admin.
   if (resolveConsolePage(location.pathname).id === 'game-content') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <JogosPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>O conteúdo dos jogos é gerido pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
+  // Catálogo da BNCC: conteúdo da plataforma; o backend também exige platform_admin.
+  if (resolveConsolePage(location.pathname).id === 'bncc') return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <BnccPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>O catálogo da BNCC é gerido pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   // Construtor de aulas: conteúdo da plataforma; o backend também exige platform_admin.
   if (['lessons', 'modules', 'new-module', 'module-detail', 'lesson-editor'].includes(resolveConsolePage(location.pathname).id)) return isPlatform && companyId === null && !location.pathname.startsWith('/admin/empresas') ? <AulasPage /> : <section className="admin-console-unavailable" role="alert"><h1>Acesso indisponível</h1><p>Módulos e aulas são geridos pela plataforma.</p><Link to="/admin/inicio">Voltar</Link></section>;
   // Saúde do sistema: da plataforma; o backend também exige platform_admin.

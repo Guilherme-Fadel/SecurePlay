@@ -1,0 +1,17 @@
+/* BNCC no console: catálogo e seletor das aulas e planos; mesmos traços das listas do construtor. */
+.bncc-seletor { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bncc-seletor legend { margin-bottom: 6px; color: var(--admin-console-text); font-size: 13px; font-weight: 600; }
+.bncc-seletor > small, .bncc-contagem, .bncc-vazio { margin: 0; color: var(--admin-console-muted); font-size: 12px; }
+.bncc-marcadas, .bncc-resultados { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--admin-console-border); border-radius: 8px; }
+.bncc-marcadas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 10px; border-top: 1px solid var(--admin-console-border); font-size: 13px; line-height: 1.4; }
+.bncc-marcadas li:first-child, .bncc-resultados li:first-child { border-top: 0; }
+.bncc-marcadas li.is-inativa { color: var(--admin-console-muted); }
+.bncc-marcadas strong, .bncc-resultados strong { font-variant-numeric: tabular-nums; }
+.bncc-resultados { max-height: 260px; overflow-y: auto; }
+.bncc-resultados li { border-top: 1px solid var(--admin-console-border); }
+.bncc-resultados button { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 2px 10px; width: 100%; padding: 8px 10px; border: 0; border-left: 3px solid transparent; background: none; color: var(--admin-console-text); font-size: 13px; line-height: 1.4; text-align: left; cursor: pointer; }
+.bncc-resultados button:hover:not(:disabled) { background: var(--admin-console-soft); }
+.bncc-resultados button[aria-pressed='true'] { border-left-color: var(--primary); background: var(--admin-console-soft); }
+.bncc-resultados button:disabled { color: var(--admin-console-muted); cursor: not-allowed; }
+.bncc-resultados small { grid-column: 2; color: var(--admin-console-muted); font-size: 12px; }
+.bncc-marcadas span, .bncc-resultados span { font-size: 13px; }
