@@ -36,7 +36,9 @@ enquanto faltar o cliente OAuth no Render ou o domínio da escola nas Configura�
 
 Vínculos: a própria pessoa desvincula em **Minha conta** (`/admin/conta`), confirmando a
 senha atual. A direção da escola vê e remove o vínculo de alguém da escola na ficha do
-usuário (Pessoas > Usuários > editar). A anonimização da LGPD apaga o vínculo. Eventos na
+usuário (Pessoas > Usuários > editar); isso também encerra as sessões abertas da pessoa.
+Trocar o e-mail da conta apaga o vínculo (a conta Google antiga deixa de abrir a conta).
+A anonimização da LGPD apaga o vínculo. Eventos na
 auditoria: `login_google.vinculado`, `login_google.desvinculado`,
 `login_google.dominios_alterados`.
 
