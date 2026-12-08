@@ -9,6 +9,7 @@ import { mensagemDeErro } from '@/components/admin/turmas/turmaUi';
 import { restaurarVersao } from '@/services/adminAulas';
 import { EditorConteudo } from './EditorConteudo';
 import { EditorDados } from './EditorDados';
+import { SeletorBncc } from '@/components/admin/bncc/SeletorBncc';
 import { EditorPublicar } from './EditorPublicar';
 import { EditorQuiz } from './EditorQuiz';
 import { aulaPath, moduloPath, MODULOS_PATH, PASSOS, type PassoEditor } from './aulasRotas';
@@ -68,6 +69,9 @@ export function AulaEditorPage({ aulaId, passo }: { aulaId: number; passo: Passo
     {mensagem && <AdminFeedback variant="error">{mensagem}{estado === 'conflito' && <> <button type="button" className="aula-link" onClick={() => void rascunho.recarregar()}>Recarregar</button></>}</AdminFeedback>}
     <div className="collectible-form-scroll">
       {passo === 'dados' && <EditorDados aula={detalhe.aula} onSalvo={rascunho.atualizarAula} onSujo={setDadosSujos} />}
+      {passo === 'dados' && documento && <section className="admin-console-settings-card" aria-label="Habilidades da BNCC da aula">
+        <SeletorBncc rotulo="Habilidades da BNCC" ajuda="Salvas com o rascunho e publicadas junto com a aula. Entram na seção BNCC do relatório da turma e do relatório da escola." selecionadas={rascunho.bncc} onChange={rascunho.editarBncc} />
+      </section>}
       {precisaDocumento && !documento && <SemRascunho aulaId={aulaId} numero={detalhe.publicada?.numero ?? null} onAberto={rascunho.recarregar} />}
       {passo === 'conteudo' && documento && <EditorConteudo aulaId={aulaId} documento={documento} erros={erros} ativa={etapaAtiva} onAtiva={setEtapaAtiva} onChange={rascunho.editar} />}
       {passo === 'quiz' && documento && <EditorQuiz documento={documento} erros={erros} onChange={rascunho.editar} />}
