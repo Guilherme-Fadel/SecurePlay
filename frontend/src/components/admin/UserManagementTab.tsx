@@ -3,6 +3,7 @@ import { AdminFeedback } from './console/AdminFeedback';
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Ban, Copy, Eye, KeyRound, Pencil, Plus, RotateCcw, ShieldAlert, UsersRound, X } from 'lucide-react';
 import { MfaRecoveryDialog } from './MfaRecoveryDialog';
+import { UsuarioLoginGooglePanel } from './usuarios/UsuarioLoginGooglePanel';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
@@ -307,6 +308,8 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
             </div>
           </form>}
           {escopoInstituicao && usuarioId && <UsuarioAtividadePanel usuarioId={usuarioId} empresaId={empresaId} role={detail.data.role} />}
+          {/* Login pela escola: só a direção da própria escola vê e remove o vínculo com o Google. */}
+          {user?.role === 'admin' && !empresaId && usuarioId && ['teacher', 'coordinator', 'admin'].includes(detail.data.role) && <UsuarioLoginGooglePanel usuarioId={usuarioId} />}
           {escopoInstituicao && usuarioId && detail.data.role !== 'platform_admin' && <UsuarioPrivacidadePanel usuarioId={usuarioId} empresaId={empresaId} onAnonimizado={() => detail.refetch()} />}
         </>}
       </AdminRecordCard> : <AdminDataGrid selectedKey={selectedId} onSelectRow={consoleMode ? (usuario) => setSelectedId(usuario.id) : undefined} onOpenRow={consoleMode ? openUser : undefined} columns={consoleMode ? [somenteLeitura
