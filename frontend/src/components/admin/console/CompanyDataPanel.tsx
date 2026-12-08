@@ -11,6 +11,7 @@ import { AdminRecordCard } from './AdminRecordCard';
 import { AdminFeedback } from './AdminFeedback';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { LoginGoogleEscola } from './LoginGoogleEscola';
 
 type Draft = { nome: string; cadastro: CompanyRegistrationDraft };
 export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
@@ -54,5 +55,7 @@ export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
         <CompanyRegistrationFields nome={draft.nome} onNomeChange={nome => setDraft({ ...draft, nome })} value={draft.cadastro} onChange={cadastro => setDraft({ ...draft, cadastro })} readOnly={!canEdit} disabled={saving || Boolean(query.error)} empresaId={empresaId} />
       </form>
     </AdminRecordCard>}
+    {/* Login pela escola: a direção da própria escola define os domínios Google aceitos. */}
+    {user?.role === 'admin' && empresaId === undefined && <LoginGoogleEscola />}
   </section></>;
 }
