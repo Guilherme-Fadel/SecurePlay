@@ -4,6 +4,7 @@ import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { obterPainelTurma, type AulaDoPainel } from '@/services/turmas';
 import { imprimirTrecho, type EscopoTurmas } from './turmaUi';
+import { BnccDaTurma } from '@/components/admin/bncc/BnccDaTurma';
 import './turma-painel.css';
 
 const percentual = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0);
@@ -49,5 +50,6 @@ export function TurmaPainelTab({ escopo, turmaId }: { escopo: EscopoTurmas; turm
         <ul className="turma-painel-aulas">{painel.aulas.map((aula) => <BarraAula key={aula.id} aula={aula} />)}</ul>
       </>}
     </div>
+    <BnccDaTurma turmaId={turmaId} empresaId={escopo.empresaId} />
   </section>;
 }

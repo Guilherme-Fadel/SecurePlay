@@ -1,5 +1,6 @@
 import { api } from './api';
 import { baixarCsv } from './exportacao';
+import type { LinhaBncc } from './bncc';
 
 export type MesesDoRelatorio = 3 | 6 | 12;
 
@@ -30,6 +31,8 @@ export interface RelatorioInstituicao {
   turmas: Array<IndicadoresDoRelatorio & { id: number; nome: string; anoLetivo: number }>;
   alunosSemTurma: number;
   geradoEm: string;
+  /** Seção "BNCC" (R8): por habilidade marcada nas aulas da jornada; ausente em respostas antigas em cache. */
+  bncc?: LinhaBncc[];
 }
 
 /** Escola do administrador (sem `empresaId`) ou a escola escolhida pela plataforma. */

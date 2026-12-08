@@ -9,6 +9,7 @@ import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero } from '@/components/admin/overview/painelFormat';
 import { imprimirTrecho } from '@/components/admin/turmas/turmaUi';
+import { BnccDaEscola } from '@/components/admin/bncc/BnccDaEscola';
 import {
   baixarPlanilhaInstituicao,
   obterRelatorioInstituicao,
@@ -164,6 +165,7 @@ function Conteudo({ r, base }: { r: RelatorioInstituicao; base: string }) {
     <div className="painel-grade"><Tarefas i={resumo} /><Desafios i={resumo} /></div>
     <Turmas r={r} base={base} />
     <MesAMes r={r} />
+    {r.bncc && <BnccDaEscola linhas={r.bncc} meses={r.meses} />}
     <p className="painel-nota">Ativo é o aluno com ao menos uma aula, missão, quiz, módulo ou partida no mês (o bônus de sequência não conta sozinho). Os números de cada turma usam a turma atual do aluno. Alunos com acesso desativado ficam fora das contas.</p>
   </>;
 }
