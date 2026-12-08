@@ -25,7 +25,7 @@ export function UsuarioLoginGooglePanel({ usuarioId }: { usuarioId: number }) {
     try {
       setAtual(await removeUserGoogleLink(usuarioId));
       setConfirmando(false);
-      setAviso({ erro: false, texto: 'Vínculo removido. A pessoa entra com e-mail e senha, ou vincula de novo pelo Google.' });
+      setAviso({ erro: false, texto: 'Vínculo removido e sessões abertas encerradas. A pessoa entra com e-mail e senha, ou vincula de novo pelo Google.' });
     } catch (e) {
       setAviso({ erro: true, texto: googleAdminError(e, 'Não foi possível remover o vínculo agora.') });
     } finally {
