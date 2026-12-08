@@ -21,8 +21,9 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
+      // /login/google: recusa do login pela escola fica na própria tela.
       // /recuperar-mfa: senha errada ou desafio vencido no recadastro do MFA ficam na própria tela.
-      const publicPaths = ['/', '/login', '/start', '/recuperar-mfa'];
+      const publicPaths = ['/', '/login', '/login/google', '/start', '/recuperar-mfa'];
       if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = '/login';
       }

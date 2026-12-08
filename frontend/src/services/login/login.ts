@@ -10,7 +10,7 @@ const DEFAULT_MESSAGES = {
   mfa: 'Confirme seu acesso com o código do app autenticador.',
 } as const;
 
-function asRecord(data: unknown): Record<string, unknown> {
+export function asRecord(data: unknown): Record<string, unknown> {
   return typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
 }
 
@@ -54,7 +54,12 @@ export async function loginService(identifier: string, password: string): Promis
     return { status: 'error', ...classifyLoginError(error) };
   }
 
-  const pending = pendingStep(data, trimmedIdentifier);
+  return outcomeFromLoginResponse(data, trimmedIdentifier);
+}
+
+/** Resposta de um login aceito (senha ou escola): etapa pendente ou sessão confirmada em /auth/me. */
+export async function outcomeFromLoginResponse(data: Record<string, unknown>, fallbackEmail: string): Promise<LoginOutcome> {
+  const pending = pendingStep(data, fallbackEmail);
   if (pending) return pending;
 
   let user: CurrentUser;

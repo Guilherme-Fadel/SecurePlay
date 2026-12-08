@@ -43,6 +43,8 @@ export default function App() {
         {/* /start foi aposentada (D20); links antigos caem na landing. */}
         <Route path="/start" element={<Navigate to="/" replace />}/>
         <Route path="/login" element={<PublicRoute><Suspense fallback={<PageLoading />}><Login /></Suspense></PublicRoute>}/>
+        {/* Volta do "Entrar com Google" (login pela escola): o código vai ao backend e sai da URL. */}
+        <Route path="/login/google" element={<PublicRoute><Suspense fallback={<PageLoading />}><Login googleReturn /></Suspense></PublicRoute>}/>
         <Route path="/home/admin" element={<PrivateRoute><LegacyAdminRedirect /></PrivateRoute>}/>
         <Route path="/home/admin/*" element={<PrivateRoute><LegacyAdminRedirect /></PrivateRoute>}/>
         {/* Area do aluno: uma Home so para todas as secoes. Ela le a secao da URL, sem Outlet. */}

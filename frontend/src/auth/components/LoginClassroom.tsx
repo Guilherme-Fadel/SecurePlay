@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { BrandMark } from '@/components/shared/BrandMark';
 import { ForgotPasswordDialog } from './ForgotPasswordDialog';
 import { LoginCrew } from './LoginCrew';
+import { LoginGoogle } from './LoginGoogle';
 import { LoginMfaStep } from './LoginMfaStep';
 import { IdentifierField, PasswordField } from './LoginFields';
 import { HELP_PANEL_ID, LoginFeedbackRegions, LoginHelpPanel } from './LoginNotices';
@@ -99,6 +100,7 @@ function LoginSignInPane({ state, recovery }: { state: LoginClassroomState; reco
       </div>
       <LoginFeedbackRegions feedback={state.feedback} />
       <LoginForm state={state} />
+      {!recovery && <LoginGoogle disabled={state.submitting || state.feedback?.kind === 'success'} />}
       {!recovery && <div className="lgc-invite">
         <strong>Ainda não tem convite?</strong>
         <span>Peça ajuda a um responsável, educador ou administrador da sua turma.</span>
@@ -107,9 +109,12 @@ function LoginSignInPane({ state, recovery }: { state: LoginClassroomState; reco
   );
 }
 
-/** `recoveryToken`: aberta pelo link de recuperação do MFA; o envio usa o link em vez do login. */
-export function LoginClassroom({ recoveryToken }: { recoveryToken?: string } = {}) {
-  const state = useLoginClassroom(recoveryToken);
+/**
+ * `recoveryToken`: aberta pelo link de recuperação do MFA; o envio usa o link em vez do login.
+ * `googleReturn`: aberta na volta do Google (/login/google), conclui o login pela escola.
+ */
+export function LoginClassroom({ recoveryToken, googleReturn = false }: { recoveryToken?: string; googleReturn?: boolean } = {}) {
+  const state = useLoginClassroom(recoveryToken, googleReturn);
   return (
     <div className="login-page lgc">
       <LoginBackdrop />
