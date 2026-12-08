@@ -30,6 +30,10 @@ import { AdminBnccController } from './bncc/admin-bncc.controller';
 import { BnccTurmaController } from './bncc/bncc-turma.controller';
 import { BnccService } from './bncc/bncc.service';
 import { BnccTurmaService } from './bncc/bncc-turma.service';
+import { AdminPlanoAulaController } from './plano-aula/admin-plano-aula.controller';
+import { PlanoAulaTurmaController } from './plano-aula/plano-aula-turma.controller';
+import { PlanoAulaService } from './plano-aula/plano-aula.service';
+import { PlanoAulaTurmaService } from './plano-aula/plano-aula-turma.service';
 
 @Module({
   imports: [
@@ -50,6 +54,8 @@ import { BnccTurmaService } from './bncc/bncc-turma.service';
     AdminAulasController,
     AdminBnccController,
     BnccTurmaController,
+    AdminPlanoAulaController,
+    PlanoAulaTurmaController,
   ],
   providers: [
     ...moduloProviders,
@@ -68,6 +74,8 @@ import { BnccTurmaService } from './bncc/bncc-turma.service';
     AdminModulosService,
     BnccService,
     BnccTurmaService,
+    PlanoAulaService,
+    PlanoAulaTurmaService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })
