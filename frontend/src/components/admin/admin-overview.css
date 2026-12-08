@@ -83,9 +83,12 @@
 .painel-coluna-pilha { display: flex; flex: 1; flex-direction: column-reverse; justify-content: flex-start; gap: 2px; border-bottom: 1px solid var(--painel-borda); }
 .painel-coluna-pilha i { display: block; width: min(100%, 34px); margin: 0 auto; min-height: 2px; }
 .painel-coluna-pilha i:last-child { border-radius: 4px 4px 0 0; }
-.painel-coluna.is-ativo .painel-coluna-pilha { background: color-mix(in srgb, var(--painel-texto) 6%, transparent); }
+.painel-coluna.is-ativo .painel-coluna-pilha { background: color-mix(in srgb, var(--painel-texto) 10%, transparent); }
+/* Detalhe acima do gráfico: a coluna sob o mouse fica em destaque e as outras esmaecem, para não perder de vista qual é. */
+.painel-colunas:has(.painel-coluna.is-ativo) .painel-coluna:not(.is-ativo) .painel-coluna-pilha i { opacity: .4; }
+.painel-coluna.is-ativo small { color: var(--painel-texto); font-weight: 700; }
 .painel-coluna small { height: 14px; color: var(--painel-apoio); font-size: 10px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.painel-dica { position: absolute; top: 0; left: clamp(80px, var(--x), calc(100% - 80px)); z-index: 2; display: grid; gap: 4px; min-width: 168px; padding: 10px 12px; transform: translateX(-50%); border: 1px solid var(--painel-borda); border-radius: 8px; background: var(--dashboard-surface-raised, var(--painel-superficie)); box-shadow: 0 6px 18px rgb(0 0 0 / .18); font-size: 12px; pointer-events: none; }
+.painel-dica { position: absolute; top: auto; bottom: calc(100% + 10px); left: clamp(80px, var(--x), calc(100% - 80px)); z-index: 2; display: grid; gap: 4px; min-width: 168px; padding: 10px 12px; transform: translateX(-50%); border: 1px solid var(--painel-borda); border-radius: 8px; background: var(--dashboard-surface-raised, var(--painel-superficie)); box-shadow: 0 6px 18px rgb(0 0 0 / .18); font-size: 12px; pointer-events: none; }
 .painel-dica strong { margin-bottom: 2px; font-size: 12px; }
 .painel-dica strong::first-letter { text-transform: uppercase; }
 .painel-dica span { display: flex; align-items: center; gap: 6px; color: var(--painel-apoio); }
