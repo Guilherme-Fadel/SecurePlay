@@ -188,6 +188,12 @@ export class LojaEmMemoria implements LojaVinculos {
     return Promise.resolve(restantes.length < antes);
   }
 
+  encerrarSessoes(usuarioId: number) {
+    const conta = this.contas.get(usuarioId);
+    if (conta) conta.session_version = (conta.session_version ?? 0) + 1;
+    return Promise.resolve();
+  }
+
   registrarUso(vinculoId: number) {
     const vinculo = this.vinculos.find((v) => v.id === vinculoId);
     if (vinculo) vinculo.usos += 1;

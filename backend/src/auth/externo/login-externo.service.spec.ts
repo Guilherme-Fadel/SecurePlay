@@ -104,8 +104,11 @@ describe('LoginExternoService: vínculo na conta e na administração', () => {
   });
 
   it('administração da escola remove o vínculo de alguém da escola', async () => {
+    const antes = c.loja.contas.get(10)!.session_version ?? 0;
     const status = await c.servico.removerVinculoDePessoaDaEscola(1, 10);
     expect(status.vinculado).toBe(false);
+    // Sessões abertas pelo Google caem junto.
+    expect(c.loja.contas.get(10)!.session_version).toBe(antes + 1);
     expect(c.auditoria).toEqual([
       expect.objectContaining({
         acao: 'login_google.desvinculado',
@@ -123,6 +126,7 @@ describe('LoginExternoService: vínculo na conta e na administração', () => {
       NotFoundException,
     );
     expect(c.loja.vinculos).toHaveLength(2);
+    expect(c.loja.contas.get(30)!.session_version ?? 0).toBe(0);
   });
 
   it('só a direção (admin) gere domínios e vínculos, pela escola do banco', async () => {

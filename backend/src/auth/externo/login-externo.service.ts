@@ -278,6 +278,9 @@ export class LoginExternoService {
     const { admin, usuario } = await this.pessoaDaEscola(adminId, usuarioId);
     if (!(await this.store.removerVinculo(usuario.id, 'google')))
       throw new NotFoundException('Nenhuma conta Google vinculada.');
+    // A escola tira o acesso pelo Google (conta Google trocada de dono ou
+    // comprometida): sessões já abertas por ela não podem seguir valendo.
+    await this.store.encerrarSessoes(usuario.id);
     await this.registrar(
       usuario,
       'login_google.desvinculado',

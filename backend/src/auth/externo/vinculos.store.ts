@@ -112,4 +112,12 @@ export class VinculosStore implements LojaVinculos {
     });
     return (resultado.affected ?? 0) > 0;
   }
+
+  /** Derruba as sessões abertas da conta (session_version + 1). */
+  async encerrarSessoes(usuarioId: number) {
+    await this.dataSource.query(
+      'UPDATE usuario SET session_version = session_version + 1 WHERE id = ?',
+      [usuarioId],
+    );
+  }
 }
