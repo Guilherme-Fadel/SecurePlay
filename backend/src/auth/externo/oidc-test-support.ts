@@ -1,5 +1,7 @@
 import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import type { Usuario } from '../../usuario/usuario.entity';
 import type { BuscaHttp } from './jwks';
+import type { LojaVinculos, VinculoExistente } from './vinculo-regras';
 
 export const CLIENT_ID = 'cliente-teste.apps.googleusercontent.com';
 export const JWKS_URI = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -101,4 +103,94 @@ export function googleSimulado(chaves: { jwk: object }[]) {
     return Promise.reject(new Error(`URL inesperada no teste: ${url}`));
   });
   return { estado, buscar };
+}
+
+/** Contas, vínculos e domínios em memória, com os índices únicos da migração. */
+export class LojaEmMemoria implements LojaVinculos {
+  readonly contas = new Map<number, Usuario>();
+  readonly vinculos: (VinculoExistente & {
+    provedor: string;
+    email: string;
+    usos: number;
+  })[] = [];
+  readonly dominios = new Map<number, string[]>();
+
+  vinculoPorSub(provedor: string, sub: string) {
+    return Promise.resolve(
+      this.vinculos.find((v) => v.provedor === provedor && v.sub === sub) ??
+        null,
+    );
+  }
+
+  vinculoDoUsuario(usuarioId: number, provedor: string) {
+    return Promise.resolve(
+      this.vinculos.find(
+        (v) => v.provedor === provedor && v.usuario_id === usuarioId,
+      ) ?? null,
+    );
+  }
+
+  usuarioPorId(id: number) {
+    return Promise.resolve(this.contas.get(id) ?? null);
+  }
+
+  usuarioPorEmail(email: string) {
+    // Como o banco (collation sem diferença de maiúsculas): compara em minúsculas.
+    return Promise.resolve(
+      [...this.contas.values()].find(
+        (c) => (c.email ?? '').toLowerCase() === email.toLowerCase(),
+      ) ?? null,
+    );
+  }
+
+  dominiosDaEmpresa(empresaId: number) {
+    return Promise.resolve(this.dominios.get(empresaId) ?? []);
+  }
+
+  criarVinculo(dados: {
+    usuarioId: number;
+    provedor: string;
+    sub: string;
+    email: string;
+  }) {
+    const repetido = this.vinculos.some(
+      (v) =>
+        v.provedor === dados.provedor &&
+        (v.sub === dados.sub || v.usuario_id === dados.usuarioId),
+    );
+    if (repetido) return Promise.resolve(false);
+    this.vinculos.push({
+      id: this.vinculos.length + 1,
+      usuario_id: dados.usuarioId,
+      provedor: dados.provedor,
+      sub: dados.sub,
+      email: dados.email,
+      usos: 0,
+    });
+    return Promise.resolve(true);
+  }
+
+  algumaEscolaComDominio() {
+    return Promise.resolve([...this.dominios.values()].some((d) => d.length));
+  }
+
+  salvarDominios(empresaId: number, dominios: string[]) {
+    this.dominios.set(empresaId, dominios);
+    return Promise.resolve();
+  }
+
+  removerVinculo(usuarioId: number, provedor: string) {
+    const antes = this.vinculos.length;
+    const restantes = this.vinculos.filter(
+      (v) => !(v.usuario_id === usuarioId && v.provedor === provedor),
+    );
+    this.vinculos.splice(0, this.vinculos.length, ...restantes);
+    return Promise.resolve(restantes.length < antes);
+  }
+
+  registrarUso(vinculoId: number) {
+    const vinculo = this.vinculos.find((v) => v.id === vinculoId);
+    if (vinculo) vinculo.usos += 1;
+    return Promise.resolve();
+  }
 }
