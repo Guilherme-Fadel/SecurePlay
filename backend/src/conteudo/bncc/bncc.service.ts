@@ -59,7 +59,10 @@ export class BnccService {
         { termo: padraoLike(termo) },
       );
     const [itens, total] = await consulta
-      .orderBy('h.codigo', 'ASC')
+      // CG2 antes de CG10: códigos curtos primeiro, depois a ordem do texto.
+      .addSelect('CHAR_LENGTH(h.codigo)', 'tamanho_codigo')
+      .orderBy('tamanho_codigo', 'ASC')
+      .addOrderBy('h.codigo', 'ASC')
       .skip((pagina - 1) * BNCC_LIMITES.pagina)
       .take(BNCC_LIMITES.pagina)
       .getManyAndCount();

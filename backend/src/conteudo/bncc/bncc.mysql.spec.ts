@@ -22,6 +22,10 @@ integracao('BNCC e planos de aula no MySQL', () => {
     expect(gerais.map((h) => h.codigo).sort()).toEqual(
       Array.from({ length: 10 }, (_, i) => `CG${i + 1}`).sort(),
     );
+    const lista = await f.bncc.listar({ busca: 'CG' });
+    expect(
+      lista.items.map((h) => h.codigo).filter((c) => /^CG\d+$/.test(c)),
+    ).toEqual(Array.from({ length: 10 }, (_, i) => `CG${i + 1}`));
 
     const cod = codigo('EFT');
     const criada = await f.bncc.criar(f.admin.id, {
