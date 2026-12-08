@@ -48,6 +48,15 @@ services:
         sync: false
       - key: MFA_ENCRYPTION_KEY
         sync: false
+      # Login pela escola (A8, Google Workspace). Sem ID e segredo = desligado.
+      # Passo a passo em docs/login-google.md. Sem GOOGLE_OAUTH_REDIRECT_URI, a volta
+      # é PUBLIC_SITE_URL + /login/google (pelo proxy /api do site).
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false
       - key: COOKIE_SAME_SITE
         value: lax
       # Dias sem acesso até anonimizar a conta de aluno (mínimo 30; vazio = desligado). Sugestão: 730.
