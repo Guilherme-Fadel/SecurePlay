@@ -153,3 +153,21 @@ describe('LgpdService.aplicarAnonimizacao — acessibilidade', () => {
     );
   });
 });
+
+describe('LgpdService.aplicarAnonimizacao — login pela escola', () => {
+  it('apaga o vínculo com o Google (sub e e-mail) da conta', async () => {
+    const manager = {
+      update: jest.fn().mockResolvedValue({}),
+      query: jest.fn().mockResolvedValue([]),
+    };
+    await servico().aplicarAnonimizacao(
+      manager as never,
+      { id: 9, email: null, session_version: 0 } as never,
+    );
+
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM usuario_login_externo WHERE usuario_id = ?',
+      [9],
+    );
+  });
+});
