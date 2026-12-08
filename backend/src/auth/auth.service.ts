@@ -111,7 +111,15 @@ export class AuthService {
       identifier,
       password,
     );
+    return this.completeSignIn(user, attemptSubject);
+  }
 
+  /**
+   * Etapas depois da identidade confirmada (senha ou login pela escola): e-mail a
+   * confirmar, senha a definir, MFA redefinido, desafio de MFA ou sessão. Sem
+   * `attemptSubject` (login externo) o contador de tentativas não é tocado.
+   */
+  async completeSignIn(user: Usuario, attemptSubject?: string) {
     if (this.pendingEmailVerification(user)) {
       await this.registrationService.startPlatformAdminVerification(user);
       return {
@@ -133,7 +141,7 @@ export class AuthService {
     if (user.mfa_reset_required) {
       // MFA redefinido pela gestão: a senha sozinha não abre sessão nem o cadastro do
       // app autenticador. O recadastro só começa pelo link de recuperação do e-mail.
-      await this.loginAttempts.refund(attemptSubject);
+      if (attemptSubject) await this.loginAttempts.refund(attemptSubject);
       return {
         requiresMfaRecovery: true,
         message: MFA_RECOVERY_LOGIN_MESSAGE,
@@ -145,7 +153,7 @@ export class AuthService {
     if (this.mfa?.appliesTo(user)) {
       // A senha certa não deve gastar tentativa: o que conta é o código do MFA, que
       // continua reservando no mesmo contador. Não zera nada (nem o bloqueio).
-      await this.loginAttempts.refund(attemptSubject);
+      if (attemptSubject) await this.loginAttempts.refund(attemptSubject);
       const challenge = this.mfa.issueChallenge(user);
       return {
         requiresMfa: true,
@@ -159,7 +167,7 @@ export class AuthService {
     }
 
     const token = this.createSessionToken(user);
-    await this.loginAttempts.reset(attemptSubject);
+    if (attemptSubject) await this.loginAttempts.reset(attemptSubject);
 
     return {
       token,
