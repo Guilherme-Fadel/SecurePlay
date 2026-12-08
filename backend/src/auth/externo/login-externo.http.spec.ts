@@ -283,10 +283,7 @@ describe('Login com Google (HTTP, Google simulado)', () => {
     expect(c.loja.vinculos).toEqual([
       expect.objectContaining({ usuario_id: 10, sub: '109876543210' }),
     ]);
-    expect(c.auditoria.map((e) => e.acao)).toEqual([
-      'login_google.vinculado',
-      'login_google.entrada',
-    ]);
+    expect(c.auditoria.map((e) => e.acao)).toEqual(['login_google.vinculado']);
     // Mesmo evento de sessão emitida do login por senha (último acesso).
     expect(c.eventos.emit).toHaveBeenCalledWith(expect.any(String), {
       userId: 10,
@@ -391,6 +388,10 @@ describe('Login com Google (HTTP, Google simulado)', () => {
       c.googleDevolve({ nonce: t.nonce });
       expect((await c.voltar(t)).statusCode).toBe(200);
       recusado(await c.voltar(t));
+      // A segunda entrada (pelo sub) não grava novo vínculo nem evento de vínculo.
+      expect(c.auditoria.map((e) => e.acao)).toEqual([
+        'login_google.vinculado',
+      ]);
       expect(c.google.estado.trocas).toHaveLength(1);
     });
   });

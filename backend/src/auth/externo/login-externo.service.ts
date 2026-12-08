@@ -138,15 +138,9 @@ export class LoginExternoService {
         await this.registrar(usuario, 'login_google.vinculado', {
           email: identidade.email,
         });
-      const resultado = await this.auth.completeSignIn(usuario);
-      await this.registrar(usuario, 'login_google.entrada', {
-        etapa: resultado.requiresMfa
-          ? 'mfa'
-          : 'token' in resultado && resultado.token
-            ? 'sessao'
-            : 'pendente',
-      });
-      return resultado;
+      // Daqui em diante é o login de sempre: e-mail, senha a definir, MFA ou sessão
+      // (último login gravado pelo evento de sessão emitida, como no login por senha).
+      return await this.auth.completeSignIn(usuario);
     } catch (erro) {
       if (erro instanceof RecusaLoginExterno)
         this.logger.warn(`Login com Google recusado (${erro.motivo})`);
