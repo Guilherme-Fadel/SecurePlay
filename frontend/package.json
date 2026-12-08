@@ -40,6 +40,7 @@
     "test:aula-documento": "node --test scripts/test-aula-documento.cjs",
     "test:sentry-scrub": "node --test scripts/test-sentry-scrub.cjs",
     "test:acessibilidade": "node --test scripts/test-acessibilidade.cjs",
+    "test:saude-niveis": "node --test scripts/test-saude-niveis.cjs",
     "dev": "vite"
   },
   "dependencies": {

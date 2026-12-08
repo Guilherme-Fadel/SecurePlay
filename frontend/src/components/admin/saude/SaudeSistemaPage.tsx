@@ -7,21 +7,25 @@ import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero, percentual } from '@/components/admin/overview/painelFormat';
 import { obterSaudeSistema, obterSerieSaude, type BlocoSaude, type FilaSaude, type JanelaSaude, type PainelSaude, type SerieSaude, type TipoEmailSaude, type TotaisSaude } from '@/services/saudeSistema';
+import { FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, type Nivel, type Sinal } from './saudeNiveis';
 import '@/components/admin/admin-overview.css';
 import './saude-sistema.css';
 
 /** Atualização automática; o useCachedQuery só busca com a aba visível e online. */
 const ATUALIZACAO_MS = 60_000;
-const DESCRICAO = 'Estado da API, do banco e do Redis, tempo de resposta e erros por rota, e-mails do dia, filas pendentes e jobs do agendador. Atualiza a cada 60 s enquanto esta aba estiver visível.';
+const DESCRICAO = 'Cada indicador tem uma bolinha de cor: verde está bom, amarelo pede atenção, laranja já atrapalha e vermelho precisa de ação. Atualiza a cada 60 s enquanto esta aba estiver visível.';
 const FUSO = 'America/Sao_Paulo';
 
-const NOMES_BLOCO: Record<BlocoSaude, string> = { requisicoes: 'requisições', erros: 'erros recentes', emails: 'e-mails', filas: 'filas', jobs: 'jobs' };
+const NOMES_BLOCO: Record<BlocoSaude, string> = { requisicoes: 'requisições', erros: 'erros recentes', emails: 'e-mails', filas: 'filas', jobs: 'envios automáticos' };
 const NOMES_EMAIL: Record<TipoEmailSaude, string> = {
   verificacao: 'Confirmação de e-mail', definir_senha: 'Definir senha', recuperar_senha: 'Recuperar senha', recuperar_mfa: 'Recuperar verificação em duas etapas',
   orientacao_acesso: 'Orientação de acesso', responsavel_confirmacao: 'Confirmação de responsável', responsavel_resumo: 'Resumo semanal aos responsáveis',
   relatorio_professor: 'Resumo semanal do professor', relatorio_escola: 'Relatório mensal da escola', outro: 'Outros',
 };
-const NOMES_JOB: Record<string, string> = { responsaveis: 'Responsáveis (confirmações e resumos)', 'relatorios-email': 'Relatórios por e-mail' };
+const NOMES_JOB: Record<string, string> = {
+  responsaveis: 'Responsáveis (confirmações e resumos)', 'relatorios-email': 'Relatórios por e-mail', retencao: 'Limpeza de notificações antigas',
+  'trial-fim': 'Fim do período de teste', 'convites-expirados': 'Convites vencidos', 'tarefas-prazo': 'Prazos das tarefas', 'desafio-semana': 'Desafio da semana',
+};
 
 const ms = (valor: number | null) => (valor === null ? '—' : `${numero(valor)} ms`);
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: FUSO });
@@ -41,45 +45,77 @@ function Indisponivel({ bloco }: { bloco: BlocoSaude }) {
   return <p className="painel-nota is-alerta" role="status">Sem dados de {NOMES_BLOCO[bloco]} agora: o Redis ou o banco não responderam a tempo. Tente atualizar em instantes.</p>;
 }
 
+/** Bolinha de cor + frase curta; o nome da faixa vai para leitor de tela e para a dica do mouse. */
+function SinalTag({ sinal, compacto }: { sinal: Sinal; compacto?: boolean }) {
+  return <span className={`saude-sinal is-${sinal.nivel}${compacto ? ' is-compacto' : ''}`} title={compacto ? `${NOME_NIVEL[sinal.nivel]}: ${sinal.frase}` : NOME_NIVEL[sinal.nivel]}>
+    <i aria-hidden="true" /><span className="sr-only">{NOME_NIVEL[sinal.nivel]}: </span>{compacto ? <span className="sr-only">{sinal.frase}</span> : sinal.frase}
+  </span>;
+}
+
+function pontosDeAtencao(p: PainelSaude): Array<{ rotulo: string; sinal: Sinal }> {
+  const { servico } = p;
+  const t = p.requisicoes?.total;
+  return [
+    { rotulo: 'Banco e Redis', sinal: sinalDependencias(servico.checks.database, servico.checks.redis) },
+    { rotulo: 'Tempo de resposta', sinal: sinalLatencia(t?.p95 ?? null) },
+    { rotulo: 'Falhas do sistema', sinal: t ? sinalErrosServidor(t.erros5xx, t.requisicoes) : { nivel: 'sem' as Nivel, frase: '' } },
+    { rotulo: 'Memória', sinal: sinalMemoria(servico.memoria.rssMb) },
+    { rotulo: 'E-mails', sinal: p.emails ? sinalEmails(p.emails.orcamento.usados, p.emails.orcamento.limite, p.emails.porTipo.reduce((n, e) => n + e.falhas, 0)) : { nivel: 'sem' as Nivel, frase: '' } },
+    { rotulo: 'Envios automáticos', sinal: p.jobs ? sinalAgendador({ ...p.jobs, jobsOk: p.jobs.jobs.map((j) => j.ok) }) : { nivel: 'sem' as Nivel, frase: '' } },
+  ];
+}
+
 function Manchete({ p }: { p: PainelSaude }) {
   const { servico } = p;
-  const fora = [servico.checks.database === 'falha' && 'banco de dados', servico.checks.redis === 'falha' && 'Redis'].filter(Boolean).join(' e ');
+  const pontos = pontosDeAtencao(p);
+  const geral = pior(...pontos.map((x) => x.sinal.nivel));
+  const problemas = pontos.filter((x) => x.sinal.nivel !== 'bom' && x.sinal.nivel !== 'sem');
   return <div className="painel-manchete">
-    <p className="painel-manchete-escopo">API · {servico.commit ? <>commit <code className="saude-mono">{servico.commit}</code></> : 'commit não informado'}</p>
-    <p className="painel-manchete-frase">
-      {fora ? <><strong className="saude-falha">Instável</strong> {fora} sem resposta</> : <><strong>Operando</strong> com banco de dados e Redis respondendo</>}
+    <p className="painel-manchete-escopo">API · {servico.commit ? <>versão <code className="saude-mono">{servico.commit}</code></> : 'versão não informada'}</p>
+    <p className="painel-manchete-frase saude-geral">
+      <strong className={`saude-sinal is-${geral}`}><i aria-hidden="true" />{FRASE_GERAL[geral]}</strong>
       <span className="painel-manchete-pct">no ar há {duracao(servico.uptimeSegundos)}</span>
     </p>
+    {problemas.length > 0
+      ? <ul className="saude-pendencias" aria-label="O que pede atenção">{problemas.map((x) => <li key={x.rotulo}><SinalTag sinal={x.sinal} compacto /><strong>{x.rotulo}:</strong> {x.sinal.frase}</li>)}</ul>
+      : <p className="painel-manchete-meta">Banco de dados, Redis, tempo de resposta, memória, e-mails e envios automáticos estão no verde.</p>}
     <p className="painel-manchete-meta">Atualizado às {hora(p.geradoEm)} · iniciado em {dataHora(servico.iniciadoEm)} · horário de Brasília</p>
   </div>;
 }
 
-type Kpi = { chave: string; rotulo: string; valor: string; apoio: string; info?: 'saudeRequisicoes' | 'saudeLatencia'; alerta?: boolean };
+function Legenda() {
+  return <ul className="saude-legenda" aria-label="Como ler as cores">
+    {LEGENDA_NIVEIS.map((l) => <li key={l.nivel}><span className={`saude-sinal is-${l.nivel}`}><i aria-hidden="true" /><strong>{NOME_NIVEL[l.nivel]}</strong></span> {l.texto}</li>)}
+  </ul>;
+}
+
+type Kpi = { chave: string; rotulo: string; valor: string; apoio: string; info?: 'saudeRequisicoes' | 'saudeLatencia'; sinal?: Sinal };
+
+const SEM_DADOS: Sinal = { nivel: 'sem', frase: 'Sem dados agora' };
 
 function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
   if (!t) return [
-    { chave: 'req', rotulo: 'Requisições em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'sem dados agora' },
-    { chave: 'p95', rotulo: 'Latência p95', info: 'saudeLatencia', valor: '—', apoio: 'sem dados agora' },
-    { chave: '5xx', rotulo: 'Erros 5xx em 24 h', valor: '—', apoio: 'sem dados agora' },
+    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'requisições à API', sinal: SEM_DADOS },
+    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'latência p95', sinal: SEM_DADOS },
+    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'erros 5xx', sinal: SEM_DADOS },
   ];
   return [
-    { chave: 'req', rotulo: 'Requisições em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `média de ${ms(t.mediaMs)}` },
-    { chave: 'p95', rotulo: 'Latência p95', info: 'saudeLatencia', valor: ms(t.p95), apoio: `p50 ${ms(t.p50)} · p99 ${ms(t.p99)}` },
-    { chave: '5xx', rotulo: 'Erros 5xx em 24 h', valor: numero(t.erros5xx), apoio: `${percentual(t.erros5xx, t.requisicoes)}% das requisições · ${numero(t.erros4xx)} respostas 4xx`, alerta: t.erros5xx > 0 },
+    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições à API · ${numero(t.erros4xx)} recusadas (4xx)`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
+    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: ms(t.p95), apoio: `95% das respostas abaixo disso (p95) · média ${ms(t.mediaMs)}`, sinal: sinalLatencia(t.p95) },
+    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros 5xx · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
   ];
 }
 
 function Indicadores({ p }: { p: PainelSaude }) {
   const { memoria, checks } = p.servico;
-  const ok = (estado: 'ok' | 'falha') => (estado === 'ok' ? 'ok' : 'com falha');
   const kpis: Kpi[] = [
     ...kpisDeRequisicoes(p.requisicoes?.total),
-    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: `banco ${ok(checks.database)} · Redis ${ok(checks.redis)}`, alerta: p.servico.status !== 'ok' },
-    { chave: 'mem', rotulo: 'Memória do processo', valor: `${numero(memoria.rssMb)} MB`, apoio: `heap ${numero(memoria.heapUsadoMb)} de ${numero(memoria.heapTotalMb)} MB` },
+    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis) },
+    { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano · heap ${numero(memoria.heapUsadoMb)} MB`, sinal: sinalMemoria(memoria.rssMb) },
   ];
-  return <dl className="painel-kpis">{kpis.map((k) => <div key={k.chave} className="painel-kpi">
+  return <dl className="painel-kpis saude-kpis">{kpis.map((k) => <div key={k.chave} className={`painel-kpi${k.sinal ? ` is-${k.sinal.nivel}` : ''}`}>
     <dt>{k.rotulo}{k.info && <PainelInfo chave={k.info} rotulo={k.rotulo} />}</dt>
-    <dd><strong className={k.alerta ? 'saude-falha' : undefined}>{k.valor}</strong><span className="painel-variacao">{k.apoio}</span></dd>
+    <dd><strong>{k.valor}</strong>{k.sinal && <SinalTag sinal={k.sinal} />}<span className="painel-variacao">{k.apoio}</span></dd>
   </div>)}</dl>;
 }
 
@@ -97,9 +133,9 @@ function pontosDaSerie(serie: SerieSaude): PontoColuna[] {
       partes: [{ classe: 'is-ok', valor: ok }, { classe: 'is-4xx', valor: ponto.erros4xx }, { classe: 'is-5xx', valor: ponto.erros5xx }],
       dica: [
         { classe: 'is-ok', rotulo: 'Sucesso', valor: numero(ok) },
-        { classe: 'is-4xx', rotulo: '4xx', valor: numero(ponto.erros4xx) },
-        { classe: 'is-5xx', rotulo: '5xx', valor: numero(ponto.erros5xx) },
-        { rotulo: 'p95', valor: ms(ponto.p95) },
+        { classe: 'is-4xx', rotulo: 'Recusadas (4xx)', valor: numero(ponto.erros4xx) },
+        { classe: 'is-5xx', rotulo: 'Falhas (5xx)', valor: numero(ponto.erros5xx) },
+        { rotulo: 'Tempo (p95)', valor: ms(ponto.p95) },
       ],
     };
   });
@@ -117,7 +153,7 @@ function Serie({ janela, onJanela, query }: { janela: JanelaSaude; onJanela: (ja
     {!serie ? (query.error ? <AdminListState kind="error" onRetry={query.refetch}>Não foi possível carregar a série.</AdminListState> : <AdminListState kind="loading">Carregando a série...</AdminListState>)
       : serie.indisponivel ? <p className="painel-nota is-alerta" role="status">Sem dados da série agora: o Redis não respondeu a tempo.</p>
         : <>
-          <PainelColunas className="saude-colunas" pontos={pontosDaSerie(serie)} max={max} densoAcima={24} legenda={[{ classe: 'is-ok', rotulo: 'Sucesso' }, { classe: 'is-4xx', rotulo: '4xx' }, { classe: 'is-5xx', rotulo: '5xx' }]} />
+          <PainelColunas className="saude-colunas" pontos={pontosDaSerie(serie)} max={max} densoAcima={24} legenda={[{ classe: 'is-ok', rotulo: 'Sucesso' }, { classe: 'is-4xx', rotulo: 'Recusadas (4xx)' }, { classe: 'is-5xx', rotulo: 'Falhas do sistema (5xx)' }]} />
           {serie.pontos.every((p) => p.requisicoes === 0) && <p className="painel-nota">Nenhuma requisição registrada nesta janela. Com a API hibernada no Render, isso é esperado.</p>}
         </>}
   </PainelSecao>;
@@ -131,7 +167,8 @@ function Emails({ e }: { e: NonNullable<PainelSaude['emails']> }) {
     { chave: 'resumo', rotulo: 'Resumos e relatórios', texto: `Teto de ${numero(orcamento.tetoResumos)} no dia`, valor: e.porCategoria.resumo },
     { chave: 'livre', rotulo: 'Livre hoje', texto: `${numero(orcamento.reservaTransacional)} reservados só para transacionais`, valor: livre },
   ];
-  return <PainelSecao titulo="E-mails de hoje" info="saudeEmails" texto={`${numero(orcamento.usados)} de ${numero(orcamento.limite)} do orçamento diário usados. Dia no horário de Brasília.`}>
+  const falhas = e.porTipo.reduce((n, t) => n + t.falhas, 0);
+  return <PainelSecao titulo="E-mails de hoje" info="saudeEmails" acao={<SinalTag sinal={sinalEmails(orcamento.usados, orcamento.limite, falhas)} />} texto={`${numero(orcamento.usados)} de ${numero(orcamento.limite)} do orçamento diário usados. Dia no horário de Brasília.`}>
     <div className="painel-faixa" aria-hidden="true">{faixas.map((f) => f.valor > 0 && <i key={f.chave} className={`is-${f.chave}`} style={{ flexGrow: f.valor }} />)}</div>
     <dl className="painel-faixa-lista">{faixas.map((f) => <div key={f.chave}>
       <dt><i className={`is-${f.chave}`} aria-hidden="true" />{f.rotulo}<small>{f.texto}</small></dt>
@@ -141,7 +178,7 @@ function Emails({ e }: { e: NonNullable<PainelSaude['emails']> }) {
     {e.porTipo.length === 0 ? <p className="painel-nota">Nenhum e-mail enviado hoje.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela">
       <caption className="sr-only">E-mails de hoje por tipo</caption>
       <thead><tr><th scope="col">Tipo</th><th scope="col">Enviados</th><th scope="col">Falhas</th><th scope="col">Sem cota</th></tr></thead>
-      <tbody>{e.porTipo.map((t) => <tr key={t.tipo}><th scope="row">{NOMES_EMAIL[t.tipo]}</th><td>{numero(t.enviados)}</td><td className={t.falhas ? 'saude-falha' : undefined}>{numero(t.falhas)}</td><td>{numero(t.semCota)}</td></tr>)}</tbody>
+      <tbody>{e.porTipo.map((t) => <tr key={t.tipo}><th scope="row">{NOMES_EMAIL[t.tipo]}</th><td>{numero(t.enviados)}</td><td className={t.falhas ? 'saude-falha' : undefined}>{t.falhas > 0 && <SinalTag sinal={{ nivel: 'alerta', frase: 'Falhas de envio' }} compacto />}{numero(t.falhas)}</td><td>{numero(t.semCota)}</td></tr>)}</tbody>
     </table></div>}
     {e.falhasRecentes.length > 0 && <p className="painel-nota is-alerta">Últimas falhas de envio: {e.falhasRecentes.slice(0, 5).map((f) => `${NOMES_EMAIL[f.tipo]} em ${dataHora(f.em)}`).join(' · ')}.</p>}
   </PainelSecao>;
@@ -156,7 +193,7 @@ function Filas({ f }: { f: NonNullable<PainelSaude['filas']> }) {
     { chave: 'professores', rotulo: 'Resumos dos professores', texto: periodo(f.relatoriosProfessores, (p) => `Semana de ${dataBr(p)}`), valor: f.relatoriosProfessores.pendentes },
     { chave: 'escolas', rotulo: 'Relatórios mensais das escolas', texto: periodo(f.relatoriosEscolas, (p) => `Mês ${p.slice(5, 7)}/${p.slice(0, 4)}`), valor: f.relatoriosEscolas.pendentes },
   ];
-  return <PainelSecao titulo="Filas pendentes" texto="O que ainda vai sair nas próximas rodadas do agendador, dentro do orçamento de e-mails.">
+  return <PainelSecao titulo="Filas pendentes" texto="O que ainda vai sair nas próximas rodadas do agendador, dentro do orçamento de e-mails. Ter itens aqui é normal: eles saem aos poucos.">
     <dl className="painel-faixa-lista">{itens.map((i) => <div key={i.chave}>
       <dt>{i.rotulo}<small>{i.texto}</small></dt>
       <dd><strong>{numero(i.valor)}</strong></dd>
@@ -165,37 +202,46 @@ function Filas({ f }: { f: NonNullable<PainelSaude['filas']> }) {
 }
 
 function Jobs({ j }: { j: NonNullable<PainelSaude['jobs']> }) {
-  return <PainelSecao titulo="Jobs do agendador" texto={j.habilitado ? `Rodada a cada ${j.intervaloMinutos} min, com trava no Redis.${j.ultimaRodada ? ` Última rodada em ${dataHora(j.ultimaRodada)}.` : ''}` : 'Agendador desligado neste ambiente.'}>
-    {j.jobs.length === 0 ? <p className="painel-nota">Nenhum job registrado.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela">
-      <caption className="sr-only">Jobs do agendador</caption>
-      <thead><tr><th scope="col">Job</th><th scope="col">Última execução</th><th scope="col">Duração</th><th scope="col">Resultado</th></tr></thead>
+  return <PainelSecao titulo="Envios automáticos" acao={<SinalTag sinal={sinalAgendador({ ...j, jobsOk: j.jobs.map((job) => job.ok) })} />} texto={j.habilitado ? `Tarefas do agendador (jobs), que rodam a cada ${j.intervaloMinutos} min.${j.ultimaRodada ? ` Última rodada em ${dataHora(j.ultimaRodada)}.` : ''}` : 'Agendador desligado neste ambiente.'}>
+    {j.jobs.length === 0 ? <p className="painel-nota">Nenhum job registrado.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-jobs">
+      <caption className="sr-only">Envios automáticos</caption>
+      <thead><tr><th scope="col">Situação</th><th scope="col">Tarefa</th><th scope="col">Última execução</th><th scope="col">Duração</th></tr></thead>
       <tbody>{j.jobs.map((job) => <tr key={job.nome}>
+        <td><SinalTag sinal={sinalJob(job.ok)} />{job.ok === false && job.erro && <small className="saude-mono">{job.erro}</small>}</td>
         <th scope="row">{NOMES_JOB[job.nome] ?? job.nome}</th>
         <td>{job.ultimaExecucao ? dataHora(job.ultimaExecucao) : '—'}</td>
         <td>{ms(job.duracaoMs)}</td>
-        <td className={job.ok === false ? 'saude-falha' : undefined}>{job.ok === null ? 'Ainda não rodou' : job.ok ? 'OK' : <>Falhou <small className="saude-mono">{job.erro}</small></>}</td>
       </tr>)}</tbody>
     </table></div>}
   </PainelSecao>;
 }
 
 function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
-  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" texto="As rotas com mais requisições, pelo padrão da rota (sem ids, tokens ou parâmetros).">
-    {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela">
+  const sinais = r.rotas.map((rota) => sinalRota(rota));
+  const contagem = (['critico', 'alerta', 'atencao'] as const).map((n) => [n, sinais.filter((x) => x.nivel === n).length] as const).filter(([, c]) => c > 0);
+  const resumo: Sinal = contagem.length === 0 ? { nivel: r.rotas.length ? 'bom' : 'sem', frase: r.rotas.length ? 'Todas as rotas bem' : 'Sem uso' }
+    : { nivel: contagem[0][0], frase: contagem.map(([n, c]) => `${c} ${NOME_NIVEL[n].toLowerCase()}`).join(' · ') };
+  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto="Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta (p95) e as falhas do sistema (5xx). Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor.">
+    {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-rotas">
       <caption className="sr-only">Rotas nas últimas 24 horas</caption>
-      <thead><tr><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead>
-      <tbody>{r.rotas.map((rota) => <tr key={rota.rota}>
-        <th scope="row"><code className="saude-mono">{rota.rota}</code></th>
-        <td>{numero(rota.requisicoes)}</td><td>{numero(rota.erros4xx)}</td>
-        <td className={rota.erros5xx ? 'saude-falha' : undefined}>{numero(rota.erros5xx)}</td>
-        <td>{ms(rota.p50)}</td><td>{ms(rota.p95)}</td><td>{ms(rota.p99)}</td>
-      </tr>)}</tbody>
+      <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead>
+      <tbody>{r.rotas.map((rota, index) => {
+        const lat = sinalLatencia(rota.p95);
+        const err = sinalErrosServidor(rota.erros5xx, rota.requisicoes);
+        return <tr key={rota.rota} className={`is-${sinais[index].nivel}`}>
+          <td><SinalTag sinal={sinais[index]} /></td>
+          <th scope="row"><code className="saude-mono">{rota.rota}</code></th>
+          <td>{numero(rota.requisicoes)}</td><td>{numero(rota.erros4xx)}</td>
+          <td className={rota.erros5xx ? 'saude-falha' : undefined}><SinalTag sinal={err} compacto />{numero(rota.erros5xx)}</td>
+          <td>{ms(rota.p50)}</td><td><SinalTag sinal={lat} compacto />{ms(rota.p95)}</td><td>{ms(rota.p99)}</td>
+        </tr>;
+      })}</tbody>
     </table></div>}
   </PainelSecao>;
 }
 
 function Erros({ e }: { e: NonNullable<PainelSaude['erros']> }) {
-  return <PainelSecao titulo="Últimos erros 5xx" texto={`Até 50, do mais recente ao mais antigo, só com a rota, o tipo do erro e o request id.${e.sentry ? ' O link abre os eventos do mesmo request id no Sentry.' : ''}`}>
+  return <PainelSecao titulo="Últimas falhas do sistema (5xx)" acao={<SinalTag sinal={sinalErrosRecentes(e.itens.map((x) => x.em))} />} texto={`Até 50, do mais recente ao mais antigo, só com a rota, o tipo do erro e o request id.${e.sentry ? ' O link abre os eventos do mesmo request id no Sentry.' : ''}`}>
     {e.itens.length === 0 ? <p className="painel-nota">Nenhum erro 5xx registrado nos últimos 7 dias.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-erros">
       <caption className="sr-only">Últimos erros 5xx</caption>
       <thead><tr><th scope="col">Horário</th><th scope="col">Rota</th><th scope="col">Status</th><th scope="col">Erro</th><th scope="col">Request id</th></tr></thead>
@@ -213,6 +259,7 @@ function Erros({ e }: { e: NonNullable<PainelSaude['erros']> }) {
 function Conteudo({ p, janela, onJanela, serie }: { p: PainelSaude; janela: JanelaSaude; onJanela: (janela: JanelaSaude) => void; serie: ConsultaSerie }) {
   return <>
     <Manchete p={p} />
+    <Legenda />
     <Indicadores p={p} />
     <div className="painel-grade is-principal">
       <Serie janela={janela} onJanela={onJanela} query={serie} />
@@ -220,9 +267,9 @@ function Conteudo({ p, janela, onJanela, serie }: { p: PainelSaude; janela: Jane
     </div>
     <div className="painel-grade">
       {p.filas ? <Filas f={p.filas} /> : <PainelSecao titulo="Filas pendentes"><Indisponivel bloco="filas" /></PainelSecao>}
-      {p.jobs ? <Jobs j={p.jobs} /> : <PainelSecao titulo="Jobs do agendador"><Indisponivel bloco="jobs" /></PainelSecao>}
+      {p.jobs ? <Jobs j={p.jobs} /> : <PainelSecao titulo="Envios automáticos"><Indisponivel bloco="jobs" /></PainelSecao>}
     </div>
-    {p.erros ? <Erros e={p.erros} /> : <PainelSecao titulo="Últimos erros 5xx"><Indisponivel bloco="erros" /></PainelSecao>}
+    {p.erros ? <Erros e={p.erros} /> : <PainelSecao titulo="Últimas falhas do sistema (5xx)"><Indisponivel bloco="erros" /></PainelSecao>}
     {p.requisicoes ? <Rotas r={p.requisicoes} /> : <PainelSecao titulo="Rotas nas últimas 24 h"><Indisponivel bloco="requisicoes" /></PainelSecao>}
     <p className="painel-nota">Métricas próprias da API, gravadas em lote no Redis (sem dados pessoais nem URLs). Com o serviço hibernado no Render, minutos sem tráfego aparecem vazios.</p>
   </>;

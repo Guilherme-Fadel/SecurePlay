@@ -1,0 +1,66 @@
+// Saúde do sistema: faixas de cor para leigos (verde, amarelo, laranja, vermelho, cinza).
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { load } = require('./helpers/react-hooks.cjs');
+
+const n = load('src/components/admin/saude/saudeNiveis.ts', {});
+
+test('tempo de resposta por faixa', () => {
+  assert.equal(n.sinalLatencia(null).nivel, 'sem');
+  assert.equal(n.sinalLatencia(300).nivel, 'bom');
+  assert.equal(n.sinalLatencia(1200).nivel, 'atencao');
+  assert.equal(n.sinalLatencia(2400).nivel, 'alerta');
+  assert.equal(n.sinalLatencia(3200).nivel, 'critico');
+});
+
+test('falhas do sistema pela proporção; sem uso fica cinza', () => {
+  assert.equal(n.sinalErrosServidor(0, 0).nivel, 'sem');
+  assert.equal(n.sinalErrosServidor(0, 500).nivel, 'bom');
+  assert.equal(n.sinalErrosServidor(1, 500).nivel, 'atencao');
+  assert.equal(n.sinalErrosServidor(10, 500).nivel, 'alerta');
+  assert.equal(n.sinalErrosServidor(50, 500).nivel, 'critico');
+});
+
+test('banco ou Redis fora do ar é crítico', () => {
+  assert.equal(n.sinalDependencias('ok', 'ok').nivel, 'bom');
+  assert.equal(n.sinalDependencias('falha', 'ok').frase, 'Banco de dados fora do ar');
+  assert.equal(n.sinalDependencias('ok', 'falha').nivel, 'critico');
+});
+
+test('memória frente aos 512 MB do plano', () => {
+  assert.equal(n.sinalMemoria(127).nivel, 'bom');
+  assert.equal(n.sinalMemoria(350).nivel, 'atencao');
+  assert.equal(n.sinalMemoria(420).nivel, 'alerta');
+  assert.equal(n.sinalMemoria(480).nivel, 'critico');
+});
+
+test('e-mails: cota e falhas de envio', () => {
+  assert.equal(n.sinalEmails(0, 95, 0).nivel, 'bom');
+  assert.equal(n.sinalEmails(80, 95, 0).nivel, 'atencao');
+  assert.equal(n.sinalEmails(95, 95, 0).nivel, 'critico');
+  assert.equal(n.sinalEmails(5, 95, 2).frase, 'Houve falhas de envio');
+});
+
+test('agendador: falha, atraso e desligado', () => {
+  const agora = Date.parse('2026-12-08T12:00:00Z');
+  const base = { habilitado: true, intervaloMinutos: 60, jobsOk: [true] };
+  assert.equal(n.sinalAgendador({ ...base, ultimaRodada: '2026-12-08T11:30:00Z' }, agora).nivel, 'bom');
+  assert.equal(n.sinalAgendador({ ...base, ultimaRodada: '2026-12-08T08:00:00Z' }, agora).nivel, 'atencao');
+  assert.equal(n.sinalAgendador({ ...base, ultimaRodada: '2026-12-07T12:00:00Z' }, agora).nivel, 'critico');
+  assert.equal(n.sinalAgendador({ ...base, jobsOk: [false], ultimaRodada: '2026-12-08T11:30:00Z' }, agora).nivel, 'critico');
+  assert.equal(n.sinalAgendador({ ...base, habilitado: false, ultimaRodada: null }, agora).nivel, 'sem');
+});
+
+test('rota: a pior entre tempo e falhas', () => {
+  assert.equal(JSON.stringify(n.sinalRota({ requisicoes: 100, erros5xx: 0, p95: 200 })), JSON.stringify({ nivel: 'bom', frase: 'Rápida e sem falhas' }));
+  assert.equal(n.sinalRota({ requisicoes: 100, erros5xx: 0, p95: 3500 }).frase, 'Muito lento');
+  assert.equal(n.sinalRota({ requisicoes: 100, erros5xx: 20, p95: 200 }).frase, 'Muitas falhas');
+});
+
+test('pior ignora "sem dados" e erros recentes contam só 24 h', () => {
+  assert.equal(n.pior('sem', 'bom', 'atencao'), 'atencao');
+  assert.equal(n.pior('sem', 'sem'), 'sem');
+  const agora = Date.parse('2026-12-08T12:00:00Z');
+  assert.equal(n.sinalErrosRecentes(['2026-12-01T12:00:00Z'], agora).nivel, 'bom');
+  assert.equal(n.sinalErrosRecentes(['2026-12-08T11:00:00Z', '2026-12-08T10:00:00Z'], agora).frase, '2 falhas nas últimas 24 h');
+});

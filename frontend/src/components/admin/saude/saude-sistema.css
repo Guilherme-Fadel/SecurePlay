@@ -14,3 +14,53 @@
 .saude-sistema .painel-faixa-lista dt:not(:has(i)) small { grid-column: 1; }
 .saude-erros td:nth-child(2), .saude-erros td:nth-child(4) { text-align: left; }
 .saude-erros td:last-child a code { color: inherit; }
+
+/* Sinais de cor para leigos: bolinha + frase curta. A cor nunca vem sozinha (frase ou nome no leitor de tela). */
+.saude-sistema {
+  --saude-bom: #2FB36B;
+  --saude-atencao: #F2C200;
+  --saude-alerta: #FF7A1A;
+  --saude-critico: #F0443A;
+  --saude-sem: #8A8A94;
+}
+[data-theme='light'] .saude-sistema { --saude-bom: #1E9E57; --saude-atencao: #E0B000; --saude-alerta: #EE6A0C; --saude-critico: #D92D20; --saude-sem: #9A9AA3; }
+.saude-sinal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--painel-texto); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.saude-sinal > i { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--saude-sem); }
+.saude-sinal.is-bom > i { background: var(--saude-bom); }
+.saude-sinal.is-atencao > i { background: var(--saude-atencao); }
+.saude-sinal.is-alerta > i { background: var(--saude-alerta); }
+.saude-sinal.is-critico > i { background: var(--saude-critico); }
+.saude-sinal.is-critico > i, .saude-sinal.is-alerta > i { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 0%, var(--saude-alerta) 22%); }
+.saude-sinal.is-critico > i { box-shadow: 0 0 0 3px color-mix(in srgb, transparent, var(--saude-critico) 24%); }
+
+/* Manchete: frase geral com a bolinha grande e a lista do que pede atenção. */
+.saude-geral > strong.saude-sinal { gap: 10px; font-size: 1em; line-height: 1.2; font-weight: 800; }
+.saude-geral > strong.saude-sinal > i { width: 16px; height: 16px; }
+.saude-pendencias { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; }
+.saude-pendencias li { display: inline-flex; align-items: center; gap: 6px; }
+.saude-pendencias strong { font-weight: 700; }
+
+.saude-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 14px; border: 1px solid var(--painel-borda); border-radius: 10px; background: var(--painel-superficie); color: var(--painel-apoio); font-size: 12px; }
+.saude-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.saude-legenda strong { font-weight: 700; }
+
+/* KPIs: a bolinha com a frase fica entre o número e o detalhe técnico. */
+.saude-kpis .painel-kpi dd { gap: 6px; }
+.saude-kpis .painel-kpi.is-critico strong { color: var(--saude-critico); }
+
+/* Tabelas: bolinha compacta antes do número. */
+.saude-sistema .painel-tabela td > .saude-sinal { white-space: nowrap; }
+.saude-sistema .saude-sinal.is-compacto { margin-right: 6px; vertical-align: -1px; }
+.saude-sistema .saude-sinal.is-compacto > i { width: 8px; height: 8px; }
+.saude-rotas :is(thead th:nth-child(2), tbody th[scope='row']) { text-align: left; }
+.saude-sistema .painel-tabela td > .saude-sinal + small.saude-mono { display: block; margin: 4px 0 0; }
+:is(.saude-rotas, .saude-jobs) td:first-child { text-align: left; white-space: nowrap; }
+.saude-jobs :is(thead th:nth-child(2), tbody th[scope='row']) { text-align: left; }
+.saude-rotas tr.is-critico > * { background: color-mix(in srgb, transparent, var(--saude-critico) 8%); }
+.saude-rotas tr.is-alerta > * { background: color-mix(in srgb, transparent, var(--saude-alerta) 7%); }
+.saude-geral > strong.saude-sinal { color: var(--painel-texto); }
+/* Frase quebrando em duas linhas: a bolinha acompanha a primeira. */
+.saude-sinal:not(.is-compacto) { align-items: flex-start; }
+.saude-sinal:not(.is-compacto) > i { margin-top: 3px; }
+.saude-geral > strong.saude-sinal { align-items: center; }
+.saude-geral > strong.saude-sinal > i { margin-top: 0; }
