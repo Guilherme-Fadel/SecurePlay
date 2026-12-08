@@ -26,6 +26,8 @@ import { AdminAulasPublicacaoService } from './admin-aulas/admin-aulas-publicaca
 import { AuditoriaAulas } from './admin-aulas/admin-aulas.suporte';
 import { AdminModulosService } from './admin-aulas/admin-modulos.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
+import { AdminBnccController } from './bncc/admin-bncc.controller';
+import { BnccService } from './bncc/bncc.service';
 
 @Module({
   imports: [
@@ -44,6 +46,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     UploadController,
     UiAssetsController,
     AdminAulasController,
+    AdminBnccController,
   ],
   providers: [
     ...moduloProviders,
@@ -60,6 +63,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     AdminAulasService,
     AdminAulasPublicacaoService,
     AdminModulosService,
+    BnccService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })
