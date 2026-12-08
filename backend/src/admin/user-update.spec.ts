@@ -11,6 +11,7 @@ import { Role } from '../auth/roles.enum';
 import { validateSync } from 'class-validator';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
 import { TurmaAluno } from '../turma/entities/turma-aluno.entity';
+import { UsuarioLoginExterno } from '../auth/externo/usuario-login-externo.entity';
 
 describe('Administrative user editing', () => {
   it('accepts level zero and rejects negative levels', () => {
@@ -279,6 +280,10 @@ describe('Administrative user editing', () => {
     ).toEqual({
       campos: ['name', 'email', 'nickname', 'level'],
     });
+    // A8: e-mail novo apaga o vínculo com o Google feito para o e-mail anterior.
+    expect(manager.delete).toHaveBeenCalledWith(UsuarioLoginExterno, {
+      usuario_id: 2,
+    });
     // I6: o cache de conta do processo é descartado após a edição.
     expect(events.emit).toHaveBeenCalledWith('auth.account.changed', {
       userId: 2,
@@ -360,11 +365,15 @@ describe('Administrative user editing', () => {
   });
   it('does not invalidate verification or sessions for a normalized unchanged email', async () => {
     const verifiedAt = new Date();
-    const { service, target } = setup(Role.PLATFORM_ADMIN, {
+    const { service, target, manager } = setup(Role.PLATFORM_ADMIN, {
       email_verified_at: verifiedAt,
     });
     await service.atualizarUsuario(1, 2, { email: 'ALUNO@example.com' }, 10);
     expect(target.email_verified_at).toBe(verifiedAt);
+    expect(manager.delete).not.toHaveBeenCalledWith(
+      UsuarioLoginExterno,
+      expect.anything(),
+    );
     expect(target.session_version).toBe(1);
   });
   it('revokes an expired invitation with company scoping and audit', async () => {

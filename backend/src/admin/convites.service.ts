@@ -37,6 +37,7 @@ import {
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
+import { UsuarioLoginExterno } from '../auth/externo/usuario-login-externo.entity';
 import { getLocalDateKey } from '../common/utils/date.utils';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { ACCOUNT_CHANGED_EVENT } from '../auth/session';
@@ -232,6 +233,9 @@ export class ConvitesService {
           target.password_reset_expires_at = null;
           target.password_setup_token_hash = null;
           target.password_setup_expires_at = null;
+          // Login pela escola (A8): o vínculo com o Google foi feito para o e-mail
+          // anterior; com outro e-mail, a conta Google antiga não abre mais esta conta.
+          await manager.delete(UsuarioLoginExterno, { usuario_id: target.id });
           fields.push('email');
         }
         if (dto.username !== undefined) {
