@@ -30,10 +30,12 @@ import { AdminBnccController } from './bncc/admin-bncc.controller';
 import { BnccTurmaController } from './bncc/bncc-turma.controller';
 import { BnccService } from './bncc/bncc.service';
 import { BnccTurmaService } from './bncc/bncc-turma.service';
-import { AdminPlanoAulaController } from './plano-aula/admin-plano-aula.controller';
-import { PlanoAulaTurmaController } from './plano-aula/plano-aula-turma.controller';
-import { PlanoAulaService } from './plano-aula/plano-aula.service';
-import { PlanoAulaTurmaService } from './plano-aula/plano-aula-turma.service';
+import {
+  PlanosController,
+  PlanosDaTurmaController,
+} from './plano-aula/planos.controller';
+import { PlanosService } from './plano-aula/planos.service';
+import { PlanosVinculosService } from './plano-aula/planos-vinculos.service';
 
 @Module({
   imports: [
@@ -54,8 +56,8 @@ import { PlanoAulaTurmaService } from './plano-aula/plano-aula-turma.service';
     AdminAulasController,
     AdminBnccController,
     BnccTurmaController,
-    AdminPlanoAulaController,
-    PlanoAulaTurmaController,
+    PlanosController,
+    PlanosDaTurmaController,
   ],
   providers: [
     ...moduloProviders,
@@ -74,8 +76,8 @@ import { PlanoAulaTurmaService } from './plano-aula/plano-aula-turma.service';
     AdminModulosService,
     BnccService,
     BnccTurmaService,
-    PlanoAulaService,
-    PlanoAulaTurmaService,
+    PlanosService,
+    PlanosVinculosService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })

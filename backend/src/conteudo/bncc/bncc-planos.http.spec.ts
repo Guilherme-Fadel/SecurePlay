@@ -12,10 +12,12 @@ import { AdminBnccController } from './admin-bncc.controller';
 import { BnccTurmaController } from './bncc-turma.controller';
 import { BnccService } from './bncc.service';
 import { BnccTurmaService } from './bncc-turma.service';
-import { AdminPlanoAulaController } from '../plano-aula/admin-plano-aula.controller';
-import { PlanoAulaTurmaController } from '../plano-aula/plano-aula-turma.controller';
-import { PlanoAulaService } from '../plano-aula/plano-aula.service';
-import { PlanoAulaTurmaService } from '../plano-aula/plano-aula-turma.service';
+import {
+  PlanosController,
+  PlanosDaTurmaController,
+} from '../plano-aula/planos.controller';
+import { PlanosService } from '../plano-aula/planos.service';
+import { PlanosVinculosService } from '../plano-aula/planos-vinculos.service';
 
 const PLATAFORMA = 1;
 const SUPORTE = 2;
@@ -42,21 +44,24 @@ describe('HTTP — BNCC e planos de aula', () => {
   };
   const bnccTurma = {
     daTurma: jest.fn().mockResolvedValue({ turma: { id: 7 }, habilidades: [] }),
-    catalogo: jest.fn().mockResolvedValue({ items: [], total: 0 }),
   };
   const planos = {
-    obter: jest.fn().mockResolvedValue({}),
-    salvarRascunho: jest.fn().mockResolvedValue({ revisao: 2 }),
-    descartarRascunho: jest.fn().mockResolvedValue(undefined),
-    publicar: jest.fn().mockResolvedValue({ numero: 1 }),
+    listar: jest.fn().mockResolvedValue({ items: [] }),
+    catalogo: jest.fn().mockResolvedValue([]),
+    catalogoBncc: jest.fn().mockResolvedValue({ items: [] }),
     presignMaterial: jest.fn().mockResolvedValue({}),
+    criar: jest.fn().mockResolvedValue({ id: 3, revisao: 1 }),
+    obter: jest.fn().mockResolvedValue({}),
+    atualizar: jest.fn().mockResolvedValue({ revisao: 3 }),
+    excluir: jest.fn().mockResolvedValue(undefined),
+    duplicar: jest.fn().mockResolvedValue({ id: 4 }),
   };
-  const planosTurma = {
-    planosDaTurma: jest.fn().mockResolvedValue([]),
-    planoDaTurma: jest.fn().mockResolvedValue({ roteiro: [] }),
-    edicao: jest.fn().mockResolvedValue({ revisao: 0 }),
-    salvar: jest.fn().mockResolvedValue({ revisao: 1 }),
-    restaurar: jest.fn().mockResolvedValue(undefined),
+  const vinculos = {
+    turmasDoPlano: jest.fn().mockResolvedValue({ turmas: [] }),
+    vincular: jest.fn().mockResolvedValue({ vinculadas: 2 }),
+    planosDaTurma: jest.fn().mockResolvedValue({ planos: [] }),
+    planoNaTurma: jest.fn().mockResolvedValue({ roteiro: [] }),
+    desvincular: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeAll(async () => {
@@ -64,14 +69,14 @@ describe('HTTP — BNCC e planos de aula', () => {
       controllers: [
         AdminBnccController,
         BnccTurmaController,
-        AdminPlanoAulaController,
-        PlanoAulaTurmaController,
+        PlanosController,
+        PlanosDaTurmaController,
       ],
       providers: [
         { provide: BnccService, useValue: bncc },
         { provide: BnccTurmaService, useValue: bnccTurma },
-        { provide: PlanoAulaService, useValue: planos },
-        { provide: PlanoAulaTurmaService, useValue: planosTurma },
+        { provide: PlanosService, useValue: planos },
+        { provide: PlanosVinculosService, useValue: vinculos },
         {
           provide: APP_GUARD,
           useValue: {
@@ -226,83 +231,124 @@ describe('HTTP — BNCC e planos de aula', () => {
     });
   });
 
-  describe('plano de aula no console', () => {
-    const base = '/platform/admin/conteudo/modulos/4/plano-aula';
+  describe('biblioteca de planos', () => {
+    const corpo = {
+      tipo: 'aula',
+      modulo_id: 4,
+      aula_id: 12,
+      titulo: 'Senhas fortes',
+      documento: {},
+    };
 
-    it('só o administrador da plataforma; suporte não escreve', async () => {
-      for (const usuario of [SUPORTE, PROFESSOR, DIRECAO, ALUNO]) {
-        expect((await chamar('GET', base, usuario)).statusCode).toBe(403);
+    it('professor, coordenação e direção; plataforma, suporte e aluno = 403', async () => {
+      for (const usuario of [PLATAFORMA, SUPORTE, ALUNO]) {
+        expect((await chamar('GET', '/planos', usuario)).statusCode).toBe(403);
         expect(
-          (
-            await chamar('PUT', `${base}/rascunho`, usuario, {
-              revisao: 0,
-              documento: {},
-            })
-          ).statusCode,
+          (await chamar('POST', '/planos', usuario, corpo)).statusCode,
         ).toBe(403);
+        expect((await chamar('GET', '/planos/3', usuario)).statusCode).toBe(
+          403,
+        );
         expect(
-          (await chamar('POST', `${base}/publicar`, usuario, { revisao: 1 }))
+          (await chamar('PUT', '/planos/3/turmas', usuario, { turmaIds: [] }))
             .statusCode,
         ).toBe(403);
       }
-      expect(planos.salvarRascunho).not.toHaveBeenCalled();
-      expect(planos.publicar).not.toHaveBeenCalled();
+      expect(planos.listar).not.toHaveBeenCalled();
+      expect(planos.criar).not.toHaveBeenCalled();
+      expect(vinculos.vincular).not.toHaveBeenCalled();
+      for (const usuario of [PROFESSOR, COORDENACAO, DIRECAO]) {
+        expect(
+          (await chamar('GET', '/planos?tipo=aula&de=escola', usuario))
+            .statusCode,
+        ).toBe(200);
+        expect(planos.listar).toHaveBeenLastCalledWith(usuario, {
+          tipo: 'aula',
+          de: 'escola',
+        });
+        expect(
+          (await chamar('POST', '/planos', usuario, corpo)).statusCode,
+        ).toBe(201);
+        expect(planos.criar).toHaveBeenLastCalledWith(usuario, corpo);
+      }
+    });
 
-      expect((await chamar('GET', base, PLATAFORMA)).statusCode).toBe(200);
-      expect(planos.obter).toHaveBeenCalledWith(4);
+    it('rotas de um plano chegam ao serviço com o id', async () => {
+      const salvar = { revisao: 2, titulo: 'Senhas', documento: {} };
+      expect(
+        (await chamar('PUT', '/planos/3', PROFESSOR, salvar)).statusCode,
+      ).toBe(200);
+      expect(planos.atualizar).toHaveBeenCalledWith(PROFESSOR, 3, salvar);
+      expect((await chamar('DELETE', '/planos/3', PROFESSOR)).statusCode).toBe(
+        204,
+      );
+      expect(planos.excluir).toHaveBeenCalledWith(PROFESSOR, 3);
+      expect(
+        (await chamar('POST', '/planos/3/duplicar', COORDENACAO)).statusCode,
+      ).toBe(201);
+      expect(planos.duplicar).toHaveBeenCalledWith(COORDENACAO, 3);
       expect(
         (
-          await chamar('PUT', `${base}/rascunho`, PLATAFORMA, {
-            revisao: 0,
-            documento: { schema: 1 },
+          await chamar('PUT', '/planos/3/turmas', PROFESSOR, {
+            turmaIds: [7, 8],
+            substituir: true,
           })
         ).statusCode,
       ).toBe(200);
-      expect(planos.salvarRascunho).toHaveBeenCalledWith(PLATAFORMA, 4, {
-        revisao: 0,
-        documento: { schema: 1 },
+      expect(vinculos.vincular).toHaveBeenCalledWith(PROFESSOR, 3, {
+        turmaIds: [7, 8],
+        substituir: true,
       });
       expect(
-        (await chamar('POST', `${base}/publicar`, PLATAFORMA, { revisao: 2 }))
-          .statusCode,
-      ).toBe(201);
-      expect(
-        (await chamar('DELETE', `${base}/rascunho`, PLATAFORMA)).statusCode,
-      ).toBe(204);
+        (await chamar('GET', '/planos/bncc?busca=CG', PROFESSOR)).statusCode,
+      ).toBe(200);
+      expect(planos.catalogoBncc).toHaveBeenCalledWith(PROFESSOR, {
+        busca: 'CG',
+      });
     });
 
-    it('material só PDF ou imagem; revisão obrigatória', async () => {
+    it('corpo inválido = 400 antes do serviço', async () => {
+      expect(
+        (await chamar('POST', '/planos', PROFESSOR, { ...corpo, tipo: 'x' }))
+          .statusCode,
+      ).toBe(400);
       expect(
         (
-          await chamar('POST', `${base}/material`, PLATAFORMA, {
+          await chamar('POST', '/planos', PROFESSOR, {
+            ...corpo,
+            titulo: 'x'.repeat(121),
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await chamar('PUT', '/planos/3/turmas', PROFESSOR, {
+            turmaIds: ['a'],
+          })
+        ).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await chamar('POST', '/planos/materiais', PROFESSOR, {
             contentType: 'text/html',
           })
         ).statusCode,
       ).toBe(400);
-      expect(
-        (
-          await chamar('POST', `${base}/material`, PLATAFORMA, {
-            contentType: 'application/pdf',
-          })
-        ).statusCode,
-      ).toBe(201);
-      expect(planos.presignMaterial).toHaveBeenCalledWith(4, 'application/pdf');
-      expect(
-        (await chamar('PUT', `${base}/rascunho`, PLATAFORMA, { documento: {} }))
-          .statusCode,
-      ).toBe(400);
+      expect(planos.criar).not.toHaveBeenCalled();
+      expect(planos.presignMaterial).not.toHaveBeenCalled();
+      expect(vinculos.vincular).not.toHaveBeenCalled();
     });
   });
 
-  describe('plano de aula na turma', () => {
-    it('aluno 403; professor, coordenação, direção, plataforma e suporte leem', async () => {
+  describe('planos na turma', () => {
+    it('quem vê a turma lê; aluno = 403', async () => {
+      expect((await chamar('GET', '/turmas/7/planos', ALUNO)).statusCode).toBe(
+        403,
+      );
       expect(
-        (await chamar('GET', '/turmas/7/planos-aula', ALUNO)).statusCode,
+        (await chamar('GET', '/turmas/7/planos/3', ALUNO)).statusCode,
       ).toBe(403);
-      expect(
-        (await chamar('GET', '/turmas/7/planos-aula/4', ALUNO)).statusCode,
-      ).toBe(403);
-      expect(planosTurma.planoDaTurma).not.toHaveBeenCalled();
+      expect(vinculos.planosDaTurma).not.toHaveBeenCalled();
       for (const usuario of [
         PROFESSOR,
         COORDENACAO,
@@ -311,73 +357,24 @@ describe('HTTP — BNCC e planos de aula', () => {
         SUPORTE,
       ]) {
         expect(
-          (await chamar('GET', '/turmas/7/planos-aula/4', usuario)).statusCode,
+          (await chamar('GET', '/turmas/7/planos/3', usuario)).statusCode,
         ).toBe(200);
-        expect(planosTurma.planoDaTurma).toHaveBeenLastCalledWith(
-          usuario,
-          7,
-          4,
-        );
+        expect(vinculos.planoNaTurma).toHaveBeenLastCalledWith(usuario, 7, 3);
       }
-      expect(
-        (await chamar('GET', '/turmas/7/planos-aula', PROFESSOR)).statusCode,
-      ).toBe(200);
-      expect(planosTurma.planosDaTurma).toHaveBeenCalledWith(PROFESSOR, 7);
     });
 
-    it('adaptar para a turma: professor, coordenação, direção e plataforma; suporte e aluno 403', async () => {
-      const corpo = { revisao: 0, documento: { schema: 1 } };
-      for (const usuario of [SUPORTE, ALUNO]) {
+    it('desvincular: quem edita o pedagógico; suporte e aluno = 403', async () => {
+      for (const usuario of [SUPORTE, ALUNO])
         expect(
-          (await chamar('PUT', '/turmas/7/planos-aula/4', usuario, corpo))
-            .statusCode,
+          (await chamar('DELETE', '/turmas/7/planos/3', usuario)).statusCode,
         ).toBe(403);
-        expect(
-          (await chamar('DELETE', '/turmas/7/planos-aula/4', usuario))
-            .statusCode,
-        ).toBe(403);
-        expect(
-          (await chamar('GET', '/turmas/7/planos-aula/4/edicao', usuario))
-            .statusCode,
-        ).toBe(403);
-        expect(
-          (await chamar('GET', '/turmas/7/bncc/catalogo', usuario)).statusCode,
-        ).toBe(403);
-      }
-      expect(planosTurma.salvar).not.toHaveBeenCalled();
-      expect(planosTurma.restaurar).not.toHaveBeenCalled();
-      expect(bnccTurma.catalogo).not.toHaveBeenCalled();
+      expect(vinculos.desvincular).not.toHaveBeenCalled();
       for (const usuario of [PROFESSOR, COORDENACAO, DIRECAO, PLATAFORMA]) {
         expect(
-          (await chamar('PUT', '/turmas/7/planos-aula/4', usuario, corpo))
-            .statusCode,
-        ).toBe(200);
-        expect(planosTurma.salvar).toHaveBeenLastCalledWith(
-          usuario,
-          7,
-          4,
-          expect.objectContaining({ revisao: 0 }),
-        );
-        expect(
-          (await chamar('DELETE', '/turmas/7/planos-aula/4', usuario))
-            .statusCode,
+          (await chamar('DELETE', '/turmas/7/planos/3', usuario)).statusCode,
         ).toBe(204);
-        expect(
-          (await chamar('GET', '/turmas/7/planos-aula/4/edicao', usuario))
-            .statusCode,
-        ).toBe(200);
-        expect(
-          (await chamar('GET', '/turmas/7/bncc/catalogo?busca=CG', usuario))
-            .statusCode,
-        ).toBe(200);
+        expect(vinculos.desvincular).toHaveBeenLastCalledWith(usuario, 7, 3);
       }
-      expect(
-        (
-          await chamar('PUT', '/turmas/7/planos-aula/4', PROFESSOR, {
-            documento: {},
-          })
-        ).statusCode,
-      ).toBe(400);
     });
   });
 });

@@ -22,6 +22,11 @@ export const CAPACIDADES = {
   'turma.gerir_alunos': [ADMIN, TEACHER, PLATFORM_ADMIN],
   /** Relatório da turma em planilha (pode levar dados pessoais). */
   'turma.exportar': [ADMIN, COORDINATOR, TEACHER, PLATFORM_ADMIN],
+  /**
+   * Biblioteca de planos (P6): escrever planos de módulo e de aula e vincular nas
+   * próprias turmas. Direção e coordenação também leem os da escola inteira.
+   */
+  'escola.planos': [ADMIN, COORDINATOR, TEACHER],
   /** Lista de turmas da escola, professores e alunos vinculados (só leitura). */
   'escola.ver_turmas': [ADMIN, COORDINATOR],
   /** Aviso à turma pela gestão da escola. */

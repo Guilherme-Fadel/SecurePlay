@@ -1,15 +1,7 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Query,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Request } from '@nestjs/common';
 import { Roles } from '../../auth/roles.decorator';
 import { papeisCom, SemDadosDeAlunos } from '../../auth/permissoes';
 import { BnccTurmaService } from './bncc-turma.service';
-import { ListarHabilidadesDto } from './bncc.dto';
 
 type AtorRequest = { user: { userId: number } };
 
@@ -21,21 +13,6 @@ type AtorRequest = { user: { userId: number } };
 @Roles(...papeisCom('turma.ver'))
 export class BnccTurmaController {
   constructor(private readonly bncc: BnccTurmaService) {}
-
-  /**
-   * Catálogo (só habilidades ativas) para quem adapta o plano de aula da turma
-   * (P6): professor vinculado, coordenação, direção e plataforma.
-   */
-  @Get('catalogo')
-  @Roles(...papeisCom('turma.editar_pedagogico'))
-  @SemDadosDeAlunos()
-  catalogo(
-    @Request() req: AtorRequest,
-    @Param('turmaId', ParseIntPipe) turmaId: number,
-    @Query() filtros: ListarHabilidadesDto,
-  ) {
-    return this.bncc.catalogo(req.user.userId, turmaId, filtros);
-  }
 
   @Get()
   @SemDadosDeAlunos()

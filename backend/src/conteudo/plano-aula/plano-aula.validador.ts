@@ -28,16 +28,16 @@ const CHAVES = [
 const EXTENSOES = Object.values(MATERIAL_TIPOS).map((t) => t.extensao);
 
 /**
- * Chave S3 de material do plano: só arquivos deste módulo enviados pelo upload
- * do console (`modulos/<id>/plano/<hex>.<pdf|png|jpg|webp>`). URLs, caminhos
- * relativos e chaves de outros módulos são recusados.
+ * Chave S3 de material do plano: só arquivos da própria escola enviados pelo
+ * upload da biblioteca (`planos/<empresa>/<hex>.<pdf|png|jpg|webp>`). URLs,
+ * caminhos relativos e chaves de outras escolas são recusados.
  */
-export function chaveMaterialValida(chave: string, moduloId: number): boolean {
-  if (!Number.isInteger(moduloId) || moduloId < 1) return false;
+export function chaveMaterialValida(chave: string, empresaId: number): boolean {
+  if (!Number.isInteger(empresaId) || empresaId < 1) return false;
   return (
     chave.length <= 200 &&
     new RegExp(
-      `^modulos/${moduloId}/plano/[0-9a-f]{24}\\.(?:${EXTENSOES.join('|')})$`,
+      `^planos/${empresaId}/[0-9a-f]{24}\\.(?:${EXTENSOES.join('|')})$`,
     ).test(chave)
   );
 }
@@ -49,12 +49,12 @@ export function tipoDoMaterial(chave: string): 'pdf' | 'imagem' {
 
 /**
  * Valida e reconstrói o plano campo a campo (rascunho: campos podem estar
- * vazios; `pendenciasPlano` diz o que falta para publicar). Ids de BNCC só são
+ * vazios; `pendenciasPlano` diz o que falta para salvar). Ids de BNCC só são
  * conferidos no formato aqui; a existência é conferida no banco pelo serviço.
  */
 export function validarPlano(
   valor: unknown,
-  contexto: { moduloId: number },
+  contexto: { empresaId: number },
 ): ResultadoPlano {
   const c = new Coletor(1);
   let bytes = 0;
@@ -124,11 +124,11 @@ export function validarPlano(
     if (m.arquivo !== undefined && m.arquivo !== null) {
       if (
         typeof m.arquivo !== 'string' ||
-        !chaveMaterialValida(m.arquivo, contexto.moduloId)
+        !chaveMaterialValida(m.arquivo, contexto.empresaId)
       )
         c.erro(
           `${caminho}.arquivo`,
-          'Arquivo inválido: envie um PDF ou imagem por este módulo',
+          'Arquivo inválido: envie um PDF ou imagem por este plano',
         );
       else arquivo = m.arquivo;
     }
@@ -167,9 +167,19 @@ export function validarPlano(
   };
 }
 
-/** O que falta para publicar um plano já válido como rascunho. */
+/**
+ * O que falta para salvar: objetivo, atividade offline e roteiro com ao menos
+ * um passo nomeado; perguntas e materiais, se houver, completos.
+ */
 export function pendenciasPlano(doc: PlanoAulaDocumento): ErroDocumento[] {
   const pendencias: ErroDocumento[] = [];
+  if (!doc.objetivo.trim())
+    pendencias.push({ caminho: 'objetivo', mensagem: 'Escreva o objetivo' });
+  if (!doc.atividade_offline.trim())
+    pendencias.push({
+      caminho: 'atividade_offline',
+      mensagem: 'Descreva a atividade offline',
+    });
   if (!doc.roteiro.length)
     pendencias.push({
       caminho: 'roteiro',

@@ -5,7 +5,7 @@ import { MigrationInterface, QueryRunner, Table, TableIndex } from 'typeorm';
  * de um módulo para uma turma. Um plano por turma e módulo; sem ele, a turma vê o
  * plano publicado pela SecurePlay (`plano_aula_versao`). Só tabela nova.
  */
-const PLANO_TURMA = new Table({
+export const PLANO_TURMA = new Table({
   name: 'plano_aula_turma',
   columns: [
     {
