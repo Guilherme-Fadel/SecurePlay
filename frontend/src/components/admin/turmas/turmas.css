@@ -182,6 +182,8 @@
 .turma-aviso-field { max-width: none; }
 .turma-aviso-field small { color: var(--admin-console-muted); }
 .turma-aviso-field small.turma-aviso-erro { color: var(--danger); font-weight: 600; }
+.turma-exportar-datas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
+.turma-exportar-datas > small { grid-column: 1 / -1; }
 .turma-aviso-texto { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }
 
 /* Tarefas da turma: mesma grade do console; progresso com a barra do painel. */
