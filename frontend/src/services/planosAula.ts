@@ -2,7 +2,7 @@ import { api } from './api';
 import type { HabilidadeBncc } from './bncc';
 import type { ErroDocumento } from './adminAulas';
 
-/** Plano de aula por módulo (P6): a plataforma escreve; professor, coordenação e direção leem na turma. */
+/** Plano de aula por módulo (P6): a plataforma escreve o da SecurePlay; professor, coordenação e direção adaptam para a turma. */
 
 export interface PassoRoteiro { id: string; titulo: string; minutos: number; descricao: string }
 export interface MaterialPlano { id: string; nome: string; arquivo: string | null }
@@ -61,12 +61,16 @@ export async function enviarMaterialPlano(moduloId: number, arquivo: File): Prom
   return chave;
 }
 
-/** Plano publicado como a turma vê: materiais em links temporários, sem chaves do bucket. */
+/** Plano como a turma vê: o adaptado pela turma, senão o da SecurePlay; materiais em links temporários. */
 export interface PlanoAulaTurma {
   turma: { id: number; nome: string };
   modulo: { id: number; titulo: string };
-  numero: number;
-  publicado_em: string;
+  origem: 'turma' | 'secureplay';
+  numero: number | null;
+  publicado_em: string | null;
+  adaptado_em: string | null;
+  tem_plano_secureplay: boolean;
+  pode_editar: boolean;
   duracao_minutos: number;
   objetivo: string;
   roteiro: PassoRoteiro[];
@@ -76,8 +80,36 @@ export interface PlanoAulaTurma {
   bncc: Array<Pick<HabilidadeBncc, 'id' | 'codigo' | 'descricao' | 'eixo'>>;
 }
 
-export const listarPlanosTurma = async (turmaId: number): Promise<Array<{ modulo_id: number; numero: number; publicado_em: string }>> =>
+export interface PlanosDaTurma {
+  pode_editar: boolean;
+  modulos: Array<{ modulo_id: number; numero: number | null; publicado_em: string | null; adaptado_em: string | null }>;
+}
+
+export const listarPlanosTurma = async (turmaId: number): Promise<PlanosDaTurma> =>
   (await api.get(`/turmas/${turmaId}/planos-aula`)).data;
 
 export const obterPlanoTurma = async (turmaId: number, moduloId: number): Promise<PlanoAulaTurma> =>
   (await api.get(`/turmas/${turmaId}/planos-aula/${moduloId}`)).data;
+
+/** Ponto de partida do editor da turma: o plano da turma, senão cópia do da SecurePlay, senão vazio. */
+export interface EdicaoPlanoTurma {
+  turma: { id: number; nome: string };
+  modulo: { id: number; titulo: string };
+  origem: 'turma' | 'secureplay' | null;
+  revisao: number;
+  documento: PlanoAulaDocumento;
+  materiais: Array<{ id: string; nome: string; tipo: 'pdf' | 'imagem'; url: string | null }>;
+  bncc: HabilidadeBncc[];
+  tem_plano_secureplay: boolean;
+}
+
+const daTurma = (turmaId: number, moduloId: number) => `/turmas/${turmaId}/planos-aula/${moduloId}`;
+
+export const obterEdicaoPlanoTurma = async (turmaId: number, moduloId: number): Promise<EdicaoPlanoTurma> =>
+  (await api.get(`${daTurma(turmaId, moduloId)}/edicao`)).data;
+
+export const salvarPlanoTurma = async (turmaId: number, moduloId: number, revisao: number, documento: PlanoAulaDocumento): Promise<{ revisao: number; updated_at: string }> =>
+  (await api.put(daTurma(turmaId, moduloId), { revisao, documento })).data;
+
+/** Apaga o plano próprio: a turma volta a ver o da SecurePlay. */
+export const restaurarPlanoTurma = async (turmaId: number, moduloId: number): Promise<void> => { await api.delete(daTurma(turmaId, moduloId)); };

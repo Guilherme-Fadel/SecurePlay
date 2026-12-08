@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { BNCC_POR_AULA, anosDaHabilidade, listarHabilidades, type HabilidadeBncc } from '@/services/bncc';
+import type { Pagina } from '@/services/jogosAdmin';
 import './bncc.css';
 
 const ESPERA_MS = 250;
@@ -12,13 +13,15 @@ interface SeletorBnccProps {
   selecionadas: HabilidadeBncc[];
   onChange: (lista: HabilidadeBncc[]) => void;
   disabled?: boolean;
+  /** Fonte da busca; padrão: catálogo do console da plataforma. */
+  buscar?: (busca: string, page: number) => Promise<Pagina<HabilidadeBncc>>;
 }
 
 /**
  * Seleção múltipla do catálogo da BNCC, com busca por código, descrição ou eixo; até 10.
  * Só habilidades ativas aparecem na busca; uma já marcada e depois desativada continua na lista até ser removida.
  */
-export function SeletorBncc({ rotulo, ajuda, selecionadas, onChange, disabled = false }: SeletorBnccProps) {
+export function SeletorBncc({ rotulo, ajuda, selecionadas, onChange, disabled = false, buscar = listarHabilidades }: SeletorBnccProps) {
   const id = useId();
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<HabilidadeBncc[] | null>(null);
@@ -29,13 +32,13 @@ export function SeletorBncc({ rotulo, ajuda, selecionadas, onChange, disabled = 
   useEffect(() => {
     let ativo = true;
     const timer = window.setTimeout(() => {
-      listarHabilidades(busca, 1).then(
+      buscar(busca, 1).then(
         (pagina) => { if (ativo) { setResultados(pagina.items); setErro(false); } },
         () => { if (ativo) setErro(true); },
       );
     }, ESPERA_MS);
     return () => { ativo = false; window.clearTimeout(timer); };
-  }, [busca]);
+  }, [busca, buscar]);
 
   const alternar = (h: HabilidadeBncc) => {
     if (marcadas.has(h.id)) onChange(selecionadas.filter((s) => s.id !== h.id));

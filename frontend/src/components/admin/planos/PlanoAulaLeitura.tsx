@@ -4,6 +4,8 @@ import { TextoPlano } from './TextoPlano';
 export interface PlanoParaLer {
   titulo: string;
   numero: number | null;
+  /** Linha acima do título; padrão "Plano de aula · versão N". */
+  selo?: string;
   duracao: number;
   objetivo: string;
   roteiro: PassoRoteiro[];
@@ -20,7 +22,7 @@ export function PlanoAulaLeitura({ plano }: { plano: PlanoParaLer }) {
   let inicio = 0;
   return <article className="plano-leitura" aria-label={`Plano de aula: ${plano.titulo}`}>
     <header>
-      <p className="plano-leitura-rotulo">Plano de aula{plano.numero ? ` · versão ${plano.numero}` : ''}</p>
+      <p className="plano-leitura-rotulo">{plano.selo ?? `Plano de aula${plano.numero ? ` · versão ${plano.numero}` : ''}`}</p>
       <h2>{plano.titulo}</h2>
       {plano.duracao > 0 && <p className="plano-leitura-meta">Duração prevista: {minutos(plano.duracao)}</p>}
     </header>

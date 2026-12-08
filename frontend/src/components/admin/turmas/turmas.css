@@ -228,3 +228,10 @@
 .turma-ao-vivo-perguntas li strong { font-size: 13px; overflow-wrap: anywhere; }
 .turma-ao-vivo-perguntas li > .turma-painel-barra, .turma-ao-vivo-perguntas li small { grid-column: 1 / -1; }
 .turma-ao-vivo-perguntas li small { color: var(--admin-console-muted); font-size: 12px; overflow-wrap: anywhere; }
+
+/* Celular: as ações do módulo (plano de aula, abrir, remover) descem para a linha de baixo e o título fica inteiro. */
+@media (max-width: 560px) {
+  .turma-modulo-header { flex-wrap: wrap; }
+  .turma-modulo-header h3 { flex-basis: calc(100% - 80px); }
+  .turma-modulo-header > .turma-modulo-acoes { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+}

@@ -38,3 +38,14 @@
   body.imprimindo-plano .plano-turma-impressao { display: block; }
   body.imprimindo-plano .plano-leitura a { text-decoration: none; }
 }
+
+/* Plano da turma (P6): estado vazio, editor dentro da janela e rodapé de salvar. */
+.plano-turma-vazio { display: grid; justify-items: start; gap: 12px; }
+.plano-turma-vazio p { margin: 0; color: var(--admin-console-muted, var(--text-secondary)); font-size: 14px; }
+.plano-turma-editor { gap: 12px; }
+.plano-turma-editor .admin-console-settings-card { padding: 14px; }
+.plano-turma-rodape { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--admin-console-border, var(--border)); }
+.plano-material-fixo { align-self: center; color: var(--admin-console-muted, var(--text-secondary)); font-size: 12px; }
+/* A janela cabe na tela: o conteúdo rola por dentro e o rodapé de salvar fica sempre à vista. */
+.plano-turma { max-height: calc(100dvh - 150px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+@media print { body.imprimindo-plano .plano-turma { max-height: none; overflow: visible; } }

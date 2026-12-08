@@ -5,6 +5,7 @@ import { FieldError } from '@/components/admin/collectibles/FormSection';
 import { uploadErrorText } from '@/components/admin/collectibles/ArtUploadField';
 import { SeletorBncc } from '@/components/admin/bncc/SeletorBncc';
 import type { HabilidadeBncc } from '@/services/bncc';
+import type { Pagina } from '@/services/jogosAdmin';
 import { enviarMaterialPlano, MATERIAL_ACEITO, PLANO_LIMITES as L, type MaterialPlano, type PassoRoteiro, type PlanoAulaDocumento } from '@/services/planosAula';
 
 const AJUDA_TEXTO = 'Texto simples: deixe uma linha em branco entre parágrafos e comece a linha com "- " para fazer lista.';
@@ -28,6 +29,10 @@ interface CamposProps {
   erros: Record<string, string>;
   onDoc: (doc: PlanoAulaDocumento) => void;
   onBncc: (lista: HabilidadeBncc[]) => void;
+  /** Plano da turma: só os materiais que já existem (renomear ou tirar), sem enviar arquivo novo. */
+  materiaisFixos?: boolean;
+  ajudaBncc?: string;
+  buscarBncc?: (busca: string, page: number) => Promise<Pagina<HabilidadeBncc>>;
 }
 
 function Passo({ passo, i, total, erros, onChange, onMover, onRemover }: {
@@ -60,8 +65,8 @@ function Passo({ passo, i, total, erros, onChange, onMover, onRemover }: {
   </li>;
 }
 
-function Material({ moduloId, material, i, erros, onChange, onRemover }: {
-  moduloId: number; material: MaterialPlano; i: number; erros: Record<string, string>; onChange: (m: MaterialPlano) => void; onRemover: () => void;
+function Material({ moduloId, material, i, erros, fixo, onChange, onRemover }: {
+  moduloId: number; material: MaterialPlano; i: number; erros: Record<string, string>; fixo?: boolean; onChange: (m: MaterialPlano) => void; onRemover: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
@@ -83,21 +88,21 @@ function Material({ moduloId, material, i, erros, onChange, onRemover }: {
       <AppInput value={material.nome} maxLength={L.nomeMaterial} aria-invalid={erros[`${caminho}.nome`] ? true : undefined} onChange={(e) => onChange({ ...material, nome: e.target.value })} />
       <FieldError>{erros[`${caminho}.nome`]}</FieldError>
     </label>
-    <div className="aula-midia">
+    {fixo ? <small className="plano-material-fixo">{material.arquivo?.endsWith('.pdf') ? 'PDF' : 'Imagem'} do plano da SecurePlay</small> : <div className="aula-midia">
       <div className="aula-midia-estado"><span className={material.arquivo ? 'is-ok' : 'is-vazio'}>{material.arquivo ? (material.arquivo.endsWith('.pdf') ? 'PDF enviado' : 'Imagem enviada') : 'Nenhum arquivo'}</span></div>
       <div className="aula-midia-acoes">
         <AppButton variant="ghost" size="control" aria-label={`${material.arquivo ? 'Trocar' : 'Enviar'} arquivo do material ${i + 1}`} disabled={enviando} onClick={() => input.current?.click()}>{enviando ? 'Enviando…' : material.arquivo ? 'Trocar arquivo' : 'Enviar arquivo'}</AppButton>
         <small>{MATERIAL_ACEITO.rotulo}</small>
       </div>
       <input ref={input} className="collectible-art-file" type="file" accept={Object.keys(MATERIAL_ACEITO.tipos).join(',')} tabIndex={-1} aria-hidden="true" onChange={(event) => void escolher(event.target.files?.[0])} />
-    </div>
+    </div>}
     <FieldError>{erro ?? erros[`${caminho}.arquivo`]}</FieldError>
     <span className="aula-ordem"><AppButton variant="ghost" size="sm" onClick={onRemover}>Remover material</AppButton></span>
   </li>;
 }
 
 /** Campos do plano de aula: objetivo, roteiro com tempos, atividade offline, perguntas, material e BNCC. */
-export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc }: CamposProps) {
+export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc, materiaisFixos = false, ajudaBncc = 'Aparecem no plano que o professor imprime.', buscarBncc }: CamposProps) {
   const set = (patch: Partial<PlanoAulaDocumento>) => onDoc({ ...doc, ...patch });
   const total = doc.roteiro.reduce((soma, p) => soma + p.minutos, 0);
   return <>
@@ -133,15 +138,15 @@ export function PlanoAulaCampos({ moduloId, doc, bncc, erros, onDoc, onBncc }: C
       </li>)}</ol>
       {doc.perguntas.length < L.perguntas && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ perguntas: [...doc.perguntas, ''] })}>Adicionar pergunta</AppButton></div>}
     </section>
-    <section className="admin-console-settings-card" aria-label="Material para imprimir">
-      <p className="aula-status-linha"><strong>Material para imprimir</strong> · até {L.materiais} arquivos.</p>
-      <ol className="plano-linhas">{doc.materiais.map((material, i) => <Material key={material.id} moduloId={moduloId} material={material} i={i} erros={erros}
+    {(!materiaisFixos || doc.materiais.length > 0) && <section className="admin-console-settings-card" aria-label="Material para imprimir">
+      <p className="aula-status-linha"><strong>Material para imprimir</strong> · {materiaisFixos ? 'os arquivos do plano da SecurePlay; você pode renomear ou tirar.' : `até ${L.materiais} arquivos.`}</p>
+      <ol className="plano-linhas">{doc.materiais.map((material, i) => <Material key={material.id} moduloId={moduloId} material={material} i={i} erros={erros} fixo={materiaisFixos}
         onChange={(m) => set({ materiais: doc.materiais.map((x, j) => (j === i ? m : x)) })}
         onRemover={() => set({ materiais: doc.materiais.filter((_, j) => j !== i) })} />)}</ol>
-      {doc.materiais.length < L.materiais && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ materiais: [...doc.materiais, { id: idLivre('material', doc.materiais), nome: '', arquivo: null }] })}>Adicionar material</AppButton></div>}
-    </section>
+      {!materiaisFixos && doc.materiais.length < L.materiais && <div className="aula-adicionar"><AppButton variant="ghost" size="sm" onClick={() => set({ materiais: [...doc.materiais, { id: idLivre('material', doc.materiais), nome: '', arquivo: null }] })}>Adicionar material</AppButton></div>}
+    </section>}
     <section className="admin-console-settings-card" aria-label="Habilidades da BNCC do plano">
-      <SeletorBncc rotulo="Habilidades da BNCC" ajuda="Aparecem no plano que o professor imprime." selecionadas={bncc} onChange={onBncc} />
+      <SeletorBncc rotulo="Habilidades da BNCC" ajuda={ajudaBncc} selecionadas={bncc} onChange={onBncc} buscar={buscarBncc} />
       <FieldError>{erros.bncc}</FieldError>
     </section>
   </>;
