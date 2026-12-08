@@ -57,20 +57,21 @@
 }
 
 /*
- * Impressão de um trecho só (painel ou folha de acesso): a classe no body vem de `imprimirTrecho`.
+ * Impressão de um trecho só (painel, folha de acesso ou plano de aula): a classe no body vem de `imprimirTrecho`.
  * Os ancestrais do trecho viram blocos comuns (sem posição fixa, rolagem ou altura presa, como a do
  * console e a da janela), e todo o resto sai da página; assim o trecho começa no topo e quebra em
  * várias folhas quando for longo.
  */
 @media print {
-  html:has(body.imprimindo-painel, body.imprimindo-folha), body:is(.imprimindo-painel, .imprimindo-folha) { overflow: visible !important; height: auto !important; }
-  body:is(.imprimindo-painel, .imprimindo-folha) { background: #fff !important; }
-  body.imprimindo-painel :has(.turma-painel), body.imprimindo-folha :has(.folha-acesso) {
+  html:has(body.imprimindo-painel, body.imprimindo-folha, body.imprimindo-plano), body:is(.imprimindo-painel, .imprimindo-folha, .imprimindo-plano) { overflow: visible !important; height: auto !important; }
+  body:is(.imprimindo-painel, .imprimindo-folha, .imprimindo-plano) { background: #fff !important; }
+  body.imprimindo-painel :has(.turma-painel), body.imprimindo-folha :has(.folha-acesso), body.imprimindo-plano :has(.plano-turma) {
     position: static !important; display: block !important; overflow: visible !important;
     width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important;
     margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important;
     background: none !important; transform: none !important; opacity: 1 !important; backdrop-filter: none !important;
   }
   body.imprimindo-painel :has(.turma-painel) > :not(:has(.turma-painel), .turma-painel),
-  body.imprimindo-folha :has(.folha-acesso) > :not(:has(.folha-acesso), .folha-acesso) { display: none !important; }
+  body.imprimindo-folha :has(.folha-acesso) > :not(:has(.folha-acesso), .folha-acesso),
+  body.imprimindo-plano :has(.plano-turma) > :not(:has(.plano-turma), .plano-turma) { display: none !important; }
 }

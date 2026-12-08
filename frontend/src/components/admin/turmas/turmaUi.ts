@@ -51,8 +51,8 @@ export function rotaTurma(escopo: EscopoTurmas, turmaId?: number, aba?: string):
   return `${escopo.base}/turmas/${turmaId}${aba ? `/${aba}` : ''}`;
 }
 
-/** Imprime só um trecho da tela (regras em turma-painel.css e relatorio-escola.css); "Salvar como PDF" do navegador gera o arquivo. */
-export function imprimirTrecho(classe: 'imprimindo-painel' | 'imprimindo-folha' | 'imprimindo-relatorio') {
+/** Imprime só um trecho da tela (regras em turma-painel.css, relatorio-escola.css e planos.css); "Salvar como PDF" do navegador gera o arquivo. */
+export function imprimirTrecho(classe: 'imprimindo-painel' | 'imprimindo-folha' | 'imprimindo-relatorio' | 'imprimindo-plano') {
   const limpar = () => { document.body.classList.remove(classe); window.removeEventListener('afterprint', limpar); };
   document.body.classList.add(classe);
   window.addEventListener('afterprint', limpar);

@@ -1,0 +1,40 @@
+/* Plano de aula (P6): editor no console (reaproveita o construtor de aulas) e leitura/impressão na turma. */
+.plano-linhas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.plano-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; padding: 10px; border: 1px solid var(--admin-console-border); border-radius: 8px; }
+.plano-linha > strong { grid-column: 1 / -1; font-size: 12px; }
+.plano-linha > .collectible-field-error { grid-column: 1 / -1; }
+@media (max-width: 700px) { .plano-linha { grid-template-columns: minmax(0, 1fr); } }
+.plano-editor { display: grid; gap: 16px; }
+.plano-editor .admin-console-settings-card > small, .plano-editor .aula-status-linha + small { color: var(--admin-console-muted); font-size: 12px; }
+.plano-editor .admin-console-setting-field > small { color: var(--admin-console-muted); font-size: 12px; }
+
+.plano-leitura { display: grid; gap: 18px; color: var(--admin-console-text, var(--dashboard-text)); font-size: 14px; line-height: 1.55; }
+.plano-leitura header { display: grid; gap: 2px; }
+.plano-leitura h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.plano-leitura h3 { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.plano-leitura p, .plano-leitura ul, .plano-leitura ol { margin: 0; }
+.plano-leitura-rotulo, .plano-leitura-meta { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; font-weight: 700; }
+.plano-leitura :is(p, li, a, span:not(.plano-roteiro-tempo)) { font-size: 14px; line-height: 1.55; }
+.plano-texto { display: grid; gap: 8px; }
+.plano-texto ul { display: grid; gap: 2px; padding-left: 20px; list-style: disc; }
+.plano-roteiro { display: grid; padding: 0; list-style: none; border: 1px solid var(--admin-console-border, var(--dashboard-border)); border-radius: 10px; }
+.plano-roteiro > li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-top: 1px solid var(--admin-console-border, var(--dashboard-border)); break-inside: avoid; }
+.plano-roteiro > li:first-child { border-top: 0; }
+.plano-roteiro > li > div { display: grid; gap: 4px; }
+.plano-roteiro strong { font-size: 14px; }
+.plano-roteiro-tempo { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.plano-perguntas, .plano-bncc, .plano-materiais { display: grid; gap: 4px; padding-left: 20px; }
+.plano-perguntas { list-style: decimal; }
+.plano-bncc, .plano-materiais { list-style: disc; }
+.plano-materiais small { margin-left: 8px; color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; }
+.plano-leitura a { color: inherit; font-weight: 700; }
+
+/* Plano na turma: cabeçalho de impressão e ações fora do papel. */
+.plano-turma-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+.plano-turma-impressao { display: none; margin: 0 0 12px; font-size: 12px; }
+@media print {
+  body.imprimindo-plano .plano-turma { color: #000; background: #fff; }
+  body.imprimindo-plano .plano-turma-acoes { display: none !important; }
+  body.imprimindo-plano .plano-turma-impressao { display: block; }
+  body.imprimindo-plano .plano-leitura a { text-decoration: none; }
+}

@@ -8,8 +8,9 @@ import { mensagemDeErro } from '@/components/admin/turmas/turmaUi';
 import { chosenModuleArtwork, getModuleArtwork } from '@/lib/staticArtwork';
 import { detalheModulo, listarModulosAdmin, type ModuloAdmin, type ModuloDetalheAdmin } from '@/services/adminAulas';
 import { AulasDoModulo } from './AulasDoModulo';
+import { PlanoAulaEditor } from '@/components/admin/planos/PlanoAulaEditor';
 import { ModuloForm, NOME_NIVEL } from './ModuloForm';
-import { MODULOS_PATH, moduloPath, type RotaModulos } from './aulasRotas';
+import { MODULOS_PATH, moduloPath, type AbaModulo, type RotaModulos } from './aulasRotas';
 
 const arteDe = (m: ModuloAdmin) => chosenModuleArtwork(m.arte, m.arte_url) ?? getModuleArtwork({ title: m.title, thumbnail: m.arte, artworkUrl: null });
 
@@ -44,7 +45,7 @@ function Lista({ modulos }: { modulos: ModuloAdmin[] }) {
   </section>)}</>;
 }
 
-function PaginaModulo({ moduloId, aba, modulos, recarregar }: { moduloId: number; aba: 'aulas' | 'dados'; modulos: ModuloAdmin[]; recarregar: () => Promise<void> }) {
+function PaginaModulo({ moduloId, aba, modulos, recarregar }: { moduloId: number; aba: AbaModulo; modulos: ModuloAdmin[]; recarregar: () => Promise<void> }) {
   const navigate = useNavigate();
   const [detalhe, setDetalhe] = useState<ModuloDetalheAdmin | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -55,16 +56,17 @@ function PaginaModulo({ moduloId, aba, modulos, recarregar }: { moduloId: number
   if (erro || (!resumo && modulos.length)) return <section className="admin-console-unavailable" role="alert"><h1>Módulo indisponível</h1><p>{erro}</p><Link to={MODULOS_PATH}>Voltar</Link></section>;
   if (!resumo || !detalhe) return <LoadingIndicator layout="page" label="Carregando módulo" />;
   return <div className="admin-users-content aula-lista">
-    <AdminPageHeader title={detalhe.title} description="Aulas do módulo na ordem em que o aluno vê, e os dados do módulo. A ordem dos módulos em cada turma fica na tela da turma."
+    <AdminPageHeader title={detalhe.title} description="Aulas do módulo na ordem em que o aluno vê, os dados do módulo e o plano de aula do professor. A ordem dos módulos em cada turma fica na tela da turma."
       action={<Link className="admin-console-back-link" to={MODULOS_PATH}>Módulos</Link>} />
     <nav className="admin-company-editor-tabs" aria-label="Partes do módulo">
       <Link to={moduloPath(moduloId, 'aulas')} aria-current={aba === 'aulas' ? 'page' : undefined}>Aulas</Link>
       <Link to={moduloPath(moduloId, 'dados')} aria-current={aba === 'dados' ? 'page' : undefined}>Dados do módulo</Link>
+      <Link to={moduloPath(moduloId, 'plano')} aria-current={aba === 'plano' ? 'page' : undefined}>Plano de aula</Link>
     </nav>
     <div className="collectible-form-scroll">
-      {aba === 'aulas'
-        ? <AulasDoModulo modulo={resumo} onMudou={recarregar} />
-        : <ModuloForm key={detalhe.id} modulo={detalhe} trilhas={trilhasDe(modulos)} totalAulas={resumo.aulas.length}
+      {aba === 'aulas' && <AulasDoModulo modulo={resumo} onMudou={recarregar} />}
+      {aba === 'plano' && <PlanoAulaEditor moduloId={moduloId} />}
+      {aba === 'dados' && <ModuloForm key={detalhe.id} modulo={detalhe} trilhas={trilhasDe(modulos)} totalAulas={resumo.aulas.length}
             onSalvo={(salvo) => { setDetalhe(salvo); void recarregar(); }}
             onExcluido={() => { void recarregar(); navigate(MODULOS_PATH); }} />}
     </div>
