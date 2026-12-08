@@ -276,3 +276,8 @@ export async function confirmarImportacaoAlunos(turmaId: number, arquivo: string
 export function baixarModeloImportacao(turmaId: number): Promise<void> {
   return baixarCsv(`/turmas/${turmaId}/importacao-alunos/modelo`);
 }
+
+/** R9: planilha da turma para o sistema da escola (`classroom`, `moodle` ou `frequencia`). */
+export function exportarParaEscola(turmaId: number, formato: 'classroom' | 'moodle' | 'frequencia', params: Record<string, string>): Promise<void> {
+  return baixarCsv(`/turmas/${turmaId}/exportar/${formato}`, params);
+}

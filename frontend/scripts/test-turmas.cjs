@@ -131,7 +131,7 @@ function carregarServicoTurmas() {
   vm.runInNewContext(compiled.outputText, { module, exports: module.exports, require: (name) => {
     if (name === '@/lib/adminCache') return { invalidateAdminResources: (empresaId, ...recursos) => invalidacoes.push([empresaId, ...recursos]) };
     if (name === './api') return { api: { get: resposta, put: async (url, corpo) => { chamadas.push(['PUT', url, corpo]); return resposta(); }, post: resposta, delete: resposta } };
-    if (name === './exportacao') return { baixarCsv: async () => undefined };
+    if (name === './exportacao') return { baixarCsv: async (caminho, params) => { chamadas.push(['CSV', caminho, params]); } };
     throw new Error(`Import inesperado: ${name}`);
   } });
   return { servico: module.exports, invalidacoes, chamadas };
@@ -292,4 +292,26 @@ test('A7: coordenação e suporte são gestão, com rótulos próprios', () => {
   assert.equal(rotuloDoPapel('desconhecido'), null);
   assert.equal(ehSomenteLeitura({ role: 'support' }), true);
   assert.equal(ehSomenteLeitura({ role: 'platform_admin' }), false);
+});
+
+test('exportação para a escola (R9): rota por formato e parâmetros do período', async () => {
+  const { servico, chamadas } = carregarServicoTurmas();
+  const { formInicial, validarExportacao } = load('src/components/admin/turmas/exportacaoTurma.ts');
+  // 02:00 UTC de 1/12 ainda é 30/11 em Brasília.
+  const agora = new Date('2026-12-01T02:00:00Z');
+  const inicial = formInicial(agora);
+  assert.equal(inicial.de, '2026-11-01');
+  assert.equal(inicial.ate, '2026-11-30');
+  assert.deepEqual({ ...validarExportacao(inicial, agora).params }, { periodo: 'mes_atual' });
+  assert.deepEqual({ ...validarExportacao({ ...inicial, formato: 'moodle', separador: 'ponto-e-virgula', periodo: '30d' }, agora).params }, { periodo: '30d', separador: 'ponto-e-virgula' });
+  assert.deepEqual({ ...validarExportacao({ ...inicial, formato: 'frequencia', agrupar: 'mes', periodo: '90d' }, agora).params }, { periodo: '90d', agrupar: 'mes' });
+  const personalizado = { ...inicial, periodo: 'personalizado' };
+  assert.deepEqual({ ...validarExportacao({ ...personalizado, de: '2025-12-01', ate: '2026-11-30' }, agora).params }, { periodo: 'personalizado', de: '2025-12-01', ate: '2026-11-30' });
+  assert.equal(validarExportacao({ ...personalizado, de: '2025-11-29', ate: '2026-11-30' }, agora).erro, 'O período pode ter no máximo 12 meses.');
+  assert.equal(validarExportacao({ ...personalizado, de: '2026-11-01', ate: '2026-12-01' }, agora).erro, 'A data final não pode ficar no futuro.');
+  assert.equal(validarExportacao({ ...personalizado, de: '2026-11-10', ate: '2026-11-09' }, agora).erro, 'A data inicial precisa ser antes da final.');
+  assert.equal(validarExportacao({ ...personalizado, de: '2026-02-30', ate: '2026-11-09' }, agora).erro, 'Informe a data inicial e a final.');
+  assert.equal(validarExportacao({ ...personalizado, de: '' }, agora).params, null);
+  await servico.exportarParaEscola(3, 'moodle', { periodo: '30d', separador: 'virgula' });
+  assert.deepEqual(chamadas, [['CSV', '/turmas/3/exportar/moodle', { periodo: '30d', separador: 'virgula' }]]);
 });
