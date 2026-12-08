@@ -140,8 +140,13 @@ describe('P6: leitura do plano na turma (escopo)', () => {
     podeVer?: boolean;
     naJornada?: boolean;
     versao?: unknown;
+    adaptado?: unknown;
   }) => {
     const repos = new Map<string, Record<string, jest.Mock>>([
+      [
+        'PlanoAulaTurma',
+        { findOne: jest.fn().mockResolvedValue(opcoes.adaptado ?? null) },
+      ],
       [
         'TurmaModulo',
         { exists: jest.fn().mockResolvedValue(opcoes.naJornada ?? true) },
@@ -183,13 +188,13 @@ describe('P6: leitura do plano na turma (escopo)', () => {
       getRepository: (entidade: { name: string }) => repos.get(entidade.name),
     };
     const acesso = {
-      carregarAtor: jest.fn().mockResolvedValue({ id: 5 }),
+      carregarAtor: jest.fn().mockResolvedValue({ id: 5, role: 'teacher' }),
       assertPodeVerTurma: jest
         .fn()
         .mockImplementation(() =>
           opcoes.podeVer === false
             ? Promise.reject(new ForbiddenException())
-            : Promise.resolve({ id: 7, nome: '5º A' }),
+            : Promise.resolve({ id: 7, nome: '5º A', ativa: true }),
         ),
     };
     const s3 = {
@@ -201,6 +206,7 @@ describe('P6: leitura do plano na turma (escopo)', () => {
       { manager } as never,
       s3 as never,
       acesso as never,
+      { registrar: jest.fn() } as never,
     );
     return { service, acesso, repos };
   };
@@ -211,6 +217,41 @@ describe('P6: leitura do plano na turma (escopo)', () => {
       ForbiddenException,
     );
     expect(repos.get('PlanoAulaVersao')!.findOne).not.toHaveBeenCalled();
+  });
+
+  it('plano adaptado pela turma tem prioridade sobre o da SecurePlay', async () => {
+    const adaptado = {
+      id: 9,
+      turma_id: 7,
+      modulo_id: 4,
+      revisao: 3,
+      updated_at: new Date('2026-12-08T12:00:00Z'),
+      conteudo: { ...valido(), objetivo: 'Objetivo da turma', materiais: [] },
+    };
+    const r = await montar({ adaptado }).service.planoDaTurma(5, 7, 4);
+    expect(r).toMatchObject({
+      origem: 'turma',
+      numero: null,
+      objetivo: 'Objetivo da turma',
+      tem_plano_secureplay: true,
+      pode_editar: true,
+      materiais: [],
+    });
+  });
+
+  it('sem plano da SecurePlay, a turma com plano próprio ainda vê o dela', async () => {
+    const adaptado = {
+      id: 9,
+      revisao: 1,
+      updated_at: new Date(),
+      conteudo: { ...valido(), materiais: [] },
+    };
+    const r = await montar({ versao: null, adaptado }).service.planoDaTurma(
+      5,
+      7,
+      4,
+    );
+    expect(r).toMatchObject({ origem: 'turma', tem_plano_secureplay: false });
   });
 
   it('módulo fora da jornada ou sem plano publicado: 404', async () => {
@@ -226,6 +267,7 @@ describe('P6: leitura do plano na turma (escopo)', () => {
     const r = await montar({}).service.planoDaTurma(5, 7, 4);
     expect(r).toMatchObject({
       modulo: { id: 4, titulo: 'Golpes' },
+      origem: 'secureplay',
       numero: 2,
       duracao_minutos: 10,
       materiais: [
