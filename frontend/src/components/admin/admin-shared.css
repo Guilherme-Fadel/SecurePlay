@@ -440,7 +440,7 @@
 
 /* Exportação em CSV: opção de dados pessoais ao lado do botão. */
 .exportar-csv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; }
-.exportar-csv label { display: inline-flex; align-items: center; gap: 4px; color: var(--admin-console-muted, var(--dashboard-muted)); }
+.exportar-csv label { display: inline-flex; align-items: center; gap: 4px; color: var(--admin-console-muted, var(--dashboard-muted)); white-space: nowrap; }
 .exportar-csv small { color: var(--danger); }
 
 /* Filtros da auditoria: uma linha que quebra no celular. */

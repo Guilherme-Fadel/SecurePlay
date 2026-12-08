@@ -69,7 +69,7 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
     { key: 'name', label: 'Nome', render: (row) => <><strong>{row.title ?? 'Indisponível'}</strong>{rotuloDoPapel(row.role) && <small>{rotuloDoPapel(row.role)}</small>}</> },
     { key: 'nickname', label: 'Apelido', render: (row) => row.nickname || '—' },
     { key: 'username', label: 'Usuário de acesso', render: (row) => row.username || '—' },
-    { key: 'email', label: 'E-mail', width: 'minmax(0, 1.3fr)', render: (row) => row.subtitle || 'Sem e-mail' },
+    { key: 'email', label: 'E-mail', width: 'minmax(160px, 1.3fr)', render: (row) => row.subtitle || 'Sem e-mail' },
   );
   else columns.push({
     key: 'title',

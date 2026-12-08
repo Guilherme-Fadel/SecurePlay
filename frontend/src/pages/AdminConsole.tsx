@@ -89,6 +89,17 @@ function AdminConsoleFrame({ onSignOut, scope }: { onSignOut: () => Promise<void
   };
   const menuRef = useRef<HTMLDialogElement>(null);
   useEffect(() => { menuRef.current?.close(); }, [location.pathname]);
+  // No celular as abas rolam na horizontal: a aba aberta precisa aparecer, não ficar escondida à direita.
+  useEffect(() => {
+    const mostrarAbaAtual = () => document.querySelectorAll<HTMLElement>('.admin-company-editor-tabs').forEach((nav) => {
+      const atual = nav.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]');
+      if (!atual || nav.scrollWidth <= nav.clientWidth) return;
+      const inicio = atual.offsetLeft - nav.offsetLeft;
+      if (inicio < nav.scrollLeft || inicio + atual.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, inicio - 16);
+    });
+    const timers = [60, 700].map((ms) => window.setTimeout(mostrarAbaAtual, ms));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [location.pathname]);
   const companyId = scope.kind === 'platform' ? getCompanyIdFromPath(location.pathname) : null;
   const page = resolveConsolePage(location.pathname);
   useEffect(() => {

@@ -202,7 +202,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
     { key: 'nickname', label: 'Apelido', render: (usuario) => usuario.nickname || '—' },
     { key: 'turma', label: 'Turma', render: (usuario) => usuario.turma?.nome ?? '—' },
     { key: 'username', label: 'Usuário de acesso', render: (usuario) => usuario.username || '—' },
-    { key: 'email', label: 'E-mail', width: 'minmax(0, 1.3fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
+    { key: 'email', label: 'E-mail', width: 'minmax(160px, 1.3fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
     { key: 'level', label: 'Nível', render: (usuario) => usuario.level },
     ...([{ key: 'acesso', label: 'Último acesso', render: (usuario: UsuarioEmpresa) => {
       const acesso = acessos.data?.[String(usuario.id)];
