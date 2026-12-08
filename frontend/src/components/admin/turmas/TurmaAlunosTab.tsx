@@ -21,6 +21,7 @@ import { CertificadosAlunoDialog } from './CertificadosAlunoDialog';
 import { ResponsaveisAlunoDialog } from './ResponsaveisAlunoDialog';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
 
 function dataCurta(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -128,13 +129,13 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
           { key: 'nome', label: 'Aluno', render: (aluno) => aluno.name },
           { key: 'apelido', label: 'Apelido', render: (aluno) => aluno.nickname ?? '—' },
           { key: 'entrada', label: 'Na turma desde', render: (aluno) => dataCurta(aluno.entrou_em) },
-          { key: 'acoes', label: 'Ações', render: (aluno: AlunoDaTurma) => <div className="flex flex-wrap gap-1">
-            <AppButton variant="ghost" size="sm" onClick={() => setAtividade(aluno)}>Atividade</AppButton>
-            <AppButton variant="ghost" size="sm" onClick={() => setCertificados(aluno)}>Certificados</AppButton>
-            {gerirAlunos && <AppButton variant="ghost" size="sm" onClick={() => setResponsaveis(aluno)}>Responsáveis</AppButton>}
-            {gerirAlunos && <AppButton variant="ghost" size="sm" onClick={() => setRedefinindo(aluno)}>Redefinir acesso</AppButton>}
-            {estrutura && <AppButton variant="ghost" size="sm" onClick={() => setRetirar(aluno)}>Retirar</AppButton>}
-          </div> },
+          { key: 'acoes', label: 'Ações', className: 'admin-grid-icon-column', render: (aluno: AlunoDaTurma) => <AdminAcoesMenu rotulo={aluno.name} acoes={[
+            { chave: 'atividade', rotulo: 'Atividade', onSelect: () => setAtividade(aluno) },
+            { chave: 'certificados', rotulo: 'Certificados', onSelect: () => setCertificados(aluno) },
+            gerirAlunos && { chave: 'responsaveis', rotulo: 'Responsáveis', onSelect: () => setResponsaveis(aluno) },
+            gerirAlunos && { chave: 'redefinir', rotulo: 'Redefinir acesso', onSelect: () => setRedefinindo(aluno) },
+            estrutura && { chave: 'retirar', rotulo: 'Retirar da turma', perigo: true, onSelect: () => setRetirar(aluno) },
+          ]} /> },
         ]}
         rows={resultado.items}
         rowKey={(aluno) => aluno.id}

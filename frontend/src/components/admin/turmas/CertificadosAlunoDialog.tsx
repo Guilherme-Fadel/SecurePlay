@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
@@ -8,6 +7,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { listarCertificadosDoAluno, revogarCertificado, rotasCertificado, type Certificado } from '@/services/certificados';
 import type { AlunoDaTurma } from '@/services/turmas';
 import { mensagemDeErro } from './turmaUi';
+import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
 
 function dataCurta(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -66,12 +66,10 @@ export function CertificadosAlunoDialog({ aluno, onClose }: { aluno: AlunoDaTurm
               <td data-label="Situação">
                 <span className={`admin-user-status${certificado.revogado ? ' is-inactive' : ''}`}>{certificado.revogado ? 'Revogado' : 'Válido'}</span>
               </td>
-              <td data-label="Ações"><div className="flex flex-wrap gap-1">
-                <Link className="app-button app-button--ghost app-button--sm" to={rotasCertificado.gestao(certificado.id)} target="_blank" rel="noopener">
-                  <span>Abrir para imprimir</span>
-                </Link>
-                {podeRevogar && !certificado.revogado && <AppButton variant="ghost" size="sm" onClick={() => setRevogar(certificado)}>Revogar</AppButton>}
-              </div></td>
+              <td data-label="Ações" className="admin-acoes-celula"><AdminAcoesMenu rotulo={certificado.modulo_titulo} acoes={[
+                { chave: 'abrir', rotulo: 'Abrir para imprimir', to: rotasCertificado.gestao(certificado.id), novaAba: true },
+                podeRevogar && !certificado.revogado && { chave: 'revogar', rotulo: 'Revogar', perigo: true, onSelect: () => setRevogar(certificado) },
+              ]} /></td>
             </tr>)}</tbody>
           </table>
         </div>}

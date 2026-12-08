@@ -514,3 +514,17 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console .admin-page-header-end, .admin-console .admin-page-header-actions { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; }
 /* Rodapé dos cartões de configuração (Minha conta, Dados da empresa): texto de apoio, não corpo. */
 .admin-console .sp-card-footer, .admin-console .sp-card-footer > span { color: var(--admin-console-muted); font-size: 12px; line-height: 1.5; }
+
+/* Coluna "Ações": um botão (ícone de menu) que abre as opções da linha (AdminAcoesMenu). */
+.admin-acoes-botao[aria-expanded='true'] { color: var(--primary); background: rgba(var(--primary-rgb), .12); }
+.admin-acoes-menu { z-index: 120; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: 6px; border: 1px solid var(--admin-console-border, var(--border)); border-radius: 10px; background: var(--admin-console-surface, var(--surface)); box-shadow: 0 8px 24px rgba(20, 30, 50, .18); }
+.admin-acoes-item { display: grid; gap: 2px; width: 100%; min-height: 36px; align-content: center; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--admin-console-text, var(--text-primary)); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
+.admin-acoes-item:hover, .admin-acoes-item:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), .12); outline: none; }
+.admin-acoes-item.is-perigo { color: var(--danger, #d92d20); }
+.admin-acoes-item.is-perigo:hover, .admin-acoes-item.is-perigo:focus-visible { color: var(--danger, #d92d20); background: color-mix(in srgb, transparent, var(--danger, #d92d20) 12%); }
+[data-theme='light'] .admin-acoes-item.is-perigo { color: #b42318; }
+.admin-acoes-item[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
+.admin-acoes-item small { color: var(--admin-console-muted, var(--text-secondary)); font-size: 11px; font-weight: 400; }
+.admin-acoes-separador { height: 1px; margin: 4px 6px; background: var(--admin-console-border, var(--border)); }
+.admin-list-table td.admin-acoes-celula { width: 1%; white-space: nowrap; text-align: right; }
+.admin-list-table:has(td.admin-acoes-celula) thead th:last-child { text-align: right; }

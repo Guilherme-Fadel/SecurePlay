@@ -14,6 +14,7 @@ import { AcompanhamentoTarefaDialog, CancelarTarefaDialog, EditarTarefaDialog } 
 import { feitas, percentualFeitas, rotuloSituacao } from './tarefaTurma';
 import { podePedagogico, type EscopoTurmas } from './turmaUi';
 import './turma-painel.css';
+import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
 
 type Acao = { tipo: 'acompanhar' | 'editar' | 'cancelar'; tarefa: TarefaResumo };
 
@@ -56,11 +57,11 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
             <small>{tarefa.situacao === 'agendada' ? `Começa ${formatarAbertura(tarefa.comeca_em)}` : rotuloSituacao(tarefa.situacao)}</small>
           </div> },
           { key: 'progresso', label: 'Progresso', render: (tarefa) => <Progresso tarefa={tarefa} /> },
-          { key: 'acoes', label: 'Ações', render: (tarefa) => <div className="flex flex-wrap gap-1">
-            <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'acompanhar', tarefa })}>Ver alunos</AppButton>
-            {tarefa.status === 'aberta' && ativa && <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'editar', tarefa })}>Editar prazo</AppButton>}
-            {tarefa.status === 'aberta' && edita && <AppButton variant="ghost" size="sm" onClick={() => setAcao({ tipo: 'cancelar', tarefa })}>Cancelar</AppButton>}
-          </div> },
+          { key: 'acoes', label: 'Ações', className: 'admin-grid-icon-column', render: (tarefa) => <AdminAcoesMenu rotulo={tarefa.titulo} acoes={[
+            { chave: 'alunos', rotulo: 'Ver alunos', onSelect: () => setAcao({ tipo: 'acompanhar', tarefa }) },
+            tarefa.status === 'aberta' && ativa && { chave: 'prazo', rotulo: 'Editar prazo', onSelect: () => setAcao({ tipo: 'editar', tarefa }) },
+            tarefa.status === 'aberta' && edita && { chave: 'cancelar', rotulo: 'Cancelar tarefa', perigo: true, onSelect: () => setAcao({ tipo: 'cancelar', tarefa }) },
+          ]} /> },
         ]}
         rows={resultado.items}
         rowKey={(tarefa) => tarefa.id}

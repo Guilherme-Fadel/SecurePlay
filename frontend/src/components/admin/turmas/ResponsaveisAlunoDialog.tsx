@@ -18,6 +18,7 @@ import {
 } from '@/services/responsaveis';
 import type { AlunoDaTurma } from '@/services/turmas';
 import { mensagemDeErro } from './turmaUi';
+import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
 
 function dataCurta(iso: string | null) {
   return iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—';
@@ -158,11 +159,11 @@ export function ResponsaveisAlunoDialog({ turmaId, aluno, onClose }: { turmaId: 
                   {atual.detalhe && <small className="responsaveis-detalhe">{atual.detalhe}</small>}
                 </td>
                 <td data-label="Último resumo">{dataCurta(item.ultimo_resumo_em)}</td>
-                <td data-label="Ações"><div className="flex flex-wrap gap-1">
-                  <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => editar(item)}>Editar</AppButton>
-                  {item.status === 'pendente' && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => reenviar(item)}>Reenviar confirmação</AppButton>}
-                  <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => setRemover(item)}>Remover</AppButton>
-                </div></td>
+                <td data-label="Ações" className="admin-acoes-celula"><AdminAcoesMenu rotulo={item.email_mascarado} acoes={[
+                  { chave: 'editar', rotulo: 'Alterar e-mail', disabled: ocupado, onSelect: () => editar(item) },
+                  item.status === 'pendente' && { chave: 'reenviar', rotulo: 'Reenviar confirmação', disabled: ocupado, onSelect: () => reenviar(item) },
+                  { chave: 'remover', rotulo: 'Remover', perigo: true, disabled: ocupado, onSelect: () => setRemover(item) },
+                ]} /></td>
               </tr>;
             })}</tbody>
           </table>
