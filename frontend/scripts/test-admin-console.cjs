@@ -16,9 +16,11 @@ function load(relative) {
     if (name === 'react') return {};
     if (name === '@/services/api' || name === './api') return { api };
     if (name === '@/lib/adminCache') return load('src/lib/adminCache.ts');
-    if (name === './queryCache') return load('src/lib/queryCache.ts');
+    if (name === './queryCache' || name === '@/lib/queryCache') return load('src/lib/queryCache.ts');
     if (name === '@/lib/appPaths') return load('src/lib/appPaths.ts');
     if (name === './consoleNavigation') return load('src/components/admin/console/consoleNavigation.ts');
+    // Download de CSV usa DOM e blob: fora do escopo deste teste.
+    if (name === './exportacao') return { baixarCsv: async () => undefined };
     if (name === './api') return { api };
     throw new Error(`Import inesperado: ${name}`);
   } });
@@ -143,7 +145,7 @@ async function main() {
   }
   assert.equal(resolveConsolePage('/admin/empresas/10/qualquer/configuracoes').id, 'unavailable');
   assert.equal(resolveConsolePage('/admin/pessoas/usuarios').list, true);
-  assert.equal(resolveConsolePage('/admin/empresas').title, 'Cadastro');
+  assert.equal(resolveConsolePage('/admin/empresas').title, 'Cadastro de empresas');
   assert.equal(resolveConsolePage('/admin/empresas/7/editar').id, 'edit-company');
   assert.equal(resolveConsolePage('/admin/empresas/10/pessoas/usuarios/7/editar').id, 'edit-user');
   assert.equal(resolveConsolePage('/admin/pessoas/usuarios/7/editar').list, undefined);
