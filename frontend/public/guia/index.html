@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Guia de uso SecurePlay</title>
+<link rel="icon" href="/guia/secureplay-symbol-blue.svg">
+<style>
+/* VOICE: central de ajuda calma e direta, falando com escolas; nada técnico.
+   IDEA: o caderno de implantação da escola: abas por perfil, páginas com telas reais.
+   PICTURE: as próprias telas do SecurePlay, grandes, com legenda; capa com a trilha dos perfis.
+   COLOUR and TYPE: cores e fonte da marca (azul #2662E7, amarelo #FED501, creme #F9EEDC, preto); Bricolage Grotesque, condensada nos títulos como no app.
+   LAYOUT: docs em três colunas: menu por temas, texto com figuras, "Nesta página" à direita; vira gaveta no celular. */
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(/guia/fonts/bricolage-grotesque-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(/guia/fonts/bricolage-grotesque-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+A720-A7FF}
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFCF7,#121110);--side:light-dark(#F9EEDC,#1B1916);--ink:light-dark(#16130F,#F4EDE2);--muted:light-dark(#5D554B,#B9AE9F);
+--line:light-dark(#E6DAC6,#34302A);--blue:light-dark(#2662E7,#6E9BFF);--blue-ink:#fff;--yellow:#FED501;--pink:#FE96C7;--orange:#FF7101;
+--card:light-dark(#FFFFFF,#1C1A17);--soft:light-dark(#F3EBDD,#24211D);--note:light-dark(#FFF4B8,#3A3310);--warn:light-dark(#FFE3CF,#3B2414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 'Bricolage Grotesque',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue);text-underline-offset:3px}
+code{overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;height:64px;padding:0 20px;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+.brand img{height:26px;width:auto}
+.brand span{font-weight:800;font-stretch:75%;font-size:22px;letter-spacing:.01em;text-transform:uppercase;line-height:1}
+.brand small{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;font-stretch:100%}
+.search{flex:1;max-width:460px;margin-left:auto;position:relative}
+.search input{width:100%;height:42px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.search input:focus{outline:3px solid var(--blue);outline-offset:1px;border-color:transparent}
+.menu-btn{display:none;height:42px;padding:0 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.site{display:grid;grid-template-columns:280px minmax(0,1fr) 220px;max-width:1440px;margin:0 auto}
+nav.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;padding:20px 14px 40px;background:var(--side);border-right:1.5px solid var(--line)}
+.grp{margin:0 0 18px}
+.grp h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0 10px;font-size:13px;font-weight:800;color:var(--muted)}
+.grp h3 i{width:10px;height:10px;border-radius:3px;flex:none}
+.grp a{display:block;padding:7px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
+.grp a:hover{background:var(--soft)}
+.grp a.on{background:var(--ink);color:var(--bg);font-weight:700}
+.grp a.hide{display:none}
+.nores{padding:10px;color:var(--muted);font-size:14px;display:none}
+main{padding:36px clamp(20px,4vw,64px) 80px;max-width:900px;width:100%;justify-self:center}
+aside.toc{position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;padding:36px 18px;font-size:14px}
+aside.toc b{display:block;margin-bottom:8px;font-size:13px;color:var(--muted)}
+aside.toc a{display:block;padding:4px 0 4px 10px;border-left:2px solid var(--line);color:var(--muted);text-decoration:none;line-height:1.35}
+aside.toc a:hover{color:var(--ink);border-color:var(--ink)}
+section.pg{display:none}section.pg.on{display:block}
+.crumb{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 6px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.02;font-weight:800;font-stretch:75%;text-transform:uppercase;margin:0 0 14px;text-wrap:balance;color:var(--blue)}
+h2{font-size:24px;line-height:1.2;font-weight:800;margin:40px 0 10px;text-wrap:balance}
+h4{font-size:17px;margin:22px 0 6px}
+.lead{font-size:19px;line-height:1.5;color:var(--ink);margin:0 0 18px}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);color:#16130F}
+.t-aluno{background:var(--yellow)}.t-prof{background:#9DBBFF}.t-coord{background:var(--pink)}.t-dir{background:#FFB27A}.t-plat{background:#16130F;color:#fff;border-color:#16130F}
+figure{margin:22px 0 26px}
+figure img{display:block;width:100%;height:auto;border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);cursor:zoom-in;background:var(--card)}
+figure.phone{display:flex;gap:18px;flex-wrap:wrap}
+figure.phone img{width:min(250px,44%);border-radius:22px}
+figcaption{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.45}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 12px 44px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--yellow);color:#16130F;border:1.5px solid var(--ink);font-weight:800;font-size:15px;display:grid;place-items:center}
+ul{padding-left:22px}li{margin:4px 0}
+.note,.warn{border:1.5px solid var(--ink);border-radius:14px;padding:14px 16px;margin:18px 0;font-size:15.5px}
+.note{background:var(--note)}.warn{background:var(--warn)}
+.note b:first-child,.warn b:first-child{display:block;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 20px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1.5px solid var(--line)}
+th{font-size:13.5px;color:var(--muted);font-weight:800;border-bottom-color:var(--ink)}
+.scroll{overflow-x:auto}
+.ui{font-weight:700;white-space:nowrap;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:18px 0}
+.cards a{display:block;padding:16px;border:1.5px solid var(--ink);border-radius:14px;text-decoration:none;color:#16130F;box-shadow:0 4px 0 var(--ink)}
+.cards a strong{display:block;font-size:22px;font-weight:800;font-stretch:75%;text-transform:uppercase;line-height:1.05;margin-bottom:6px}
+.cards a span{font-size:14.5px;line-height:1.4}
+.cards a:hover{transform:translateY(-2px)}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:20px;border-top:1.5px solid var(--line)}
+.pn a{flex:1;max-width:48%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px}
+.pn a small{display:block;font-weight:600;color:var(--muted);font-size:13px}
+.pn a.nx{text-align:right;margin-left:auto}
+.hero{background:var(--blue);color:#fff;border:1.5px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:clamp(22px,4vw,40px);margin:0 0 26px}
+.hero h1{color:#fff;margin-bottom:10px}
+.hero p{margin:0;font-size:18px;max-width:60ch}
+.trail{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.trail span{background:var(--yellow);color:#16130F;border:1.5px solid #16130F;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.trail em{font-style:normal;align-self:center;font-weight:800}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(10,8,6,.86);display:none;place-items:center;padding:20px;cursor:zoom-out}
+.lb.on{display:grid}.lb img{max-width:100%;max-height:100%;border-radius:10px}
+.foot{font-size:13.5px;color:var(--muted);margin-top:26px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sr{position:absolute;top:48px;left:0;right:0;z-index:50;max-height:min(70vh,560px);overflow-y:auto;background:var(--card);border:1.5px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 var(--ink);padding:6px;display:none}
+.sr.on{display:block}
+.sr a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.sr a.sel,.sr a:hover{background:var(--soft)}
+.sr .w{display:block;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.3}
+.sr .h{display:block;font-weight:800;font-size:15px;line-height:1.3;margin:1px 0 3px}
+.sr .x{display:block;font-size:14px;line-height:1.45;color:var(--ink)}
+.sr mark{background:var(--yellow);color:#16130F;border-radius:3px;padding:0 1px}
+.sr .vazio{padding:12px;color:var(--muted);font-size:14px}
+.sr .cnt{padding:6px 12px 4px;font-size:12.5px;color:var(--muted);font-weight:700}
+.flash{animation:fl 2.2s ease-out}
+@keyframes fl{0%,40%{background:var(--yellow);box-shadow:0 0 0 6px var(--yellow)}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+@media(max-width:860px){.search{position:static}.sr{top:64px;left:8px;right:8px}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none;outline:3px solid var(--yellow)}}
+
+@media(max-width:1180px){.site{grid-template-columns:260px minmax(0,1fr)}aside.toc{display:none}}
+@media(max-width:860px){.site{display:block}.menu-btn{display:block}
+ nav.side{position:fixed;top:64px;left:0;bottom:0;height:auto;width:min(320px,86vw);z-index:40;transform:translateX(-102%);transition:transform .2s}
+ body.menu nav.side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+ .search{max-width:none}.brand small{display:none}main{padding-top:24px}}
+@media(max-width:600px){.brand span{font-size:18px}.top{gap:10px;padding:0 12px}table{font-size:13.5px}.pn{flex-direction:column}.pn a{max-width:none}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1.5px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){nav.side{transition:none}.cards a:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Menu</button>
+  <a class="brand" href="#inicio"><img src="/guia/secureplay-symbol-blue.svg" alt="" width="29" height="26"><span>SecurePlay<small>Guia de uso</small></span></a>
+  <div class="search"><input id="q" type="search" placeholder="Buscar no guia" aria-label="Buscar no guia" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sr" aria-autocomplete="list"><div class="sr" id="sr" role="listbox" aria-label="Resultados da busca"></div></div>
+</header>
+<div class="site">
+<nav class="side" id="side" aria-label="Tópicos do guia">
+  <div class="grp"><h3><i style="background:var(--blue)"></i>Começando</h3>
+    <a href="#inicio">Visão geral do SecurePlay</a><a href="#perfis">Perfis de acesso</a><a href="#primeiro-acesso">Primeiro acesso e login</a><a href="#implantacao">Roteiro de implantação</a></div>
+  <div class="grp"><h3><i style="background:var(--yellow);border:1px solid #000"></i>Aluno</h3>
+    <a href="#aluno-inicio">Tela Início</a><a href="#aluno-aprender">Aprender: níveis e módulos</a><a href="#aluno-aula">Fazendo uma aula</a><a href="#aluno-jogos">Jogos e fichas</a><a href="#aluno-missao">Missão do dia e sequência</a><a href="#aluno-turma">Tarefas e desafio da turma</a><a href="#aluno-ranking">Ranking</a><a href="#aluno-album">Conquistas e colecionáveis</a><a href="#aluno-ao-vivo">Sala ao vivo</a><a href="#aluno-perfil">Perfil, apelido e acessibilidade</a><a href="#aluno-celular">Usando no celular</a></div>
+  <div class="grp"><h3><i style="background:#9DBBFF;border:1px solid #000"></i>Professor</h3>
+    <a href="#prof-console">O console do professor</a><a href="#prof-turmas">Minhas turmas</a><a href="#prof-jornada">Jornada: abrir e agendar aulas</a><a href="#prof-painel">Painel da turma</a><a href="#prof-tarefas">Tarefas com prazo</a><a href="#prof-desafio">Desafio da semana</a><a href="#prof-ao-vivo">Quiz ao vivo em sala</a><a href="#prof-alunos">Alunos, acessos e responsáveis</a><a href="#prof-planos">Planos de módulo e de aula</a><a href="#prof-conta">Minha conta e e-mails</a></div>
+  <div class="grp"><h3><i style="background:var(--pink);border:1px solid #000"></i>Coordenação e direção</h3>
+    <a href="#gestao-papeis">O que cada perfil de gestão faz</a><a href="#gestao-visao-geral">Visão geral</a><a href="#gestao-relatorio">Relatório da escola</a><a href="#gestao-usuarios">Usuários</a><a href="#gestao-convites">Convites</a><a href="#gestao-apelidos">Apelidos pendentes</a><a href="#gestao-turmas">Turmas da escola</a><a href="#gestao-planos">Planos da escola</a><a href="#gestao-escola">Dados da escola, aparência e login Google</a><a href="#gestao-familias">Responsáveis, relatórios e certificados</a></div>
+  <div class="grp"><h3><i style="background:var(--orange)"></i>Ajuda</h3>
+    <a href="#faq">Perguntas frequentes</a><a href="#glossario">Glossário</a></div>
+  <p class="nores" id="nores">Nada encontrado. Tente outra palavra.</p>
+</nav>
+
+<main id="main">
+
+<!-- ===================== COMEÇANDO ===================== -->
+<section class="pg" id="inicio" data-t="Visão geral do SecurePlay">
+  <div class="hero">
+    <h1>Guia de uso do SecurePlay</h1>
+    <p>Como alunos, professores, coordenação e direção usam a plataforma no dia a dia da escola. Cada tópico mostra a tela real e explica o que fazer nela.</p>
+    <div class="trail"><span>Direção convida</span><em>→</em><span>Professor monta a jornada</span><em>→</em><span>Aluno aprende e joga</span><em>→</em><span>Escola acompanha</span></div>
+  </div>
+  <p class="lead">O SecurePlay é uma plataforma de educação em segurança digital para escolas. Os alunos fazem aulas curtas, treinam em jogos e acompanham o próprio progresso. Os professores decidem quando cada aula abre para a turma, criam tarefas e conduzem quizzes ao vivo. A gestão da escola acompanha o engajamento e cuida dos acessos.</p>
+  <h2>Por onde começar</h2>
+  <div class="cards">
+    <a href="#aluno-inicio" style="background:var(--yellow)"><strong>Aluno</strong><span>Início, aulas, jogos, ranking, álbum e perfil.</span></a>
+    <a href="#prof-console" style="background:#9DBBFF"><strong>Professor</strong><span>Turmas, jornada, tarefas, quiz ao vivo e planos.</span></a>
+    <a href="#gestao-papeis" style="background:var(--pink)"><strong>Gestão</strong><span>Coordenação e direção: pessoas, turmas e relatórios.</span></a>
+    <a href="#implantacao" style="background:#FFB27A"><strong>Implantação</strong><span>O passo a passo para colocar uma escola no ar.</span></a>
+  </div>
+  <h2>Duas áreas, um mesmo login</h2>
+  <p>Todo mundo entra pelo mesmo endereço, <a href="https://secureplaybr.com">secureplaybr.com</a>. Depois do login, cada pessoa cai na área do seu perfil:</p>
+  <ul>
+    <li><b>Área do aluno</b>: colorida, com menu lateral escuro (Início, Aprender, Jogos, Ranking, Conquistas e Você). Funciona no computador, no tablet e no celular.</li>
+    <li><b>Console administrativo</b>: área de trabalho de professores, coordenação, direção e equipe SecurePlay. O menu mostra só o que cada perfil pode usar. O botão <span class="ui">Home do aluno</span> no topo abre a visão do aluno para conferir como a turma vê a plataforma.</li>
+  </ul>
+  <figure><img src="/guia/img/geral-landing.webp" alt="Página inicial pública do SecurePlay" loading="lazy" width="1440" height="900"><figcaption>Página pública do SecurePlay. O botão de entrar leva para a tela de login.</figcaption></figure>
+  <p class="foot">As telas deste guia vêm de uma escola de demonstração (Colégio Horizonte) com nomes fictícios. Conteúdos, quantidades e artes podem variar na sua escola.</p>
+</section>
+
+<section class="pg" id="perfis" data-t="Perfis de acesso">
+  <p class="crumb">Começando</p>
+  <h1>Perfis de acesso</h1>
+  <p class="lead">Cada pessoa tem um perfil. O perfil define o que ela vê no menu e o que pode alterar.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Perfil</th><th>Para quem</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag t-aluno">Aluno</span></td><td>Estudantes</td><td>Faz aulas, joga, acompanha ranking, álbum, certificados e o próprio perfil.</td></tr>
+      <tr><td><span class="tag t-prof">Professor</span></td><td>Docentes</td><td>Cuida só das turmas em que está vinculado: abre aulas, cria tarefas e desafios, conduz quiz ao vivo, gerencia alunos e escreve planos.</td></tr>
+      <tr><td><span class="tag t-coord">Coordenação</span></td><td>Coordenação pedagógica</td><td>Acompanha e edita o pedagógico de todas as turmas da escola e vê o relatório da escola. Não gerencia pessoas nem configurações.</td></tr>
+      <tr><td><span class="tag t-dir">Direção</span></td><td>Direção ou administração da escola</td><td>Tudo da coordenação, mais usuários, convites, apelidos, dados da escola, aparência e login com Google.</td></tr>
+      <tr><td><span class="tag t-plat">Equipe SecurePlay</span></td><td>Implantação e suporte</td><td>Cadastra a escola, publica o conteúdo e dá suporte. Não aparece no dia a dia da escola.</td></tr>
+    </tbody></table></div>
+  <div class="note"><b>Segurança das contas de equipe</b>Professores, coordenação, direção e equipe SecurePlay entram com senha e um código do app autenticador (verificação em duas etapas). Alunos entram só com usuário ou e-mail e senha.</div>
+  <h2>Quem participa do ranking</h2>
+  <p>Só alunos pontuam. Professores e gestores podem abrir a área do aluno para acompanhar, mas não entram na disputa.</p>
+</section>
+
+<section class="pg" id="primeiro-acesso" data-t="Primeiro acesso e login">
+  <p class="crumb">Começando</p>
+  <h1>Primeiro acesso e login</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">O login é o mesmo para todos os perfis. O que muda é como a conta é criada e se a pessoa precisa do código do app autenticador.</p>
+  <figure><img src="/guia/img/geral-login.webp" alt="Tela de login" loading="lazy" width="1440" height="900"><figcaption>Tela de login. No campo de usuário vale o e-mail, o nome de usuário ou o código de acesso que a escola entregou.</figcaption></figure>
+  <h2>Como cada perfil ganha a conta</h2>
+  <ul>
+    <li><b>Aluno</b>: o professor ou a direção cria a conta (importando uma planilha ou gerando a folha de acesso da turma) ou envia um convite. O aluno recebe um código de acesso e um QR code para criar a própria senha. Não precisa ter e-mail.</li>
+    <li><b>Professor e coordenação</b>: recebem um convite por e-mail da direção da escola.</li>
+    <li><b>Direção</b>: recebe o convite da equipe SecurePlay na implantação.</li>
+  </ul>
+  <h2>Verificação em duas etapas (equipe da escola)</h2>
+  <p>No primeiro login de professores, coordenação e direção aparece a tela <b>Proteja sua conta</b>.</p>
+  <ol class="steps">
+    <li>Instale no celular um app autenticador (Google Authenticator, Microsoft Authenticator ou similar) e escolha adicionar uma conta nova.</li>
+    <li>Escaneie o QR code da tela. Sem câmera, digite a chave mostrada logo abaixo.</li>
+    <li>Digite o código de 6 números que o app mostra e confirme.</li>
+    <li>Guarde os <b>códigos de recuperação</b>. Cada um vale uma vez e serve para entrar se o celular for perdido. Eles não aparecem de novo.</li>
+  </ol>
+  <figure><img src="/guia/img/geral-mfa-qr.webp" alt="Tela Proteja sua conta com QR code" loading="lazy" width="1440" height="900"><figcaption>Cadastro do app autenticador no primeiro acesso.</figcaption></figure>
+  <figure><img src="/guia/img/prof-pos-login.webp" alt="Códigos de recuperação" loading="lazy" width="1440" height="900"><figcaption>Códigos de recuperação. Copie, imprima ou guarde em local seguro antes de continuar.</figcaption></figure>
+  <p>Nos próximos acessos, basta a senha e o código de 6 números do app.</p>
+  <h2>Esqueci a senha ou perdi o celular</h2>
+  <ul>
+    <li><b>Aluno</b>: o professor gera um link de redefinição na aba Alunos da turma (vale 20 minutos e uma vez). Veja <a href="#prof-alunos">Alunos, acessos e responsáveis</a>.</li>
+    <li><b>Equipe com e-mail</b>: use <span class="ui">Esqueci minha senha</span> na tela de login.</li>
+    <li><b>Perdeu o app autenticador</b>: entre com um código de recuperação. Sem códigos, a direção pode reenviar a recuperação de MFA pela ficha do usuário.</li>
+  </ul>
+  <h2>Entrar com Google</h2>
+  <p>Se a escola usa Google Workspace, a direção pode liberar o login com Google para a equipe (não para alunos). Só entra quem já tem conta com o mesmo e-mail, e a verificação em duas etapas continua valendo. Veja <a href="#gestao-escola">Dados da escola, aparência e login Google</a>.</p>
+</section>
+
+<section class="pg" id="implantacao" data-t="Roteiro de implantação">
+  <p class="crumb">Começando</p>
+  <h1>Roteiro de implantação</h1>
+  <div class="who"><span class="tag t-plat">Equipe SecurePlay</span><span class="tag t-dir">Direção</span><span class="tag t-prof">Professor</span></div>
+  <p class="lead">A ordem abaixo coloca uma escola no ar sem retrabalho. Cada passo leva para o tópico com o detalhe.</p>
+  <ol class="steps">
+    <li><b>Cadastrar a escola</b> (equipe SecurePlay): a SecurePlay cadastra a escola, libera as funcionalidades contratadas e envia o convite para a direção.</li>
+    <li><b>Primeiro acesso da direção</b>: login, verificação em duas etapas e conferência dos dados da escola e da aparência. <a href="#gestao-escola">Dados da escola</a>.</li>
+    <li><b>Convidar a equipe</b>: professores e coordenação recebem convite por e-mail. <a href="#gestao-convites">Convites</a>.</li>
+    <li><b>Criar as turmas</b> e vincular os professores de cada uma. <a href="#gestao-turmas">Turmas da escola</a>.</li>
+    <li><b>Colocar os alunos</b>: importar a planilha da turma ou gerar a folha de acesso com QR code. <a href="#prof-alunos">Alunos e acessos</a>.</li>
+    <li><b>Montar a jornada</b> de cada turma (ordem dos módulos) e <b>abrir as primeiras aulas</b>. Sem aula aberta, os alunos só conseguem jogar. <a href="#prof-jornada">Jornada</a>.</li>
+    <li><b>Primeira aula em sala</b>: alunos entram, escolhem o apelido e fazem a aula aberta. Feche com um <a href="#prof-ao-vivo">quiz ao vivo</a>.</li>
+    <li><b>Acompanhar</b>: painel da turma para o professor, visão geral e relatório para a gestão. <a href="#gestao-visao-geral">Visão geral</a>.</li>
+  </ol>
+  <h2>Checklist de implantação</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Item</th><th>Responsável</th><th>Onde</th></tr></thead>
+    <tbody>
+      <tr><td>Escola cadastrada e direção convidada</td><td>Equipe SecurePlay</td><td>Cadastro de empresas</td></tr>
+      <tr><td>Logo e paleta da escola</td><td>Direção</td><td>Minha empresa › Aparência</td></tr>
+      <tr><td>Professores e coordenação com acesso</td><td>Direção</td><td>Pessoas › Convites</td></tr>
+      <tr><td>Turmas criadas, com ano letivo e faixa etária dos jogos</td><td>Direção</td><td>Ensino › Turmas</td></tr>
+      <tr><td>Professores vinculados às turmas</td><td>Direção</td><td>Turma › Professores</td></tr>
+      <tr><td>Alunos nas turmas e folhas de acesso impressas</td><td>Professor ou direção</td><td>Turma › Alunos</td></tr>
+      <tr><td>Responsáveis cadastrados (opcional)</td><td>Professor ou direção</td><td>Turma › Alunos › Responsáveis</td></tr>
+      <tr><td>Jornada ordenada e primeiras aulas abertas</td><td>Professor</td><td>Turma › Jornada</td></tr>
+      <tr><td>Planos de módulo escritos e vinculados (opcional)</td><td>Professor</td><td>Ensino › Planos</td></tr>
+    </tbody></table></div>
+  <div class="note"><b>Dica para o dia da implantação</b>Imprima a folha de acesso da turma antes da aula. Cada aluno aponta a câmera do celular ou tablet para o próprio QR code e cria a senha em menos de um minuto.</div>
+</section>
+
+<!-- ===================== ALUNO ===================== -->
+<section class="pg" id="aluno-inicio" data-t="Tela Início">
+  <p class="crumb">Aluno</p>
+  <h1>Tela Início</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">É a primeira tela depois do login. Ela mostra o que fazer agora: continuar a trilha, fazer a missão do dia e cumprir o que a turma combinou.</p>
+  <figure><img src="/guia/img/aluno-inicio.webp" alt="Tela Início do aluno" loading="lazy" width="1440" height="900"><figcaption>Início: sala ao vivo no topo, módulo atual em destaque, nível e semana à direita, missão do dia abaixo.</figcaption></figure>
+  <h2>O que tem em cada bloco</h2>
+  <ul>
+    <li><b>Sala ao vivo</b>: entrada para o quiz que o professor projeta na sala. Veja <a href="#aluno-ao-vivo">Sala ao vivo</a>.</li>
+    <li><b>Continue sua aventura</b>: o módulo atual, a aula em que o aluno está, o módulo anterior e o próximo. O botão principal leva direto para a próxima aula aberta. Quando o professor ainda não abriu a próxima aula, aparece <i>Próxima aula: aguardando o professor</i> e o botão vira <span class="ui">Revisar a última aula</span>.</li>
+    <li><b>Nível e XP</b>: nível atual, XP no total e quanto falta para o próximo nível.</li>
+    <li><b>Sua semana</b>: os dias da semana com check-in feito e a sequência de dias seguidos.</li>
+    <li><b>Missão do dia</b>: um quiz curto que vale o check-in do dia. Veja <a href="#aluno-missao">Missão do dia e sequência</a>.</li>
+  </ul>
+  <p>Mais abaixo ficam as <b>tarefas da turma</b>, o <b>desafio da semana</b> e o mapa <b>Sua jornada</b>, com os módulos concluídos, onde o aluno está e o que ainda está bloqueado.</p>
+  <figure><img src="/guia/img/aluno-inicio-3.webp" alt="Tarefas da turma e desafio da semana no Início" loading="lazy" width="1440" height="900"><figcaption>Tarefas da turma e desafio da semana aparecem no Início assim que o professor cria.</figcaption></figure>
+  <h2>Sino de notificações</h2>
+  <p>O sino no canto inferior do menu avisa quando o professor abre uma aula, cria uma tarefa ou começa um desafio. <span class="ui">Ler todas</span> marca tudo como lido.</p>
+  <figure><img src="/guia/img/aluno-notificacoes.webp" alt="Notificações do aluno" loading="lazy" width="1440" height="900"><figcaption>Notificações: nova tarefa, desafio da semana e aula liberada.</figcaption></figure>
+</section>
+
+<section class="pg" id="aluno-aprender" data-t="Aprender: níveis e módulos">
+  <p class="crumb">Aluno</p>
+  <h1>Aprender: níveis e módulos</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Em Aprender o aluno segue a trilha da turma, um módulo por vez. Cada módulo tem várias aulas curtas.</p>
+  <figure><img src="/guia/img/aluno-aprender.webp" alt="Tela Aprender" loading="lazy" width="1440" height="900"><figcaption>Aprender: próxima aula em destaque e os módulos do nível escolhido.</figcaption></figure>
+  <h2>Níveis da trilha</h2>
+  <p>No canto superior o aluno troca entre os três níveis. Cada nível é uma região do mapa:</p>
+  <ul><li><b>Fácil</b>: Bosque dos Fundamentos</li><li><b>Médio</b>: Vale dos Guardiões</li><li><b>Difícil</b>: Cidadela Digital</li></ul>
+  <p>Os módulos de cada nível seguem a ordem que o professor definiu na jornada da turma. Um módulo fica tracejado e com cadeado até o anterior ser concluído (<i>Termine o módulo anterior</i>).</p>
+  <h2>Estados de um módulo</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>O aluno vê</th><th>Significa</th></tr></thead><tbody>
+    <tr><td>Concluído, botão Rever</td><td>Todas as aulas feitas. Dá para rever quando quiser.</td></tr>
+    <tr><td>Barra de progresso, botão Continuar</td><td>Módulo em andamento.</td></tr>
+    <tr><td>Aguardando o professor</td><td>A próxima aula ainda não foi aberta para a turma.</td></tr>
+    <tr><td>Tracejado com cadeado</td><td>Falta concluir o módulo anterior.</td></tr>
+  </tbody></table></div>
+  <h2>Página do módulo</h2>
+  <p>Ao abrir um módulo, o aluno vê os capítulos, as aulas de cada capítulo com tipo, duração e XP, e quantas aulas já fez. Concluir todas as aulas do módulo dá um <b>bônus de XP</b> e libera o <b>certificado</b> do módulo no perfil.</p>
+  <figure><img src="/guia/img/aluno-modulo-pagina.webp" alt="Página do módulo com capítulos" loading="lazy" width="1440" height="900"><figcaption>Página do módulo: progresso, capítulos e aulas.</figcaption></figure>
+</section>
+
+<section class="pg" id="aluno-aula" data-t="Fazendo uma aula">
+  <p class="crumb">Aluno</p>
+  <h1>Fazendo uma aula</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Cada aula é dividida em etapas curtas. O aluno avança uma etapa por vez e o progresso fica salvo sozinho.</p>
+  <figure><img src="/guia/img/aluno-modulo.webp" alt="Aula na etapa Entenda" loading="lazy" width="1440" height="900"><figcaption>Aula aberta: título, formato, duração e XP no topo; trilha de etapas; conteúdo; aulas do módulo à direita.</figcaption></figure>
+  <h2>As etapas</h2>
+  <ul>
+    <li><b>Entenda</b>: o tema, com o objetivo da aula em destaque.</li>
+    <li><b>Situação</b>: uma história do dia a dia para pensar, com sinais de alerta.</li>
+    <li><b>Como agir</b>: o que fazer na prática.</li>
+    <li><b>Reflita</b>: uma pergunta para pensar ou conversar com um adulto.</li>
+  </ul>
+  <p>As aulas podem ter textos, imagens, quadrinhos, vídeos e falas do personagem da SecurePlay. Em vídeos obrigatórios, a próxima etapa só libera depois de assistir quase todo o vídeo. Algumas aulas terminam com um <b>quiz</b>: as respostas e as explicações aparecem depois de responder.</p>
+  <figure><img src="/guia/img/aluno-aula-etapa2.webp" alt="Etapa Situação com sinal de alerta" loading="lazy" width="1440" height="900"><figcaption>Etapa Situação, com o bloco de sinal de alerta.</figcaption></figure>
+  <figure><img src="/guia/img/aluno-aula-quiz.webp" alt="Aula concluída com XP" loading="lazy" width="1440" height="900"><figcaption>Fim da aula: aula concluída, XP ganho e o botão Seguir na trilha.</figcaption></figure>
+  <h2>Modo foco</h2>
+  <p>O botão <span class="ui">Modo foco</span> esconde o menu e a lista de aulas e deixa só o conteúdo na tela. Ajuda alunos que se distraem e telas pequenas. O <span class="ui">×</span> no canto volta ao normal.</p>
+  <figure><img src="/guia/img/aluno-aula-foco.webp" alt="Aula no modo foco" loading="lazy" width="1440" height="900"><figcaption>Modo foco.</figcaption></figure>
+  <div class="note"><b>Aula bloqueada?</b>Aulas só abrem quando o professor libera para a turma. A lista à direita mostra <i>bloqueada</i> ou o dia e a hora da abertura agendada.</div>
+</section>
+
+<section class="pg" id="aluno-jogos" data-t="Jogos e fichas">
+  <p class="crumb">Aluno</p>
+  <h1>Jogos e fichas</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Em Jogos o aluno treina o que aprendeu nas aulas. Os jogos aparecem como uma mão de cartas: as setas trocam de carta e <span class="ui">Jogar esta carta</span> começa.</p>
+  <figure><img src="/guia/img/aluno-jogos.webp" alt="Mão de cartas dos jogos" loading="lazy" width="1440" height="900"><figcaption>Jogos: cada carta é um jogo, com nível e XP. No topo, o saldo de fichas.</figcaption></figure>
+  <h2>Os jogos</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Jogo</th><th>Como funciona</th></tr></thead><tbody>
+    <tr><td><b>Quiz Relâmpago</b></td><td>Perguntas rápidas no telão do palco, com tempo correndo. Usa perguntas dos temas das missões do dia já feitas: quem fez poucas missões vê o aviso para concluir mais antes de jogar.</td></tr>
+    <tr><td><b>Detetives de Mensagens</b></td><td>Mensagens chegam ao mural e o aluno carimba cada uma como segura ou suspeita, procurando pistas de golpe.</td></tr>
+    <tr><td><b>Escudos dos Segredos</b></td><td>Cada informação chega à mesa e o aluno escolhe o escudo certo: quem pode ver aquilo.</td></tr>
+    <tr><td><b>Palavra Secreta</b></td><td>Uma palavra de tecnologia por dia, com cinco letras e seis tentativas. As cores mostram se a letra existe e se está no lugar certo.</td></tr>
+  </tbody></table></div>
+  <figure><img src="/guia/img/aluno-jogo-1.webp" alt="Tela Como jogar do Quiz Relâmpago" loading="lazy" width="1440" height="900"><figcaption>Antes de cada partida, o palco explica as regras. <span class="ui">Subir no palco</span> começa e gasta uma ficha.</figcaption></figure>
+  <h2>Fichas</h2>
+  <ul>
+    <li>Cada partida custa <b>1 ficha</b>. O saldo vai até <b>5 fichas</b>.</li>
+    <li>Uma ficha volta sozinha a cada <b>30 minutos</b>, até encher.</li>
+    <li>A <b>Palavra Secreta</b> é diária e não gasta ficha.</li>
+  </ul>
+  <h2>Nível dos jogos</h2>
+  <p>Cada carta mostra o nível da partida (por exemplo <i>Nível 2 · Médio</i>). O professor escolhe se o nível acompanha cada aluno (sobe e desce conforme ele acerta) ou fica travado para a turma toda. Veja <a href="#prof-jornada">Jornada</a>.</p>
+</section>
+
+<section class="pg" id="aluno-missao" data-t="Missão do dia e sequência">
+  <p class="crumb">Aluno</p>
+  <h1>Missão do dia e sequência</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">A missão do dia é um quiz curto, com poucas perguntas. Ela muda todo dia e vale o check-in.</p>
+  <figure><img src="/guia/img/aluno-missao.webp" alt="Missão do dia aberta" loading="lazy" width="1440" height="900"><figcaption>Missão do dia: uma pergunta por vez, com alternativas e Confirmar resposta.</figcaption></figure>
+  <h2>Check-in e dias seguidos</h2>
+  <p>O dia conta como check-in quando o aluno faz uma aula, a missão do dia ou um jogo. Em <b>Sua semana</b>, no Início, os dias com check-in ficam marcados e o contador mostra quantos dias seguidos ele manteve. A sequência entra no ranking de <i>Sequência</i> e na coleção <i>Consistência</i> do álbum.</p>
+</section>
+
+<section class="pg" id="aluno-turma" data-t="Tarefas e desafio da turma">
+  <p class="crumb">Aluno</p>
+  <h1>Tarefas e desafio da turma</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">O professor pode combinar atividades com a turma. Elas aparecem no Início, no bloco <b>Combinado com a turma</b>.</p>
+  <ul>
+    <li><b>Tarefas da turma</b>: uma aula ou um jogo com prazo. O botão leva direto para a atividade. Se o prazo passar, ainda dá para fazer: o atraso só fica registrado, não tira XP.</li>
+    <li><b>Desafio da semana</b>: a turma inteira soma partidas de um jogo de segunda a domingo. Batendo a meta, a turma ganha a medalha da semana. Cada aluno conta no máximo 5 partidas, então todo mundo ajuda.</li>
+  </ul>
+  <figure><img src="/guia/img/aluno-inicio-3.webp" alt="Tarefas e desafio no Início" loading="lazy" width="1440" height="900"><figcaption>Tarefa com prazo e desafio da semana no Início do aluno.</figcaption></figure>
+</section>
+
+<section class="pg" id="aluno-ranking" data-t="Ranking">
+  <p class="crumb">Aluno</p>
+  <h1>Ranking</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">O ranking mostra quem está mandando bem. Cada aula, missão e jogo vale XP, e o XP coloca o aluno no placar.</p>
+  <figure><img src="/guia/img/aluno-ranking-total.webp" alt="Ranking com placar da escola" loading="lazy" width="1440" height="900"><figcaption>Ranking: o personagem em destaque no palco à esquerda e o placar à direita.</figcaption></figure>
+  <h2>Filtros do placar</h2>
+  <ul>
+    <li><b>Minha escola</b> ou <b>Todas as escolas</b>.</li>
+    <li><b>Alunos</b> ou <b>Turmas</b> (o XP somado de cada turma).</li>
+    <li><b>XP</b>, <b>Sequência</b> (dias seguidos) ou <b>Desafios</b>.</li>
+    <li><b>Temporada</b> (a atual, com data de fim), <b>Encerradas</b> (como as anteriores terminaram) e <b>Total</b> (XP somado desde o começo).</li>
+  </ul>
+  <p>As setas do palco passam pelos alunos do placar. A faixa amarela <b>Seu ranking</b> mostra a posição do aluno e quanto falta para subir uma posição.</p>
+  <figure><img src="/guia/img/aluno-ranking.webp" alt="Ranking da temporada" loading="lazy" width="1440" height="900"><figcaption>Temporada atual, com contagem de dias até o fim. Cada temporada recomeça o placar.</figcaption></figure>
+  <h2>Nome que aparece</h2>
+  <p>O ranking mostra o <b>apelido</b>, nunca o nome completo. Todo apelido novo passa pela aprovação da escola antes de aparecer. Veja <a href="#aluno-perfil">Perfil, apelido e acessibilidade</a>.</p>
+</section>
+
+<section class="pg" id="aluno-album" data-t="Conquistas e colecionáveis">
+  <p class="crumb">Aluno</p>
+  <h1>Conquistas e colecionáveis</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Em Conquistas ficam o álbum de figurinhas e a loja de itens para montar o personagem.</p>
+  <h2>Meu álbum</h2>
+  <p>Cada aula, missão e dia de sequência ajuda a colar figurinhas. O bloco <b>Quase lá</b> mostra as que faltam poucos passos, com o atalho para conseguir. As figurinhas são organizadas em coleções:</p>
+  <ul><li><b>Sentinela</b>: missões do dia</li><li><b>Especialista</b>: aulas</li><li><b>Investigador</b>: jogos</li><li><b>Consistência</b>: sequência de dias</li><li><b>Elite</b>: níveis e XP</li></ul>
+  <figure><img src="/guia/img/aluno-conquistas.webp" alt="Meu álbum" loading="lazy" width="1440" height="900"><figcaption>Meu álbum: figurinhas quase completas no topo e as coleções abaixo.</figcaption></figure>
+  <h2>Colecionáveis e Chaves Digitais</h2>
+  <p>Colar figurinhas rende <b>Chaves Digitais</b>, a moeda do álbum. Na aba <b>Colecionáveis</b> o aluno escolhe a cor do personagem e troca chaves por itens: skin, cabeça, rosto, pescoço, efeito, fundo e tema do card. Tocar num item mostra como ele fica no personagem; experimentar não gasta chaves. Alguns itens pedem exigências, como um nível mínimo.</p>
+  <figure><img src="/guia/img/aluno-colecionaveis.webp" alt="Colecionáveis" loading="lazy" width="1440" height="900"><figcaption>Monte seu personagem: o visual aparece no palco, no perfil e na linha do placar.</figcaption></figure>
+</section>
+
+<section class="pg" id="aluno-ao-vivo" data-t="Sala ao vivo">
+  <p class="crumb">Aluno</p>
+  <h1>Sala ao vivo</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Quando o professor projeta um quiz na sala, os alunos entram pelo celular ou computador e respondem juntos.</p>
+  <ol class="steps">
+    <li>No Início ou em Jogos, toque em <span class="ui">Entrar na sala ao vivo</span>.</li>
+    <li>Digite o código de 6 números que aparece no telão e toque em <span class="ui">Entrar na sala</span>.</li>
+    <li>Responda cada pergunta antes do tempo acabar. Quem responde certo e rápido ganha mais pontos.</li>
+  </ol>
+  <figure><img src="/guia/img/aluno-aovivo-codigo.webp" alt="Tela de código da sala ao vivo" loading="lazy" width="1440" height="900"><figcaption>Entrada na sala: o código fica no telão do professor.</figcaption></figure>
+  <div class="note"><b>Vale XP?</b>Não. A sala ao vivo é para revisar e conversar em turma. Não dá XP nem moedas.</div>
+</section>
+
+<section class="pg" id="aluno-perfil" data-t="Perfil, apelido e acessibilidade">
+  <p class="crumb">Aluno</p>
+  <h1>Perfil, apelido e acessibilidade</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Em <b>Você</b> o aluno vê a própria identidade, o progresso, os certificados e as opções de leitura.</p>
+  <figure><img src="/guia/img/aluno-perfil.webp" alt="Meu perfil" loading="lazy" width="1440" height="900"><figcaption>Meu perfil: apelido, nível e XP, certificados, conta e senha.</figcaption></figure>
+  <h2>Apelido no ranking</h2>
+  <p>O aluno escolhe um apelido de 3 a 24 caracteres e toca em <span class="ui">Pedir aprovação</span>. A escola aprova antes de aparecer no ranking. Enquanto isso, continua valendo o apelido atual.</p>
+  <h2>Certificados</h2>
+  <p>Cada módulo concluído gera um certificado. <span class="ui">Ver certificado</span> abre a versão para imprimir ou salvar em PDF. O certificado tem um código que qualquer pessoa confere em <a href="https://secureplaybr.com/certificado/verificar">secureplaybr.com/certificado/verificar</a>.</p>
+  <h2>Senha</h2>
+  <p>Em <b>Sua senha</b>, <span class="ui">Alterar senha</span> pede a senha atual e a nova.</p>
+  <h2>Acessibilidade</h2>
+  <figure><img src="/guia/img/aluno-perfil-2.webp" alt="Opções de acessibilidade" loading="lazy" width="1440" height="900"><figcaption>As opções ficam salvas na conta e valem em qualquer aparelho.</figcaption></figure>
+  <ul>
+    <li><b>Tamanho do texto</b>: Normal, Grande ou Muito grande.</li>
+    <li><b>Alto contraste</b>: textos e bordas mais fortes, no tema claro e no escuro.</li>
+    <li><b>Menos animações</b>: tira movimentos e efeitos das telas e dos jogos. Fica ligada se o aparelho já pede menos animações.</li>
+    <li><b>Fonte para leitura fácil</b>: letras mais abertas e mais espaço entre as palavras.</li>
+    <li><b>Ler em voz alta</b>: mostra o botão Ouvir nas aulas, no quiz, nos jogos e nas tarefas.</li>
+  </ul>
+</section>
+
+<section class="pg" id="aluno-celular" data-t="Usando no celular">
+  <p class="crumb">Aluno</p>
+  <h1>Usando no celular</h1>
+  <div class="who"><span class="tag t-aluno">Aluno</span></div>
+  <p class="lead">Não precisa instalar nada. A área do aluno funciona no navegador do celular e do tablet, com as mesmas telas em formato vertical.</p>
+  <figure class="phone"><img src="/guia/img/aluno-celular-inicio.webp" alt="Início no celular" loading="lazy" width="780" height="1688"><img src="/guia/img/aluno-celular-aula.webp" alt="Aula no celular" loading="lazy" width="780" height="1688"><figcaption>Início e aula no celular.</figcaption></figure>
+  <p>Para entrar mais rápido nas próximas vezes, o aluno pode adicionar <b>secureplaybr.com</b> à tela inicial pelo menu do navegador.</p>
+</section>
+
+<!-- ===================== PROFESSOR ===================== -->
+<section class="pg" id="prof-console" data-t="O console do professor">
+  <p class="crumb">Professor</p>
+  <h1>O console do professor</h1>
+  <div class="who"><span class="tag t-prof">Professor</span></div>
+  <p class="lead">O professor trabalha no console administrativo, com um menu curto: <b>Minhas turmas</b>, <b>Planos</b> e <b>Minha conta</b>.</p>
+  <figure><img src="/guia/img/prof-turmas.webp" alt="Console do professor com Minhas turmas" loading="lazy" width="1440" height="900"><figcaption>Console do professor. No topo: nome, Home do aluno, notificações, tema claro ou escuro e Sair.</figcaption></figure>
+  <ul>
+    <li><b>Minhas turmas</b>: só as turmas em que o professor está vinculado. Dentro de cada uma ficam a jornada, o painel, as tarefas, o desafio, o quiz ao vivo e os alunos.</li>
+    <li><b>Planos</b>: a biblioteca de planos de módulo e de aula do professor.</li>
+    <li><b>Minha conta</b>: e-mails que recebe, acessibilidade e conta Google.</li>
+    <li><b>Home do aluno</b>: abre a área do aluno para ver o que a turma vê.</li>
+  </ul>
+  <div class="note"><b>Não encontrou uma turma?</b>O professor só vê turmas em que está vinculado. Peça à direção para vincular você na aba Professores da turma.</div>
+</section>
+
+<section class="pg" id="prof-turmas" data-t="Minhas turmas">
+  <p class="crumb">Professor</p>
+  <h1>Minhas turmas</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">A lista mostra as turmas do professor com ano letivo, situação e a próxima abertura de aula agendada. Clique na turma para abrir.</p>
+  <h2>Abas da turma</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Aba</th><th>Para que serve</th></tr></thead><tbody>
+    <tr><td><b>Jornada</b></td><td>Ordem dos módulos, abertura e agendamento de aulas, planos e nível dos jogos.</td></tr>
+    <tr><td><b>Painel</b></td><td>Como a turma está: ativos, XP médio, onde mais erra e quem está parado.</td></tr>
+    <tr><td><b>Tarefas</b></td><td>Aulas e jogos com prazo.</td></tr>
+    <tr><td><b>Desafio</b></td><td>Meta semanal de partidas para a turma inteira.</td></tr>
+    <tr><td><b>Ao vivo</b></td><td>Quiz projetado em sala, com resultado ao fim.</td></tr>
+    <tr><td><b>Alunos</b></td><td>Lista, importação, folha de acesso, responsáveis e certificados.</td></tr>
+    <tr><td><b>Professores</b> e <b>Dados</b></td><td>Só para a direção: professores vinculados, nome, ano letivo, faixa etária e arquivamento.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="pg" id="prof-jornada" data-t="Jornada: abrir e agendar aulas">
+  <p class="crumb">Professor</p>
+  <h1>Jornada: abrir e agendar aulas</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">A jornada é o caminho da turma: os módulos em ordem e as aulas que já estão abertas. <b>Os alunos só fazem aulas que o professor abriu.</b></p>
+  <figure><img src="/guia/img/prof-jornada-com-plano.webp" alt="Aba Jornada da turma" loading="lazy" width="1440" height="1000"><figcaption>Jornada: resumo no topo (aulas abertas e próxima abertura), módulos em ordem com aulas abertas, plano e ações.</figcaption></figure>
+  <h2>Abrir um módulo inteiro</h2>
+  <ol class="steps">
+    <li>Na linha do módulo, clique em <span class="ui">Abrir módulo</span>.</li>
+    <li>Confirme. Todas as aulas do módulo ficam disponíveis na hora e os alunos recebem o aviso no sino.</li>
+  </ol>
+  <figure><img src="/guia/img/prof-jornada-abrir-modulo-dialog.webp" alt="Confirmação de abrir módulo" loading="lazy" width="1440" height="900"><figcaption>Confirmação antes de abrir todas as aulas do módulo.</figcaption></figure>
+  <h2>Abrir ou agendar aula por aula</h2>
+  <p>Clique no nome do módulo para ver as aulas. Em cada aula fechada:</p>
+  <ul>
+    <li><span class="ui">Abrir agora</span>: a aula abre na hora.</li>
+    <li><span class="ui">Agendar</span>: escolha dia e hora (horário de Brasília). A aula abre sozinha nesse momento. Depois dá para <span class="ui">Alterar</span> ou <span class="ui">Cancelar</span> o agendamento.</li>
+  </ul>
+  <figure><img src="/guia/img/prof-jornada-aberta.webp" alt="Aulas abertas e agendadas" loading="lazy" width="1440" height="900"><figcaption>Aulas 1 a 4 abertas e a aula 5 agendada para o dia seguinte às 8h.</figcaption></figure>
+  <figure><img src="/guia/img/prof-jornada-agendar-dialog.webp" alt="Agendar abertura" loading="lazy" width="1440" height="900"><figcaption>Agendar abertura: data e hora no horário de Brasília.</figcaption></figure>
+  <div class="warn"><b>Turma nova sem aula aberta</b>O resumo avisa <i>Nenhuma aula aberta: os alunos só podem jogar</i>. Abra ao menos a primeira aula antes do primeiro encontro.</div>
+  <h2>Ordem e módulos da turma</h2>
+  <p><span class="ui">Editar ordem</span> muda a sequência dos módulos. O <span class="ui">×</span> tira um módulo da jornada. A ordem vale para a trilha dos alunos em Aprender.</p>
+  <h2>Planos na jornada</h2>
+  <p>Cada módulo e cada aula pode ter um plano vinculado. Quando há plano, aparece <span class="ui">Plano do módulo</span> ou <span class="ui">Plano de aula</span> para abrir, imprimir ou tirar da turma. <span class="ui">Novo plano</span> cria um plano já vinculado a esta turma. Veja <a href="#prof-planos">Planos</a>.</p>
+  <h2>Nível dos jogos</h2>
+  <p>No fim da jornada fica o <b>Nível dos jogos</b>:</p>
+  <ul>
+    <li><b>Automático</b>: cada aluno começa no nível da idade e sobe ou desce conforme acerta.</li>
+    <li><b>Travado</b>: a turma toda joga no nível escolhido.</li>
+  </ul>
+  <p>Dá para definir um nível para todos os jogos e, se quiser, um nível diferente para um jogo específico. Clique em <span class="ui">Salvar nível</span>.</p>
+</section>
+
+<section class="pg" id="prof-painel" data-t="Painel da turma">
+  <p class="crumb">Professor</p>
+  <h1>Painel da turma</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">O painel responde rápido: quem está participando, onde a turma mais erra e quem precisa de um empurrão.</p>
+  <figure><img src="/guia/img/prof-turmas-1-painel.webp" alt="Painel da turma" loading="lazy" width="1440" height="900"><figcaption>Painel: alunos, ativos nos últimos 7 dias, XP médio e alunos sem atividade.</figcaption></figure>
+  <ul>
+    <li><b>Alunos</b>, <b>Ativos nos últimos 7 dias</b> e <b>XP médio</b>.</li>
+    <li><b>Onde a turma mais erra</b>: as perguntas com mais erros, para retomar em sala.</li>
+    <li><b>Alunos sem atividade há 7 dias ou mais</b>, com nome e apelido. <i>Ainda não começou</i> indica quem nunca entrou.</li>
+    <li><b>Aulas da jornada</b>: conclusão e acerto no quiz de cada aula.</li>
+  </ul>
+  <p><span class="ui">Imprimir ou salvar em PDF</span> gera uma versão para levar à reunião pedagógica.</p>
+</section>
+
+<section class="pg" id="prof-tarefas" data-t="Tarefas com prazo">
+  <p class="crumb">Professor</p>
+  <h1>Tarefas com prazo</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Uma tarefa pede que a turma faça uma aula ou jogue um jogo até uma data. Os alunos veem a tarefa no Início.</p>
+  <h2>Criar uma tarefa</h2>
+  <ol class="steps">
+    <li>Na aba <b>Tarefas</b>, clique em <span class="ui">Nova tarefa</span>.</li>
+    <li>Em <b>Tipo</b>, escolha <i>Aula da jornada</i> ou <i>Jogo</i> e selecione qual.</li>
+    <li>Título e instrução são opcionais. Sem título, a tarefa usa o nome da aula ou do jogo.</li>
+    <li>Em <b>Começa</b>, escolha <i>Agora</i> ou uma data e hora. Defina o <b>Prazo</b> (horário de Brasília) e clique em <span class="ui">Criar tarefa</span>.</li>
+  </ol>
+  <figure><img src="/guia/img/prof-tarefa-nova.webp" alt="Nova tarefa" loading="lazy" width="1440" height="900"><figcaption>Nova tarefa.</figcaption></figure>
+  <ul>
+    <li>Os alunos ativos recebem aviso no sino quando a tarefa começa e um lembrete um dia antes do prazo.</li>
+    <li>Em tarefa de jogo, conta a partida terminada depois do início da tarefa.</li>
+    <li>Atraso só fica registrado: não tira XP nem bloqueia nada.</li>
+  </ul>
+  <h2>Acompanhar</h2>
+  <p>A lista filtra por <i>Em andamento</i> e encerradas. Em cada tarefa, o acompanhamento separa os alunos em <b>Fizeram no prazo</b>, <b>Fizeram com atraso</b> e <b>Ainda não fizeram</b>. Dá para mudar o prazo, a instrução ou cancelar a tarefa (o que já foi feito continua valendo).</p>
+  <figure><img src="/guia/img/prof-tarefas-lista.webp" alt="Lista de tarefas" loading="lazy" width="1440" height="1000"><figcaption>Tarefas em andamento da turma.</figcaption></figure>
+</section>
+
+<section class="pg" id="prof-desafio" data-t="Desafio da semana">
+  <p class="crumb">Professor</p>
+  <h1>Desafio da semana</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Um jogo e uma meta de partidas para a turma inteira, de segunda a domingo. Bateu a meta, a turma ganha a medalha da semana.</p>
+  <ol class="steps">
+    <li>Na aba <b>Desafio</b>, clique em <span class="ui">Novo desafio</span>.</li>
+    <li>Escolha o <b>jogo</b> e a <b>semana</b> (esta semana ou as próximas).</li>
+    <li>Defina a <b>meta da turma</b> em partidas. A tela sugere uma meta pelo número de alunos ativos.</li>
+    <li>Clique em <span class="ui">Criar desafio</span>.</li>
+  </ol>
+  <figure><img src="/guia/img/prof-desafio-novo.webp" alt="Novo desafio da semana" loading="lazy" width="1440" height="900"><figcaption>Novo desafio da semana, com meta sugerida.</figcaption></figure>
+  <figure><img src="/guia/img/prof-desafio-lista.webp" alt="Desafio em andamento" loading="lazy" width="1440" height="900"><figcaption>Desafio em andamento: partidas somadas e quantos alunos jogaram.</figcaption></figure>
+  <ul><li>Cada aluno conta no máximo 5 partidas, para que a meta seja de todos.</li><li>Não dá XP nem moedas: o prêmio é a medalha da turma.</li><li><span class="ui">Ver partidas</span> mostra quem mais jogou. Dá para ajustar a meta ou cancelar.</li></ul>
+</section>
+
+<section class="pg" id="prof-ao-vivo" data-t="Quiz ao vivo em sala">
+  <p class="crumb">Professor</p>
+  <h1>Quiz ao vivo em sala</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Projete a tela, os alunos entram com um código e respondem juntos, com o tempo correndo no telão. Até 60 alunos por sala.</p>
+  <h2>Abrir uma sala</h2>
+  <ol class="steps">
+    <li>Na aba <b>Ao vivo</b>, clique em <span class="ui">Nova sala ao vivo</span>.</li>
+    <li>Em <b>De onde vêm as perguntas</b>, escolha <i>Quiz de aula da jornada</i> (aulas publicadas com quiz) ou <i>Quiz Relâmpago por módulo</i> (perguntas sorteadas do tema).</li>
+    <li>Escolha quantas perguntas e o tempo por pergunta e clique em <span class="ui">Abrir sala</span>.</li>
+  </ol>
+  <figure><img src="/guia/img/prof-aovivo-nova.webp" alt="Nova sala ao vivo" loading="lazy" width="1440" height="1000"><figcaption>Nova sala ao vivo.</figcaption></figure>
+  <h2>No telão</h2>
+  <p>A tela de apresentação mostra o código grande e quem já entrou. Use <span class="ui">Tela cheia</span> no projetor. Quando a turma estiver dentro, clique em <span class="ui">Começar o quiz</span>.</p>
+  <figure><img src="/guia/img/prof-aovivo-telao.webp" alt="Telão da sala ao vivo com código" loading="lazy" width="1440" height="900"><figcaption>Telão: código da sala e lista de alunos que entraram (pelo apelido).</figcaption></figure>
+  <h2>Resultado</h2>
+  <p>Ao encerrar, a sala mostra o <b>acerto médio</b>, o <b>acerto por pergunta</b> e a <b>pontuação dos alunos</b>. As salas encerradas ficam na aba Ao vivo para consultar depois. A sala ao vivo não dá XP nem moedas.</p>
+</section>
+
+<section class="pg" id="prof-alunos" data-t="Alunos, acessos e responsáveis">
+  <p class="crumb">Professor</p>
+  <h1>Alunos, acessos e responsáveis</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">A aba Alunos reúne tudo sobre as contas da turma: lista, criação de acessos, responsáveis e certificados.</p>
+  <figure><img src="/guia/img/prof-alunos.webp" alt="Aba Alunos" loading="lazy" width="1440" height="900"><figcaption>Alunos da turma com busca e as ações no topo.</figcaption></figure>
+  <h2>Colocar alunos na turma</h2>
+  <h4>Importar planilha</h4>
+  <p>Cada linha vira uma conta já dentro da turma. Os alunos não precisam de e-mail: cada um recebe um código de acesso e um QR code para criar a senha.</p>
+  <ul>
+    <li>Arquivo CSV em UTF-8, separado por ponto e vírgula ou vírgula, até 300 alunos e 200 KB.</li>
+    <li>Colunas: <b>nome</b> (obrigatória), <b>apelido</b>, <b>data_nascimento</b> (DD/MM/AAAA) e <b>email_responsavel</b>.</li>
+    <li>Não inclua telefone, e-mail ou documentos dos alunos: o arquivo é recusado.</li>
+    <li><span class="ui">Baixar modelo CSV</span> traz a planilha pronta para preencher. Depois da prévia, imprima a <b>folha de acessos</b>.</li>
+  </ul>
+  <figure><img src="/guia/img/prof-alunos-importar.webp" alt="Importar planilha de alunos" loading="lazy" width="1440" height="900"><figcaption>Importar planilha de alunos.</figcaption></figure>
+  <h4>Folha de acesso</h4>
+  <p>Gera de 1 a 60 convites de uso único com QR code. Quem abrir o convite cria a própria conta já dentro da turma. Cada código vale 14 dias e um aluno: guarde a folha com cuidado.</p>
+  <figure><img src="/guia/img/prof-alunos-folha.webp" alt="Folha de acesso da turma" loading="lazy" width="1440" height="900"><figcaption>Folha de acesso da turma.</figcaption></figure>
+  <h4>Adicionar alunos existentes (direção)</h4>
+  <p>A direção usa <span class="ui">Adicionar alunos</span> para trazer alunos da escola que estão sem turma ou mover de outra turma.</p>
+  <h2>Ações por aluno</h2>
+  <p>O menu <span class="ui">≡</span> de cada linha traz:</p>
+  <figure><img src="/guia/img/prof-alunos-acoes.webp" alt="Menu de ações do aluno" loading="lazy" width="1440" height="900"><figcaption>Atividade, Certificados, Responsáveis e Redefinir acesso.</figcaption></figure>
+  <ul>
+    <li><b>Atividade</b>: último acesso e o que o aluno fez.</li>
+    <li><b>Certificados</b>: os módulos concluídos, com opção de imprimir ou revogar.</li>
+    <li><b>Responsáveis</b>: até 2 e-mails por aluno. Cada responsável confirma pelo link do e-mail e passa a receber um resumo semanal toda segunda-feira. O aluno não vê esses e-mails.</li>
+    <li><b>Redefinir acesso</b>: gera um link de uso único, válido por 20 minutos, para o aluno criar nova senha. Entregue direto ao aluno.</li>
+    <li><b>Retirar da turma</b> (só direção): tira o aluno da turma sem apagar a conta.</li>
+  </ul>
+  <h2>Outras ações</h2>
+  <ul><li><span class="ui">Exportar CSV</span> e <span class="ui">Exportar para a escola</span>: planilhas com a lista e o desempenho.</li><li><span class="ui">Enviar aviso</span> (coordenação e direção): mensagem no sino de todos os alunos da turma.</li></ul>
+  <div class="note"><b>Quem cuida das contas</b>Professor e direção importam planilhas, geram folhas de acesso e cuidam de responsáveis e senhas. A coordenação acompanha a turma, mas não cria nem altera contas de alunos.</div>
+</section>
+
+<section class="pg" id="prof-planos" data-t="Planos de módulo e de aula">
+  <p class="crumb">Professor</p>
+  <h1>Planos de módulo e de aula</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Escreva o plano uma vez, na sua biblioteca, e use nas suas turmas. Na jornada, cada módulo e cada aula usa um plano.</p>
+  <ul>
+    <li><b>Plano de módulo</b>: cobre o módulo inteiro na turma.</li>
+    <li><b>Plano de aula</b>: cobre uma aula do módulo.</li>
+  </ul>
+  <figure><img src="/guia/img/prof-planos-modulo.webp" alt="Biblioteca de planos" loading="lazy" width="1440" height="1000"><figcaption>Planos: abas de plano de módulo e de aula, com as turmas vinculadas a cada plano.</figcaption></figure>
+  <h2>Criar um plano</h2>
+  <ol class="steps">
+    <li>Em <b>Planos</b>, clique em <span class="ui">Novo plano de módulo</span> ou <span class="ui">Novo plano de aula</span>. Também dá para começar pelo botão <span class="ui">Novo plano</span> na jornada da turma, que já vincula à turma.</li>
+    <li>Escolha o módulo (e a aula, no plano de aula) e dê um nome.</li>
+    <li>Preencha o <b>objetivo</b>, a <b>atividade offline</b> e o <b>roteiro</b> em passos, com título, tempo em minutos e o que fazer.</li>
+    <li>Se quiser, inclua <b>perguntas para discussão</b>, <b>material para imprimir</b> (PDF ou imagem) e <b>habilidades da BNCC</b>.</li>
+    <li>Salve e escolha as turmas que vão usar o plano.</li>
+  </ol>
+  <figure><img src="/guia/img/prof-plano-novo-form.webp" alt="Formulário de novo plano" loading="lazy" width="1440" height="1000"><figcaption>Novo plano. Obrigatórios: nome, objetivo, atividade offline e pelo menos um passo do roteiro.</figcaption></figure>
+  <figure><img src="/guia/img/prof-plano-detalhe.webp" alt="Plano de módulo preenchido" loading="lazy" width="1440" height="1000"><figcaption>Plano de módulo preenchido. Os campos de texto aceitam listas: comece a linha com “- ”.</figcaption></figure>
+  <h2>Regras dos planos</h2>
+  <ul>
+    <li>Cada turma usa 1 plano por módulo e 1 por aula. Vincular outro pede confirmação para trocar.</li>
+    <li>Só turmas com o módulo na jornada aparecem para vincular.</li>
+    <li>Só quem escreveu edita, exclui e vincula o plano. Ao salvar, as turmas vinculadas já veem a nova versão.</li>
+    <li><span class="ui">Imprimir ou salvar em PDF</span> gera o plano para a pasta da aula, com as habilidades da BNCC.</li>
+  </ul>
+</section>
+
+<section class="pg" id="prof-conta" data-t="Minha conta e e-mails">
+  <p class="crumb">Professor</p>
+  <h1>Minha conta e e-mails</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Preferências que valem só para você.</p>
+  <figure><img src="/guia/img/prof-conta.webp" alt="Minha conta do professor" loading="lazy" width="1440" height="900"><figcaption>Minha conta: e-mails da SecurePlay e acessibilidade.</figcaption></figure>
+  <ul>
+    <li><b>Resumo semanal das turmas</b> (professor): toda segunda-feira, um e-mail com a semana de cada turma: alunos ativos, aulas, partidas, tarefas, desafio e certificados. Cita alunos só pelo primeiro nome.</li>
+    <li><b>Relatório mensal da escola</b> (direção): no dia 1 de cada mês, os indicadores do mês anterior e a comparação entre turmas, sem dados individuais.</li>
+    <li><b>Acessibilidade</b>: as mesmas opções do aluno, aplicadas ao console.</li>
+    <li><b>Conta Google da escola</b>: mostra se a conta está ligada ao login com Google e permite desvincular.</li>
+  </ul>
+  <p>Todo e-mail traz no fim um link para deixar de receber.</p>
+</section>
+
+<!-- ===================== GESTÃO ===================== -->
+<section class="pg" id="gestao-papeis" data-t="O que cada perfil de gestão faz">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>O que cada perfil de gestão faz</h1>
+  <div class="who"><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Coordenação cuida do pedagógico. Direção cuida do pedagógico e também das pessoas e da escola.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Área do menu</th><th>Coordenação</th><th>Direção</th></tr></thead><tbody>
+    <tr><td>Visão geral</td><td>Não</td><td>Sim</td></tr>
+    <tr><td>Relatório da escola</td><td>Sim</td><td>Sim</td></tr>
+    <tr><td>Turmas (todas da escola)</td><td>Sim, pedagógico</td><td>Sim, inclusive criar e arquivar</td></tr>
+    <tr><td>Planos (todos da escola)</td><td>Sim</td><td>Sim</td></tr>
+    <tr><td>Usuários, Convites, Apelidos</td><td>Não</td><td>Sim</td></tr>
+    <tr><td>Dados da empresa e Aparência</td><td>Não</td><td>Sim</td></tr>
+    <tr><td>Minha conta</td><td>Sim</td><td>Sim</td></tr>
+  </tbody></table></div>
+  <figure><img src="/guia/img/coord-turmas.webp" alt="Console da coordenação" loading="lazy" width="1440" height="1000"><figcaption>Coordenação: menu com Turmas, Planos, Relatório da escola e Minha conta.</figcaption></figure>
+  <p>Nas turmas, coordenação e direção usam as mesmas abas do professor (jornada, painel, tarefas, desafio, ao vivo e alunos) em qualquer turma da escola.</p>
+</section>
+
+<section class="pg" id="gestao-visao-geral" data-t="Visão geral">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Visão geral</h1>
+  <div class="who"><span class="tag t-dir">Direção</span></div>
+  <p class="lead">O painel de entrada da direção: quantos alunos participaram, o que fizeram e o que precisa de atenção.</p>
+  <figure><img src="/guia/img/dir-inicio.webp" alt="Visão geral da instituição" loading="lazy" width="1440" height="1000"><figcaption>Visão geral com período de 7 dias.</figcaption></figure>
+  <ul>
+    <li><b>Período</b>: 7 ou 30 dias, com comparação ao período anterior. <span class="ui">Atualizar</span> busca os dados mais recentes.</li>
+    <li><b>Participação</b>: alunos que participaram no período sobre o total com acesso.</li>
+    <li><b>Indicadores</b>: alunos ativos, aulas concluídas, missões diárias, partidas de jogos e XP conquistado.</li>
+    <li><b>Atividade por dia</b>: aulas, missões e jogos por dia (horário de Brasília).</li>
+    <li><b>Engajamento dos alunos</b>: ativos na semana, ativos no mês, parados e nunca participaram.</li>
+    <li><b>Progresso por módulo</b>: quantos concluíram e quantos estão em andamento.</li>
+    <li><b>Pendências</b>: apelidos para revisar e convites disponíveis ou vencendo.</li>
+  </ul>
+  <p>O ícone <span class="ui">i</span> ao lado de cada título explica o cálculo do número.</p>
+</section>
+
+<section class="pg" id="gestao-relatorio" data-t="Relatório da escola">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Relatório da escola</h1>
+  <div class="who"><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Um retrato de 3, 6 ou 12 meses, pronto para reunião ou prestação de contas. Sem dados individuais de alunos.</p>
+  <figure><img src="/guia/img/dir-relatorios-escola.webp" alt="Relatório da escola" loading="lazy" width="1440" height="1000"><figcaption>Relatório da escola: participação, aulas, módulos, partidas, XP médio e acerto nos quizzes.</figcaption></figure>
+  <ul>
+    <li><b>Participação por mês</b> e <b>aulas e jogos por mês</b>.</li>
+    <li><b>Tarefas com prazo</b> e <b>desafios da semana</b> do período.</li>
+    <li><b>Comparação entre turmas</b>: alunos, engajamento, aulas, módulos, certificados, partidas, XP médio, acerto e situação das tarefas e desafios.</li>
+  </ul>
+  <p><span class="ui">Imprimir ou salvar PDF</span> gera o documento. <span class="ui">Baixar planilha</span> exporta os números.</p>
+</section>
+
+<section class="pg" id="gestao-usuarios" data-t="Usuários">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Usuários</h1>
+  <div class="who"><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Todas as contas da escola: alunos, professores, coordenação e direção.</p>
+  <figure><img src="/guia/img/dir-pessoas-usuarios.webp" alt="Lista de usuários" loading="lazy" width="1440" height="1000"><figcaption>Usuários: busca, filtros por situação, perfil e turma, último acesso e status.</figcaption></figure>
+  <ul>
+    <li>Busque por nome, usuário, e-mail ou apelido. Filtre por situação, perfil e turma.</li>
+    <li><span class="ui">Exportar CSV</span> baixa a lista filtrada. Marque <i>Incluir nomes e e-mails</i> só quando precisar.</li>
+    <li>O lápis abre <b>Gerenciar usuário</b>.</li>
+  </ul>
+  <h2>Gerenciar usuário</h2>
+  <figure><img src="/guia/img/dir-usuario-editar.webp" alt="Gerenciar usuário" loading="lazy" width="1440" height="1000"><figcaption>Ficha do usuário: dados, perfil e o quadro Acesso e atividade.</figcaption></figure>
+  <ul>
+    <li>Edite nome, usuário de acesso, e-mail, apelido e perfil e clique em <span class="ui">Salvar</span>.</li>
+    <li><b>Acesso e atividade</b>: último uso, último login, última atividade de aprendizagem, XP, sequência, aulas, módulos e atividades recentes.</li>
+    <li><span class="ui">Inativar</span> bloqueia o acesso sem apagar nada e pede um motivo, que fica registrado. <span class="ui">Reativar</span> devolve o acesso.</li>
+    <li>Para equipe: <span class="ui">Reenviar recuperação de MFA</span> quando a pessoa perdeu o app autenticador e os códigos.</li>
+  </ul>
+</section>
+
+<section class="pg" id="gestao-convites" data-t="Convites">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Convites</h1>
+  <div class="who"><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Convites criam acessos com validade. Acompanhe o uso e revogue quando precisar.</p>
+  <h2>Criar um convite</h2>
+  <ol class="steps">
+    <li>Em <b>Convites</b>, clique em <span class="ui">Novo</span>.</li>
+    <li>Escolha o <b>perfil</b>: Aluno, Professor ou Coordenação.</li>
+    <li>Professor e coordenação: informe o e-mail. A pessoa recebe o convite por e-mail.</li>
+    <li>Aluno: escolha a forma de cadastro (<i>por usuário ou e-mail</i> ou <i>cadastro com e-mail</i>) e, se quiser, a turma.</li>
+    <li>Escolha a <b>validade</b> (1, 7, 14 ou 30 dias) e os <b>usos permitidos</b> (1, 5, 20 ou 100) e clique em <span class="ui">Gerar convite</span>.</li>
+  </ol>
+  <figure><img src="/guia/img/dir-convite-novo.webp" alt="Novo convite" loading="lazy" width="1440" height="1000"><figcaption>Novo convite de aluno para uma turma.</figcaption></figure>
+  <figure><img src="/guia/img/dir-convite-pronto.webp" alt="Convite pronto com QR code" loading="lazy" width="1440" height="1000"><figcaption>Convite pronto: compartilhe o link ou o QR code.</figcaption></figure>
+  <figure><img src="/guia/img/dir-pessoas-convites.webp" alt="Lista de convites" loading="lazy" width="1440" height="1000"><figcaption>Lista de convites com validade, usos e status. A lixeira revoga o link.</figcaption></figure>
+  <div class="note"><b>Turma inteira de uma vez</b>Para colocar uma turma, prefira a folha de acesso ou a importação de planilha na aba Alunos da turma. Veja <a href="#prof-alunos">Alunos e acessos</a>.</div>
+</section>
+
+<section class="pg" id="gestao-apelidos" data-t="Apelidos pendentes">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Apelidos pendentes</h1>
+  <div class="who"><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Todo apelido novo passa pela escola antes de aparecer no ranking.</p>
+  <figure><img src="/guia/img/dir-pessoas-apelidos.webp" alt="Apelidos pendentes" loading="lazy" width="1440" height="1000"><figcaption>Apelido solicitado, aluno e e-mail, com Aprovar ou Recusar.</figcaption></figure>
+  <p><span class="ui">Aprovar</span> libera o apelido no ranking. <span class="ui">Recusar</span> mantém o apelido anterior e o aluno pode pedir outro. A quantidade de pedidos aparece em Pendências, na Visão geral.</p>
+</section>
+
+<section class="pg" id="gestao-turmas" data-t="Turmas da escola">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Turmas da escola</h1>
+  <div class="who"><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">Organize as turmas da escola e vincule professores e alunos. A jornada e as aberturas de aula ficam dentro de cada turma.</p>
+  <figure><img src="/guia/img/dir-turmas.webp" alt="Turmas da escola" loading="lazy" width="1440" height="1000"><figcaption>Turmas: busca, filtro por ano letivo e situação, próxima abertura de aula.</figcaption></figure>
+  <h2>Criar turma (direção)</h2>
+  <ol class="steps">
+    <li>Clique em <span class="ui">Nova turma</span>.</li>
+    <li>Informe nome, ano letivo e a <b>faixa etária dos jogos</b> (6 a 8 ou 9 a 10 anos), que ajusta o nível inicial dos jogos.</li>
+    <li>Clique em <span class="ui">Criar turma</span>. Depois vincule os professores e coloque os alunos.</li>
+  </ol>
+  <figure><img src="/guia/img/dir-turmas-nova.webp" alt="Nova turma" loading="lazy" width="1440" height="1000"><figcaption>Nova turma.</figcaption></figure>
+  <h2>Professores da turma</h2>
+  <p>Na aba <b>Professores</b>, escolha o professor e clique em <span class="ui">Vincular</span>. Uma turma pode ter mais de um professor. <span class="ui">Desvincular</span> tira o acesso dele à turma.</p>
+  <figure><img src="/guia/img/dir-turma-professores.webp" alt="Professores da turma" loading="lazy" width="1440" height="1000"><figcaption>Professores vinculados à turma.</figcaption></figure>
+  <h2>Arquivar no fim do ano</h2>
+  <p>Na aba <b>Dados</b>, <span class="ui">Arquivar</span> encerra a turma. Os alunos continuam vendo o que já foi aberto até serem movidos para outra turma, e os convites pendentes da turma deixam de valer.</p>
+  <figure><img src="/guia/img/dir-turma-dados.webp" alt="Dados da turma e arquivar" loading="lazy" width="1440" height="1000"><figcaption>Dados da turma e Arquivar turma.</figcaption></figure>
+</section>
+
+<section class="pg" id="gestao-planos" data-t="Planos da escola">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Planos da escola</h1>
+  <div class="who"><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <p class="lead">A gestão escreve seus próprios planos e consulta os planos dos professores da escola.</p>
+  <figure><img src="/guia/img/coord-planos-escola.webp" alt="Planos de todos da escola" loading="lazy" width="1440" height="1000"><figcaption>Filtro <i>Todos da escola</i>: plano, quem escreveu e turmas vinculadas.</figcaption></figure>
+  <ul>
+    <li>Troque o filtro de <i>Meus planos</i> para <i>Todos da escola</i>.</li>
+    <li>Abra para ler ou imprimir. <span class="ui">Duplicar para mim</span> cria uma cópia na sua biblioteca para ajustar.</li>
+    <li>Só o autor edita o plano. A gestão pode tirar um plano de uma turma pela jornada.</li>
+  </ul>
+</section>
+
+<section class="pg" id="gestao-escola" data-t="Dados da escola, aparência e login Google">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Dados da escola, aparência e login Google</h1>
+  <div class="who"><span class="tag t-dir">Direção</span></div>
+  <h2>Dados da empresa</h2>
+  <p>Identificação, contato institucional e endereço da escola. A direção consulta. Para corrigir, fale com a equipe SecurePlay.</p>
+  <figure><img src="/guia/img/dir-configuracoes-dados.webp" alt="Dados da empresa" loading="lazy" width="1440" height="1000"><figcaption>Dados da empresa e, abaixo, Login com Google.</figcaption></figure>
+  <h2>Login com Google</h2>
+  <p>Em <b>Domínios do Google Workspace da escola</b>, informe os domínios separados por vírgula (por exemplo <code>escola.edu.br</code>) e clique em <span class="ui">Salvar domínios</span>. A partir daí professores, coordenação e direção podem entrar com a conta Google da escola. Alunos continuam com usuário e senha. E-mails pessoais (gmail.com e outros) não são aceitos. Deixe vazio para desligar.</p>
+  <h2>Aparência</h2>
+  <p>Envie o logotipo (PNG, WEBP ou JPEG, até 2 MB) e escolha uma das paletas. A pré-visualização mostra o resultado antes de salvar. <span class="ui">Restaurar</span> volta ao padrão SecurePlay.</p>
+  <figure><img src="/guia/img/dir-configuracoes-aparencia.webp" alt="Aparência" loading="lazy" width="1440" height="1000"><figcaption>Aparência: logotipo, paletas e pré-visualização.</figcaption></figure>
+</section>
+
+<section class="pg" id="gestao-familias" data-t="Responsáveis, relatórios e certificados">
+  <p class="crumb">Coordenação e direção</p>
+  <h1>Responsáveis, relatórios e certificados</h1>
+  <div class="who"><span class="tag t-prof">Professor</span><span class="tag t-coord">Coordenação</span><span class="tag t-dir">Direção</span></div>
+  <h2>Responsáveis</h2>
+  <ul>
+    <li>A escola cadastra até 2 e-mails de responsável por aluno, pela aba Alunos da turma ou na coluna <b>email_responsavel</b> da planilha.</li>
+    <li>O responsável recebe um e-mail explicando o que é o SecurePlay e confirma pelo link. Só depois passa a receber o <b>resumo semanal</b>, toda segunda-feira.</li>
+    <li>O resumo traz um link para o relatório do aluno e outro para descadastrar.</li>
+  </ul>
+  <h2>E-mails para a equipe</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Quem recebe</th><th>Quando</th></tr></thead><tbody>
+    <tr><td>Resumo semanal das turmas</td><td>Professor</td><td>Toda segunda-feira</td></tr>
+    <tr><td>Relatório mensal da escola</td><td>Direção</td><td>Dia 1 de cada mês</td></tr>
+    <tr><td>Resumo semanal do aluno</td><td>Responsável confirmado</td><td>Toda segunda-feira</td></tr>
+  </tbody></table></div>
+  <p>Cada pessoa liga ou desliga os próprios e-mails em <a href="#prof-conta">Minha conta</a>.</p>
+  <h2>Certificados</h2>
+  <p>O certificado sai quando o aluno conclui todas as aulas de um módulo. A escola consulta e imprime pela ficha do aluno (Turma › Alunos › Certificados) e pode revogar se necessário. Qualquer pessoa confere a autenticidade em <a href="https://secureplaybr.com/certificado/verificar">secureplaybr.com/certificado/verificar</a> com o código impresso.</p>
+</section>
+
+<!-- ===================== AJUDA ===================== -->
+<section class="pg" id="faq" data-t="Perguntas frequentes">
+  <p class="crumb">Ajuda</p>
+  <h1>Perguntas frequentes</h1>
+  <h4>O aluno entrou e não consegue fazer nenhuma aula.</h4>
+  <p>A turma ainda não tem aula aberta. O professor abre em Turma › Jornada. Enquanto isso, o aluno pode jogar e fazer a missão do dia.</p>
+  <h4>O aluno esqueceu a senha.</h4>
+  <p>O professor gera o link em Turma › Alunos › ≡ › Redefinir acesso. Vale 20 minutos e uma vez.</p>
+  <h4>O professor não vê a turma.</h4>
+  <p>Ele precisa estar vinculado. A direção vincula em Turma › Professores.</p>
+  <h4>O apelido do aluno não aparece no ranking.</h4>
+  <p>Está aguardando aprovação em Pessoas › Apelidos pendentes.</p>
+  <h4>O aluno não consegue jogar o Quiz Relâmpago.</h4>
+  <p>O quiz usa perguntas das missões do dia já feitas. Peça para fazer a missão do dia por alguns dias. Se a mensagem for de fichas, espere: uma ficha volta a cada 30 minutos.</p>
+  <h4>Perdi o celular com o app autenticador.</h4>
+  <p>Entre com um código de recuperação. Sem códigos, a direção reenvia a recuperação de MFA na ficha do usuário.</p>
+  <h4>A sala ao vivo dá XP?</h4>
+  <p>Não. Nem o desafio da semana. Os dois são atividades de turma.</p>
+  <h4>Posso usar o plano de outro professor?</h4>
+  <p>Coordenação e direção podem duplicar qualquer plano da escola. Entre professores, o compartilhamento ainda não existe: peça à coordenação para duplicar e ajustar.</p>
+  <h4>O responsável não recebe o resumo.</h4>
+  <p>Ele precisa confirmar o e-mail pelo link. Na aba Responsáveis do aluno dá para reenviar a confirmação.</p>
+  <h4>Precisa instalar aplicativo?</h4>
+  <p>Não. Tudo funciona no navegador do computador, do tablet e do celular, em <a href="https://secureplaybr.com">secureplaybr.com</a>.</p>
+</section>
+
+<section class="pg" id="glossario" data-t="Glossário">
+  <p class="crumb">Ajuda</p>
+  <h1>Glossário</h1>
+  <div class="scroll"><table class="stack"><thead><tr><th>Termo</th><th>O que é</th></tr></thead><tbody>
+    <tr><td>Jornada</td><td>Os módulos da turma, em ordem, e as aulas já abertas.</td></tr>
+    <tr><td>Módulo</td><td>Conjunto de aulas sobre um tema, com nível Fácil, Médio ou Difícil.</td></tr>
+    <tr><td>Etapa</td><td>Parte de uma aula: Entenda, Situação, Como agir, Reflita.</td></tr>
+    <tr><td>XP</td><td>Pontos de experiência ganhos com aulas, missões e jogos. Definem o nível e o ranking.</td></tr>
+    <tr><td>Temporada</td><td>Período do ranking. Ao terminar, o placar recomeça e o resultado fica em Encerradas.</td></tr>
+    <tr><td>Check-in</td><td>Dia com atividade (aula, missão ou jogo). Dias seguidos formam a sequência.</td></tr>
+    <tr><td>Missão do dia</td><td>Quiz curto diário que vale o check-in.</td></tr>
+    <tr><td>Ficha</td><td>Crédito para uma partida. Até 5, uma volta a cada 30 minutos.</td></tr>
+    <tr><td>Chaves Digitais</td><td>Moeda do álbum, trocada por itens colecionáveis.</td></tr>
+    <tr><td>Tarefa</td><td>Aula ou jogo com prazo, criado pelo professor.</td></tr>
+    <tr><td>Desafio da semana</td><td>Meta de partidas para a turma, com medalha.</td></tr>
+    <tr><td>Sala ao vivo</td><td>Quiz projetado em sala, com código de 6 números.</td></tr>
+    <tr><td>Plano de módulo e de aula</td><td>Roteiro pedagógico do professor, vinculado às turmas.</td></tr>
+    <tr><td>Folha de acesso</td><td>Folha com QR codes de uso único para os alunos criarem a conta.</td></tr>
+    <tr><td>MFA</td><td>Verificação em duas etapas com app autenticador, obrigatória para a equipe.</td></tr>
+  </tbody></table></div>
+</section>
+
+<div class="pn" id="pn"></div>
+</main>
+<aside class="toc" id="toc" aria-label="Nesta página"></aside>
+</div>
+<div class="lb" id="lb" role="dialog" aria-label="Imagem ampliada"><img alt=""></div>
+
+<script src="/guia/guia.js" defer></script>
+</body>
+</html>

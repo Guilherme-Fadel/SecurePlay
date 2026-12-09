@@ -13,6 +13,16 @@
 /index.html
   Cache-Control: no-cache
 
+# Guia de uso (página estática em public/guia): link direto, fora dos buscadores.
+/guia/*
+  X-Robots-Tag: noindex, nofollow
+
+/guia/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/guia/fonts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Páginas do responsável abertas por link com token: sem cache, sem Referer e fora dos buscadores.
 /responsavel/*
   Cache-Control: no-store
