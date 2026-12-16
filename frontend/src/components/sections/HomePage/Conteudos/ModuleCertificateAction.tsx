@@ -23,7 +23,7 @@ export function ModuleCertificateAction({ moduloId }: { moduloId: number }) {
   };
   return (
     <div className="mv-hero-cert">
-      <AppButton variant="chunky" tone="yellow" size="md" disabled={abrindo} onClick={() => void abrir()}>
+      <AppButton variant="chunky" tone="yellow" size="md" disabled={abrindo} onClick={() => abrir()}>
         {abrindo ? 'Abrindo…' : 'Ver certificado'}
       </AppButton>
       {erro && <p className="mv-hero-cert-erro" role="alert">{erro}</p>}

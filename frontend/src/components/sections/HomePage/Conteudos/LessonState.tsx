@@ -30,7 +30,7 @@ export function LessonState({ message, kind, onRetry, onBack }: LessonStateProps
         <p role="alert">{message}</p>
         <div className="lesson-state-actions">
           {resolved === 'failed' && (
-            <AppButton variant="chunky" tone="yellow" icon={<RotateCcw size={18} aria-hidden="true" />} onClick={() => { void onRetry(); }}>
+            <AppButton variant="chunky" tone="yellow" icon={<RotateCcw size={18} aria-hidden="true" />} onClick={() => onRetry()}>
               Tentar novamente
             </AppButton>
           )}

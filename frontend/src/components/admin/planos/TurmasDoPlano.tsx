@@ -67,7 +67,7 @@ export function TurmasDoPlano({ planoId, onMudou }: { planoId: number; onMudou: 
       </li>)}
     </ul>}
     {turmas && turmas.length > 0 && <div className="aula-adicionar">
-      <AppButton disabled={salvando || !mudou} onClick={() => void salvar()}>{salvando ? 'Salvando…' : 'Salvar turmas'}</AppButton>
+      <AppButton disabled={salvando || !mudou} onClick={() => salvar()}>{salvando ? 'Salvando…' : 'Salvar turmas'}</AppButton>
       {mudou && <small>Há mudanças nas turmas ainda não salvas.</small>}
     </div>}
   </section>;

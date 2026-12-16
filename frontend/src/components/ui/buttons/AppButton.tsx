@@ -1,13 +1,18 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useCliqueUnico, type CliqueTalvezAssincrono } from '@/hooks/useEnvio';
 
 type AppButtonVariant = 'primary' | 'secondary' | 'ghost' | 'soft';
 type AppButtonSize = 'sm' | 'control' | 'md';
 export type AppChunkyTone = 'yellow' | 'blue' | 'ghost';
 export type AppChunkySize = 'sm' | 'md' | 'big';
 
-interface AppButtonBaseProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface AppButtonBaseProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   icon?: ReactNode;
+  /** Se devolver uma Promise, o botão fica desabilitado até ela terminar (sem clique duplo). */
+  onClick?: CliqueTalvezAssincrono;
+  /** Envio em andamento controlado de fora (ex.: submit de formulário): desabilita e marca `aria-busy`. */
+  pendente?: boolean;
 }
 
 interface AppStandardButtonProps extends AppButtonBaseProps {
@@ -47,13 +52,21 @@ export function AppButton({
   tone,
   icon,
   type = 'button',
+  onClick,
+  pendente = false,
+  disabled,
   ...props
 }: AppButtonProps) {
+  const clique = useCliqueUnico(onClick);
+  const ocupado = pendente || clique.pendente;
   return (
     <button
       type={type}
       className={cn('app-button', ...variantClasses(variant, size, tone), className)}
       {...props}
+      onClick={clique.handleClick}
+      disabled={disabled || ocupado}
+      aria-busy={ocupado || undefined}
     >
       {icon}
       <span>{children}</span>

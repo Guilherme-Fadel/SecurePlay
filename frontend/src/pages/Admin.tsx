@@ -517,7 +517,7 @@ const Admin = forwardRef<AdminSaveHandle, AdminProps>(function Admin(
                 )}
                 <AppButton
                   size="sm"
-                  onClick={() => void handleSave().catch(() => {})}
+                  onClick={() => handleSave().catch(() => {})}
                   disabled={!dirty || !loaded || saving || uploading}
                 >
                   {saving ? "Salvando..." : "Salvar alterações"}

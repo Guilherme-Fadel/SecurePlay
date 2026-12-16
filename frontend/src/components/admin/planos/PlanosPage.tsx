@@ -71,8 +71,8 @@ export function PlanosPage({ gestao }: { gestao: boolean }) {
     { key: 'acoes', label: 'Ações', className: 'admin-acoes-celula', render: (p) => <AdminAcoesMenu rotulo={`Ações de ${p.titulo}`} acoes={[
       { chave: 'abrir', rotulo: p.meu ? 'Editar' : 'Abrir', to: planoPath(p.id) },
       p.meu && { chave: 'turmas', rotulo: 'Turmas vinculadas', to: `${planoPath(p.id)}#turmas` },
-      { chave: 'duplicar', rotulo: 'Duplicar', onSelect: () => void duplicar(p) },
-      p.meu && { chave: 'excluir', rotulo: 'Excluir', perigo: true, onSelect: () => void excluir(p) },
+      { chave: 'duplicar', rotulo: 'Duplicar', onSelect: () => duplicar(p) },
+      p.meu && { chave: 'excluir', rotulo: 'Excluir', perigo: true, onSelect: () => excluir(p) },
     ]} /> },
   ];
 

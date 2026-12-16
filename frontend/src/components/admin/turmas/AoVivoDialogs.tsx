@@ -143,7 +143,7 @@ export function EncerrarSalaAoVivoDialog({ escopo, turmaId, sala, onClose, onEnc
       <p>A sala <strong>{codigoEspacado(sala.codigo)}</strong> ({sala.fonte_titulo}) fecha para todos. O resultado fica guardado na lista de salas encerradas.</p>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" disabled={salvando} onClick={onClose}>Voltar</AppButton>
-        <AppButton disabled={salvando} onClick={() => void confirmar()}>{salvando ? 'Encerrando…' : 'Encerrar sala'}</AppButton>
+        <AppButton disabled={salvando} onClick={() => confirmar()}>{salvando ? 'Encerrando…' : 'Encerrar sala'}</AppButton>
       </div>
     </Modal>
   );

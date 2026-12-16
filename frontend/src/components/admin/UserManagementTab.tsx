@@ -212,7 +212,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
       </span>;
     } }]),
     { key: 'status', label: 'Status', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
-    { key: 'actions', label: 'Ações', className: 'admin-list-actions-heading', render: (usuario) => !somenteLeitura && usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <div className="flex flex-wrap gap-1">{usuario.active ? <AppButton variant="ghost" size="sm" icon={<Ban size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => inativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Inativar'}</AppButton> : <AppButton variant="ghost" size="sm" icon={<RotateCcw size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => reativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Reativar'}</AppButton>}{!empresaId && usuario.active && usuario.role === 'user' && !usuario.email && (usuario.username || usuario.login_method === 'school_code') && <AppButton variant="ghost" size="sm" icon={<KeyRound size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => void emitirRedefinicao(usuario)}>Redefinir acesso</AppButton>}</div> : null },
+    { key: 'actions', label: 'Ações', className: 'admin-list-actions-heading', render: (usuario) => !somenteLeitura && usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <div className="flex flex-wrap gap-1">{usuario.active ? <AppButton variant="ghost" size="sm" icon={<Ban size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => inativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Inativar'}</AppButton> : <AppButton variant="ghost" size="sm" icon={<RotateCcw size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => reativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Reativar'}</AppButton>}{!empresaId && usuario.active && usuario.role === 'user' && !usuario.email && (usuario.username || usuario.login_method === 'school_code') && <AppButton variant="ghost" size="sm" icon={<KeyRound size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => emitirRedefinicao(usuario)}>Redefinir acesso</AppButton>}</div> : null },
   ];
 
   const emitirRedefinicao = async (usuario: UsuarioEmpresa) => {
@@ -246,7 +246,7 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
       {resetLink && <div className="admin-user-reset-link" role="status">
         <div><strong>Link de redefinição</strong><small>Entregue diretamente ao aluno. Uso único; expira em 20 minutos.</small></div>
         <AppInput aria-label="Link temporário de redefinição" readOnly value={resetLink.value} />
-        <AppButton type="button" size="sm" icon={<Copy size={14} />} onClick={() => void navigator.clipboard.writeText(resetLink.value)}>Copiar link</AppButton>
+        <AppButton type="button" size="sm" icon={<Copy size={14} />} onClick={() => navigator.clipboard.writeText(resetLink.value)}>Copiar link</AppButton>
         <AppButton type="button" variant="ghost" size="sm" icon={<X size={14} />} aria-label="Fechar link de redefinição" onClick={() => setResetLink(null)}>Fechar</AppButton>
       </div>}
       {statusChange && (

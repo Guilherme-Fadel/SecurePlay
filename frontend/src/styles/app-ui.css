@@ -1255,3 +1255,8 @@ textarea.app-text-input:read-only {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Envio em andamento: o botão fica travado até a resposta do servidor. */
+.app-button[aria-busy='true'] {
+  cursor: progress;
+}

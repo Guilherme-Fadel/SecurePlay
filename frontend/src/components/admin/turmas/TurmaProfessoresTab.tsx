@@ -61,7 +61,7 @@ export function TurmaProfessoresTab({ escopo, turmaId, ativa: turmaAtiva }: { es
             <option value="">{disponiveis.length ? 'Escolha um professor' : 'Nenhum professor disponível'}</option>
             {disponiveis.map((conta) => <option key={conta.id} value={String(conta.id)}>{conta.name}</option>)}
           </AppSelect>
-          <AppButton size="control" disabled={!selecionado || ocupado} onClick={() => void executar(async () => { await vincularProfessorTurma(turmaId, Number(selecionado), escopo.empresaId); setSelecionado(''); }, 'Não foi possível vincular o professor.')}>Vincular</AppButton>
+          <AppButton size="control" disabled={!selecionado || ocupado} onClick={() => executar(async () => { await vincularProfessorTurma(turmaId, Number(selecionado), escopo.empresaId); setSelecionado(''); }, 'Não foi possível vincular o professor.')}>Vincular</AppButton>
         </AdminListToolbar> : undefined}
       />
       <Modal open={remover !== null} onClose={() => setRemover(null)} title="Desvincular professor?" maxWidth="440px">

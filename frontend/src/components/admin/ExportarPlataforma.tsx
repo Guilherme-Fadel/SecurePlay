@@ -78,7 +78,7 @@ export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV', empr
         <small>A exportação fica registrada na auditoria de cada empresa incluída.</small>
         {erro && <small role="alert">Não foi possível exportar.</small>}
         <div className="exportar-plataforma-acoes">
-          <AppButton disabled={baixando} onClick={() => void baixar()}>{baixando ? 'Gerando…' : empresaId ? 'Exportar esta empresa' : 'Exportar todas'}</AppButton>
+          <AppButton disabled={baixando} onClick={() => baixar()}>{baixando ? 'Gerando…' : empresaId ? 'Exportar esta empresa' : 'Exportar todas'}</AppButton>
           <AppButton variant="ghost" disabled={baixando} onClick={() => setAberto(false)}>Cancelar</AppButton>
         </div>
       </div>

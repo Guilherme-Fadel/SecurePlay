@@ -45,7 +45,7 @@ export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
   return <>{prompt}<section className="admin-console-settings">
     <AdminPageHeader title="Dados da empresa" description={canEdit ? 'Atualize a identificação, o contato institucional e o endereço.' : 'Consulte os dados da sua instituição. Para correções, fale com a administração da plataforma.'} action={canEdit ? <>
       <AppButton variant="ghost" disabled={!dirty || saving || query.loading} onClick={() => { setDraft(baseline); setMessage(null); }}>Restaurar</AppButton>
-      <AppButton disabled={!dirty || saving || query.loading || Boolean(query.error)} onClick={() => void save()}>{saving ? 'Salvando…' : 'Salvar'}</AppButton>
+      <AppButton disabled={!dirty || saving || query.loading || Boolean(query.error)} onClick={() => save()}>{saving ? 'Salvando…' : 'Salvar'}</AppButton>
     </> : undefined} />
     {message && <AdminFeedback variant={message.error ? 'error' : 'success'}>{message.text}</AdminFeedback>}
     {query.error && <AdminFeedback variant="error">Não foi possível carregar os dados. <AppButton variant="ghost" size="sm" onClick={query.refetch}>Tentar novamente</AppButton></AdminFeedback>}

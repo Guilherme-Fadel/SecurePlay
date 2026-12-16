@@ -99,13 +99,13 @@ export function EditorPublicar({ rascunho, onIrPara }: { rascunho: RascunhoAula;
       </p>
       {temRascunho && <Pendencias lista={lista} rascunho={rascunho} onIrPara={onIrPara} />}
       <div className="aula-adicionar">
-        <AppButton disabled={!podePublicar} onClick={() => void agir(async () => {
+        <AppButton disabled={!podePublicar} onClick={() => agir(async () => {
           setBloqueios([]);
           const { numero } = await publicarAula(aulaId, rascunho.revisao());
           return `Versão ${numero} publicada.`;
         })}>{ocupado ? 'Aguarde…' : 'Publicar'}</AppButton>
-        {detalhe.aula.active && <AppButton variant="ghost" disabled={ocupado} onClick={() => void agir(async () => { await despublicarAula(aulaId); return 'Aula ocultada para os alunos.'; })}>Ocultar dos alunos</AppButton>}
-        {temRascunho && detalhe.publicada && <AppButton variant="ghost" disabled={ocupado} onClick={() => void agir(async () => { await descartarRascunho(aulaId); return 'Rascunho descartado; vale a versão publicada.'; })}>Descartar rascunho</AppButton>}
+        {detalhe.aula.active && <AppButton variant="ghost" disabled={ocupado} onClick={() => agir(async () => { await despublicarAula(aulaId); return 'Aula ocultada para os alunos.'; })}>Ocultar dos alunos</AppButton>}
+        {temRascunho && detalhe.publicada && <AppButton variant="ghost" disabled={ocupado} onClick={() => agir(async () => { await descartarRascunho(aulaId); return 'Rascunho descartado; vale a versão publicada.'; })}>Descartar rascunho</AppButton>}
       </div>
       {estado !== 'salvo' && <small>Aguardando o rascunho ser salvo para liberar a publicação.</small>}
     </section>
@@ -115,7 +115,7 @@ export function EditorPublicar({ rascunho, onIrPara }: { rascunho: RascunhoAula;
       <ul className="aula-versoes">
         {versoes.map((v) => <li key={v.numero}>
           <span><strong>Versão {v.numero}</strong> · {v.status === 'publicada' ? 'no ar' : 'arquivada'} · {dataHora(v.publicado_em)}</span>
-          <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void agir(async () => { await restaurarVersao(aulaId, v.numero); return `Versão ${v.numero} copiada para o rascunho.`; })}>Copiar para o rascunho</AppButton>
+          <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => agir(async () => { await restaurarVersao(aulaId, v.numero); return `Versão ${v.numero} copiada para o rascunho.`; })}>Copiar para o rascunho</AppButton>
         </li>)}
       </ul>
     </section>}

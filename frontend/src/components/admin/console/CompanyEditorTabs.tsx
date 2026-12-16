@@ -104,7 +104,7 @@ export function CompanyEditorTabs({ empresaId, fallbackTab }: { empresaId: numbe
         <Link className="admin-console-back-link" to={returnTo} state={{ selectedId: empresaId }}><ArrowLeft size={16} /> Voltar</Link>
         {!somenteLeitura && <>
         <AppButton variant="ghost" icon={<RotateCcw size={15} />} disabled={!dirty || busy} onClick={reset}>Restaurar</AppButton>
-        <AppButton disabled={!dirty || busy || query.loading} onClick={() => void save()}>{saving ? 'Salvando…' : uploading ? 'Enviando…' : 'Salvar'}</AppButton>
+        <AppButton disabled={!dirty || busy || query.loading} onClick={() => save()}>{saving ? 'Salvando…' : uploading ? 'Enviando…' : 'Salvar'}</AppButton>
         </>}
       </div>
     </header>

@@ -87,7 +87,7 @@ export function CancelarTarefaDialog({ escopo, turmaId, tarefa, onClose, onCance
       <p><strong>{tarefa.titulo}</strong> deixa de aparecer para os alunos. O que eles já fizeram continua valendo.</p>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" disabled={salvando} onClick={onClose}>Voltar</AppButton>
-        <AppButton disabled={salvando} onClick={() => void confirmar()}>{salvando ? 'Cancelando…' : 'Cancelar tarefa'}</AppButton>
+        <AppButton disabled={salvando} onClick={() => confirmar()}>{salvando ? 'Cancelando…' : 'Cancelar tarefa'}</AppButton>
       </div>
     </Modal>
   );

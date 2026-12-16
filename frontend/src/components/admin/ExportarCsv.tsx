@@ -23,7 +23,7 @@ export function ExportarCsv({ caminho, params, comDadosPessoais = true, rotulo =
   };
   return <span className="exportar-csv">
     {comDadosPessoais && <label><input type="checkbox" checked={incluir} onChange={(event) => setIncluir(event.target.checked)} /> Incluir nomes e e-mails</label>}
-    <AppButton variant="secondary" size="control" disabled={baixando} onClick={() => void baixar()}>{baixando ? 'Gerando…' : rotulo}</AppButton>
+    <AppButton variant="secondary" size="control" disabled={baixando} onClick={() => baixar()}>{baixando ? 'Gerando…' : rotulo}</AppButton>
     {erro && <small role="alert">Não foi possível exportar.</small>}
   </span>;
 }

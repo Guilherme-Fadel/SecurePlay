@@ -8,7 +8,7 @@ export function ProgressSaveStatus({ status, onRetry }: { status: SaveStatus; on
       <p role="status">{status === 'saving' ? 'Salvando progresso...'
         : status === 'saved' ? 'Progresso salvo'
           : 'Progresso pendente. Tente salvar antes de sair desta aula.'}</p>
-      {status === 'pending' && <AppButton variant="chunky" tone="ghost" size="sm" onClick={() => { void onRetry(); }}>Tentar salvar novamente</AppButton>}
+      {status === 'pending' && <AppButton variant="chunky" tone="ghost" size="sm" onClick={() => onRetry()}>Tentar salvar novamente</AppButton>}
     </div>
   );
 }

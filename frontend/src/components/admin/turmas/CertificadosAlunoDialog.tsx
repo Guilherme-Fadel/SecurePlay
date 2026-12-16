@@ -81,7 +81,7 @@ export function CertificadosAlunoDialog({ aluno, onClose }: { aluno: AlunoDaTurm
       <p>O certificado de {revogar?.modulo_titulo} passa a aparecer como revogado na verificação pública. Não dá para desfazer.</p>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" onClick={() => setRevogar(null)}>Cancelar</AppButton>
-        <AppButton disabled={revogando} onClick={() => void confirmarRevogacao()}>{revogando ? 'Revogando…' : 'Revogar'}</AppButton>
+        <AppButton disabled={revogando} onClick={() => confirmarRevogacao()}>{revogando ? 'Revogando…' : 'Revogar'}</AppButton>
       </div>
     </Modal>
   </>;

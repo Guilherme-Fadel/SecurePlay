@@ -270,7 +270,7 @@ export function DataClassify({ onExit, xp, roundSize, nivel, onFinished }: DataC
         </div>}
         <div className="be-side">
           <p className="be-left" role="status" aria-live="polite">{allClassified ? '' : (left === 1 ? 'Falta 1 escolha' : `Faltam ${left} escolhas`)}</p>
-          <WorldButton variant="play" onClick={() => void finish()} disabled={!allClassified}>Entregar ao guardião</WorldButton>
+          <WorldButton variant="play" onClick={() => finish()} disabled={!allClassified}>Entregar ao guardião</WorldButton>
         </div>
       </div>
     </GameWorld>);

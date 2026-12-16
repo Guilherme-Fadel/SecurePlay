@@ -106,6 +106,7 @@
 }
 .gw .gw-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 3px #000000, 0 2px 0 3px #000000; }
 .gw .gw-btn:disabled { background: #A39A8C; color: #FFFFFF; }
+.gw .gw-btn[aria-busy='true'] { cursor: progress; }
 .gw .gw-btn.play { background: #FED501; color: #000000; }
 .gw .gw-btn.play:hover:not(:disabled) { background: #FFE14D; }
 .gw .gw-btn.play:disabled { background: #E9E0CF; color: #5A534A; }

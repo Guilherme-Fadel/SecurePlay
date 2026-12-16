@@ -95,7 +95,7 @@ export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingN
     { key: 'nickname', label: 'Apelido solicitado', render: (usuario) => <strong className="admin-nickname-value">{usuario.nickname_pending}</strong> },
     { key: 'name', label: 'Participante', render: (usuario) => usuario.name },
     { key: 'email', label: 'E-mail', render: (usuario) => usuario.email ?? 'Acesso por código da escola' },
-    ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Ações', render: (usuario: ApelidosPendentesPaginados['items'][number]) => <div className="admin-nickname-actions"><AppButton size="sm" icon={<Check size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, true)}>Aprovar</AppButton><AppButton variant="ghost" size="sm" icon={<X size={14} />} disabled={reviewing === usuario.id} onClick={() => void revisar(usuario.id, false)}>Recusar</AppButton></div> }]),
+    ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Ações', render: (usuario: ApelidosPendentesPaginados['items'][number]) => <div className="admin-nickname-actions"><AppButton size="sm" icon={<Check size={14} />} disabled={reviewing === usuario.id} onClick={() => revisar(usuario.id, true)}>Aprovar</AppButton><AppButton variant="ghost" size="sm" icon={<X size={14} />} disabled={reviewing === usuario.id} onClick={() => revisar(usuario.id, false)}>Recusar</AppButton></div> }]),
   ];
 
   return (

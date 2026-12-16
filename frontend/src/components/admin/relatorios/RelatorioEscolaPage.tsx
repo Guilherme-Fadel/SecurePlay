@@ -201,7 +201,7 @@ export function RelatorioEscolaPage({ empresaId, filtroEmpresa, plataforma = fal
       {PERIODOS.map((m) => <AppFilterChip key={m} selected={meses === m} onClick={() => setMeses(m)}>{m} meses</AppFilterChip>)}
     </div>
     <AppButton variant="ghost" size="control" disabled={!r} onClick={() => imprimirTrecho('imprimindo-relatorio')}>Imprimir ou salvar PDF</AppButton>
-    <AppButton variant="secondary" size="control" disabled={!r || baixando} onClick={() => void baixar()}>{baixando ? 'Gerando…' : 'Baixar planilha'}</AppButton>
+    <AppButton variant="secondary" size="control" disabled={!r || baixando} onClick={() => baixar()}>{baixando ? 'Gerando…' : 'Baixar planilha'}</AppButton>
   </>;
 
   return <div className="admin-users-content painel relatorio-escola">

@@ -45,7 +45,7 @@ export function PlanoNaTurmaDialog({ turmaId, aberto, podeDesvincular, onMudou, 
       {plano && <>
         <div className="plano-turma-acoes">
           {plano.meu && <Link className="app-button app-button--secondary app-button--sm" to={planoPath(plano.id)}><span>Editar na biblioteca</span></Link>}
-          {podeDesvincular && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void desvincular()}>Tirar desta turma</AppButton>}
+          {podeDesvincular && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => desvincular()}>Tirar desta turma</AppButton>}
           <AppButton variant="ghost" size="sm" onClick={() => imprimirTrecho('imprimindo-plano')}>Imprimir ou salvar em PDF</AppButton>
         </div>
         <p className="plano-turma-impressao">{plano.turma.nome} · impresso em {new Date().toLocaleDateString('pt-BR')}</p>

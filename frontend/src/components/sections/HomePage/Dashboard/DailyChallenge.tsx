@@ -109,7 +109,7 @@ export function DailyChallenge() {
         {error ? (
           <>
             <p className="hv-muted">A missão do dia não carregou agora.</p>
-            <AppButton variant="chunky" tone="ghost" size="sm" className="hv-daily-cta" onClick={() => void refetch()}>Tentar novamente</AppButton>
+            <AppButton variant="chunky" tone="ghost" size="sm" className="hv-daily-cta" onClick={() => refetch()}>Tentar novamente</AppButton>
           </>
         ) : (
           <p className="hv-muted">Nenhuma missão disponível hoje. Volte amanhã!</p>

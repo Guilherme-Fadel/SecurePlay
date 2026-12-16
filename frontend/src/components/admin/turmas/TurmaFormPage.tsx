@@ -104,7 +104,7 @@ export function TurmaFormPage({ escopo, turma, onSalvo }: TurmaFormPageProps) {
         <p>A jornada fica congelada e os convites pendentes desta turma são cancelados. Você pode reativar depois.</p>
         <div className="admin-console-setting-actions">
           <AppButton variant="ghost" onClick={() => setConfirmarArquivo(false)}>Cancelar</AppButton>
-          <AppButton disabled={salvando} onClick={() => void alternarArquivo()}>{salvando ? 'Arquivando…' : 'Arquivar'}</AppButton>
+          <AppButton disabled={salvando} onClick={() => alternarArquivo()}>{salvando ? 'Arquivando…' : 'Arquivar'}</AppButton>
         </div>
       </Modal>
     </div>

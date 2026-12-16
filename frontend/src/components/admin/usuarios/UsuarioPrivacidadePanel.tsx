@@ -86,7 +86,7 @@ export function UsuarioPrivacidadePanel({ usuarioId, empresaId, onAnonimizado }:
       <div className="flex flex-wrap gap-2"><AppButton type="submit" size="sm" disabled={ocupado}>Salvar consentimento</AppButton></div>
     </form>}
     {edita && !anonimizada && <div className="flex flex-wrap gap-2">
-      <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void executar(async () => {
+      <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => executar(async () => {
         baixarJson(`dados-usuario-${usuarioId}.json`, await exportarDadosUsuario(usuarioId, empresaId));
         return 'Cópia dos dados baixada. Guarde com cuidado: contém dados pessoais.';
       })}>Baixar cópia dos dados (JSON)</AppButton>

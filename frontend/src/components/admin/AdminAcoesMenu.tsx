@@ -2,12 +2,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Menu } from 'lucide-react';
+import { useEnvio } from '@/hooks/useEnvio';
 
 /** Uma opção do menu: ação (onSelect) ou link (to, abre em nova aba se `novaAba`). */
 export type AcaoDoMenu = {
   chave: string;
   rotulo: string;
-  onSelect?: () => void;
+  /** Se devolver uma Promise, o botão do menu fica travado até ela terminar. */
+  onSelect?: () => unknown;
   to?: string;
   novaAba?: boolean;
   /** Ação que retira, remove ou revoga: fica separada e em vermelho no fim da lista. */
@@ -43,6 +45,7 @@ export function AdminAcoesMenu({ rotulo, acoes }: { rotulo: string; acoes: Array
   const painel = useRef<HTMLDivElement>(null);
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
   const id = useId();
+  const { enviando, enviar } = useEnvio();
 
   const fechar = (devolverFoco = true) => {
     setAberto(false);
@@ -103,9 +106,10 @@ export function AdminAcoesMenu({ rotulo, acoes }: { rotulo: string; acoes: Array
   };
 
   const escolher = (acao: AcaoDoMenu) => {
-    if (acao.disabled) return;
+    if (acao.disabled || enviando) return;
     fechar(true); // foco volta ao botão: a janela que a ação abrir devolve o foco para ele ao fechar
-    acao.onSelect?.();
+    const retorno = acao.onSelect?.();
+    if (retorno instanceof Promise) void enviar(() => retorno).catch(() => undefined);
   };
 
   const item = (acao: AcaoDoMenu) => {
@@ -122,6 +126,7 @@ export function AdminAcoesMenu({ rotulo, acoes }: { rotulo: string; acoes: Array
 
   return <>
     <button ref={botao} type="button" className="admin-grid-icon-action admin-acoes-botao" aria-label={`Ações de ${rotulo}`} title="Ações"
+      disabled={enviando} aria-busy={enviando || undefined}
       aria-haspopup="menu" aria-expanded={aberto} aria-controls={aberto ? id : undefined}
       onClick={() => setAberto((a) => !a)}
       onKeyDown={(event) => { if (event.key === 'ArrowDown' && !aberto) { event.preventDefault(); setAberto(true); } }}>

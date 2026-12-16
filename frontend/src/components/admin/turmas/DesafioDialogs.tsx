@@ -145,7 +145,7 @@ export function CancelarDesafioDialog({ escopo, turmaId, desafio, onClose, onCan
       <p><strong>{desafio.jogo_nome}</strong> (semana {rotuloDaSemana(desafio.semana_inicio)}) deixa de aparecer para os alunos. A semana fica livre para um novo desafio.</p>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" disabled={salvando} onClick={onClose}>Voltar</AppButton>
-        <AppButton disabled={salvando} onClick={() => void confirmar()}>{salvando ? 'Cancelando…' : 'Cancelar desafio'}</AppButton>
+        <AppButton disabled={salvando} onClick={() => confirmar()}>{salvando ? 'Cancelando…' : 'Cancelar desafio'}</AppButton>
       </div>
     </Modal>
   );

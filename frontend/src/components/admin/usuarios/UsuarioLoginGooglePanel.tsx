@@ -41,7 +41,7 @@ export function UsuarioLoginGooglePanel({ usuarioId }: { usuarioId: number }) {
     </dl>}
     {status.vinculado && (confirmando
       ? <p className="usuario-atividade-nota">Remover o vínculo com {status.email ?? 'a conta Google'}?{' '}
-        <AppButton size="sm" disabled={ocupado} onClick={() => void remover()}>{ocupado ? 'Removendo…' : 'Remover vínculo'}</AppButton>{' '}
+        <AppButton size="sm" disabled={ocupado} onClick={() => remover()}>{ocupado ? 'Removendo…' : 'Remover vínculo'}</AppButton>{' '}
         <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => setConfirmando(false)}>Cancelar</AppButton></p>
       : <AppButton variant="ghost" size="sm" onClick={() => { setAviso(null); setConfirmando(true); }}>Remover vínculo com o Google</AppButton>)}
     {aviso && <p className="usuario-atividade-nota" role={aviso.erro ? 'alert' : 'status'}>{aviso.texto}</p>}

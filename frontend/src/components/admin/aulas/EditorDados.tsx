@@ -72,6 +72,6 @@ export function EditorDados({ aula, onSalvo, onSujo }: { aula: AulaDetalheAdmin[
         </label>
       </div>
     </fieldset>
-    <div className="aula-adicionar"><AppButton disabled={salvando} onClick={() => void salvar()}>{salvando ? 'Salvando…' : 'Salvar dados'}</AppButton></div>
+    <div className="aula-adicionar"><AppButton disabled={salvando} onClick={() => salvar()}>{salvando ? 'Salvando…' : 'Salvar dados'}</AppButton></div>
   </section>;
 }

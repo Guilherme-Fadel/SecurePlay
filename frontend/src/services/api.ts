@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from './api-config';
+import { instalarDedupeDeEnvios } from './api-dedupe';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -31,3 +32,5 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+instalarDedupeDeEnvios(api);

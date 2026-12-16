@@ -323,7 +323,7 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, somenteLeitura = 
                     {ativa && aula.estado !== 'aberta' && <>
                     <AppButton size="sm" disabled={ocupado} onClick={() => setAbrir({ aula })}>Abrir agora</AppButton>
                     <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => { setErroAgenda(null); setAgendar(aula); }}>{aula.estado === 'agendada' ? 'Alterar' : 'Agendar'}</AppButton>
-                    {aula.estado === 'agendada' && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void executar(`aula-${aula.aula_id}`, () => cancelarAberturaAula(turmaId, aula.aula_id, empresaId), `Agendamento de ${aula.titulo} cancelado.`)}>Cancelar</AppButton>}
+                    {aula.estado === 'agendada' && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => executar(`aula-${aula.aula_id}`, () => cancelarAberturaAula(turmaId, aula.aula_id, empresaId), `Agendamento de ${aula.titulo} cancelado.`)}>Cancelar</AppButton>}
                     </>}
                   </div>}
                   {erroDe(`aula-${aula.aula_id}`)}

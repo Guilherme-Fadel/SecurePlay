@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { cn } from '@/lib/utils';
+import { useCliqueUnico, type CliqueTalvezAssincrono } from '@/hooks/useEnvio';
 
 /** Peças pequenas e reutilizáveis dos mundos dos jogos. Estilos em styles/game-worlds.css. */
 
@@ -89,7 +90,9 @@ export function WorldGem({ value, unit = 'XP', large = false }: { value: ReactNo
 
 export type WorldButtonVariant = 'primary' | 'play' | 'ghost' | 'safe' | 'sus';
 
-interface WorldButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface WorldButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
+  /** Se devolver uma Promise, o botão fica desabilitado até ela terminar (sem clique duplo). */
+  onClick?: CliqueTalvezAssincrono;
   /** `play` (amarelo, ação principal), `primary` (azul), `ghost` (branco), `safe`/`sus` (azul/vermelho de decisão). */
   variant?: WorldButtonVariant;
   size?: 'md' | 'sm';
@@ -98,9 +101,17 @@ interface WorldButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Botão da marca, com contorno preto de figurinha. */
-export function WorldButton({ variant = 'primary', size = 'md', suffix, className, children, type = 'button', ...rest }: WorldButtonProps) {
+export function WorldButton({ variant = 'primary', size = 'md', suffix, className, children, type = 'button', onClick, disabled, ...rest }: WorldButtonProps) {
+  const clique = useCliqueUnico(onClick);
   return (
-    <button type={type} className={cn('gw-btn', variant !== 'primary' && variant, size === 'sm' && 'sm', className)} {...rest}>
+    <button
+      type={type}
+      className={cn('gw-btn', variant !== 'primary' && variant, size === 'sm' && 'sm', className)}
+      {...rest}
+      onClick={clique.handleClick}
+      disabled={disabled || clique.pendente}
+      aria-busy={clique.pendente || undefined}
+    >
       {children}
       {suffix ? <small>{suffix}</small> : null}
     </button>

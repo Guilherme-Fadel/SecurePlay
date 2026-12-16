@@ -49,8 +49,8 @@ export function UsuariosLoteBar({ ids, plataforma = false, onLimpar, onConcluido
       />
       {erro && <small role="alert">{erro}</small>}
       <div className="flex flex-wrap gap-2">
-        <AppButton size="sm" variant="ghost" disabled={!valido || salvando} onClick={() => void aplicar(false)}>Inativar selecionados</AppButton>
-        <AppButton size="sm" variant="ghost" disabled={!valido || salvando} onClick={() => void aplicar(true)}>Reativar selecionados</AppButton>
+        <AppButton size="sm" variant="ghost" disabled={!valido || salvando} onClick={() => aplicar(false)}>Inativar selecionados</AppButton>
+        <AppButton size="sm" variant="ghost" disabled={!valido || salvando} onClick={() => aplicar(true)}>Reativar selecionados</AppButton>
         <AppButton size="sm" variant="ghost" disabled={salvando} onClick={onLimpar}>Limpar seleção</AppButton>
       </div>
     </div>

@@ -39,13 +39,13 @@ export function RedefinirAcessoDialog({ turmaId, aluno, onClose }: { turmaId: nu
       <p>Gera um link de uso único, válido por 20 minutos, para o aluno criar uma nova senha. Entregue diretamente ao aluno: quem tiver o link troca a senha.</p>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
-        <AppButton disabled={gerando} onClick={() => void gerar()}>{gerando ? 'Gerando…' : 'Gerar link'}</AppButton>
+        <AppButton disabled={gerando} onClick={() => gerar()}>{gerando ? 'Gerando…' : 'Gerar link'}</AppButton>
       </div>
     </> : <>
       <AppInput aria-label="Link temporário de redefinição" readOnly value={link} />
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" onClick={onClose}>Fechar</AppButton>
-        <AppButton onClick={() => void navigator.clipboard.writeText(link)}>Copiar link</AppButton>
+        <AppButton onClick={() => navigator.clipboard.writeText(link)}>Copiar link</AppButton>
       </div>
     </>}
   </Modal>;
@@ -88,7 +88,7 @@ export function FolhaAcessoDialog({ turmaId, turmaNome, onClose }: { turmaId: nu
     </label>
     <div className="admin-console-setting-actions">
       <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
-      <AppButton disabled={gerando} onClick={() => void gerar()}>{gerando ? 'Gerando…' : 'Gerar folha'}</AppButton>
+      <AppButton disabled={gerando} onClick={() => gerar()}>{gerando ? 'Gerando…' : 'Gerar folha'}</AppButton>
     </div>
   </Modal>;
 }

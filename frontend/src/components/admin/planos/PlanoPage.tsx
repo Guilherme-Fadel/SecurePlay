@@ -163,7 +163,7 @@ function EditorDoPlano({ plano, inicio, onSalvo }: { plano: PlanoDetalhe | null;
       <div className="plano-rodape-acoes">
         <AppButton variant="ghost" disabled={salvando} onClick={() => navigate(planosPath(tipo))}>Voltar</AppButton>
         <AppButton variant="ghost" disabled={salvando} onClick={() => setPrevia((v) => !v)} aria-expanded={previa}>{previa ? 'Fechar prévia' : 'Ver prévia'}</AppButton>
-        <AppButton disabled={salvando} onClick={() => void salvar()}>{salvando ? 'Salvando…' : plano ? 'Salvar plano' : 'Criar plano'}</AppButton>
+        <AppButton disabled={salvando} onClick={() => salvar()}>{salvando ? 'Salvando…' : plano ? 'Salvar plano' : 'Criar plano'}</AppButton>
       </div>
     </div>
     {prompt}
@@ -180,7 +180,7 @@ function LeituraDoPlano({ plano }: { plano: PlanoDetalhe }) {
   return <section className="admin-console-settings-card plano-turma plano-pagina" aria-label="Plano">
     {aviso && <AdminFeedback variant="error">{aviso}</AdminFeedback>}
     <div className="plano-turma-acoes">
-      <AppButton variant="secondary" size="sm" onClick={() => void duplicar()}>Duplicar para mim</AppButton>
+      <AppButton variant="secondary" size="sm" onClick={() => duplicar()}>Duplicar para mim</AppButton>
       <AppButton variant="ghost" size="sm" onClick={() => imprimirTrecho('imprimindo-plano')}>Imprimir ou salvar em PDF</AppButton>
     </div>
     <p className="plano-turma-impressao">Impresso em {new Date().toLocaleDateString('pt-BR')}</p>

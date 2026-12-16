@@ -113,7 +113,7 @@ function DeleteDialog({ name, removal }: { name: string; removal: ReturnType<typ
       {removal.error && <AdminFeedback variant="error">{removal.error}</AdminFeedback>}
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" disabled={removal.busy} onClick={removal.cancel}>Cancelar</AppButton>
-        <AppButton variant="primary" className="collectible-danger-button collectible-danger-button--solid" icon={<Trash2 size={16} aria-hidden="true" />} disabled={removal.busy} onClick={() => void removal.confirm()}>{removal.busy ? 'Excluindo…' : 'Excluir'}</AppButton>
+        <AppButton variant="primary" className="collectible-danger-button collectible-danger-button--solid" icon={<Trash2 size={16} aria-hidden="true" />} disabled={removal.busy} onClick={() => removal.confirm()}>{removal.busy ? 'Excluindo…' : 'Excluir'}</AppButton>
       </div>
     </div>
   </Modal>;

@@ -76,7 +76,7 @@ function AdicionarAlunos({ escopo, turmaId, onClose, onAdicionados }: { escopo: 
       </fieldset>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
-        <AppButton disabled={!marcados.size || salvando} onClick={() => void salvar()}>{salvando ? 'Adicionando…' : `Adicionar ${marcados.size || ''}`.trim()}</AppButton>
+        <AppButton disabled={!marcados.size || salvando} onClick={() => salvar()}>{salvando ? 'Adicionando…' : `Adicionar ${marcados.size || ''}`.trim()}</AppButton>
       </div>
     </Modal>
   );
@@ -168,7 +168,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         <p>{retirar?.name} volta à jornada geral da escola. O progresso, o XP e as conquistas continuam.</p>
         <div className="admin-console-setting-actions">
           <AppButton variant="ghost" onClick={() => setRetirar(null)}>Cancelar</AppButton>
-          <AppButton onClick={() => void confirmarRetirada()}>Retirar</AppButton>
+          <AppButton onClick={() => confirmarRetirada()}>Retirar</AppButton>
         </div>
       </Modal>
     </section>
