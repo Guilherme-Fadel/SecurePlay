@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import {
   getChallengeQuestions,
   getChallengeStatus,
@@ -39,8 +39,11 @@ const INITIAL: State = {
 
 export function useQuiz(challengeId: number) {
   const [s, set] = useState<State>(INITIAL);
+  // Um envio por tentativa: clique duplo ou novo render em "submitting" não reenviam.
+  const submitting = useRef(false);
 
   const start = useCallback(async () => {
+    submitting.current = false;
     set({ ...INITIAL, phase: 'loading' });
 
     try {
@@ -70,7 +73,7 @@ export function useQuiz(challengeId: number) {
   }, []);
 
   const advance = useCallback(async () => {
-    if (s.phase !== 'playing' || s.selected === null) return;
+    if (s.phase !== 'playing' || s.selected === null || submitting.current) return;
 
     const answer = { questionId: s.questions[s.index].id, selectedIndex: s.selected };
     const updatedAnswers = [...s.answers, answer];
@@ -97,6 +100,8 @@ export function useQuiz(challengeId: number) {
   }, [challengeId, s]);
 
   const submit = useCallback(async (answers: AnswerPayload[]) => {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
       const result = await submitChallengeAnswers(challengeId, answers);
       set(prev => ({ ...prev, phase: 'result', result }));
@@ -116,7 +121,10 @@ export function useQuiz(challengeId: number) {
     }
   }, [challengeId]);
 
-  const reset = useCallback(() => set(INITIAL), []);
+  const reset = useCallback(() => {
+    submitting.current = false;
+    set(INITIAL);
+  }, []);
 
   return { s, start, select, advance, submit, reset };
 }

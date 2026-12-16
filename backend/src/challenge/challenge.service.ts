@@ -178,8 +178,10 @@ export class ChallengeService {
 
     return this.completions.updateProgress(usuario_id, async (manager) => {
       const repository = manager.getRepository(UsuarioChallenge);
+      // Travada: lê o último commit (no TiDB a leitura simples usa o snapshot antigo).
       let record = await repository.findOne({
         where: { usuario_id, challenge_id: challengeId },
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (record?.completed) {
@@ -294,6 +296,7 @@ export class ChallengeService {
         const repository = manager.getRepository(UsuarioChallenge);
         const existing = await repository.findOne({
           where: { usuario_id, challenge_id: challengeId },
+          lock: { mode: 'pessimistic_write' },
         });
         // Legado sem resultado: não inventar correções nem conceder XP retroativo.
         if (existing?.completed)

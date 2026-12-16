@@ -66,7 +66,12 @@ export async function creditSeasonXpInTransaction(
   seasonId: string,
 ): Promise<number> {
   const statsRepo = manager.getRepository(UsuarioStats);
-  let stats = await statsRepo.findOne({ where: { usuario_id: usuarioId } });
+  // Travada para ler o total mais recente (no TiDB a leitura simples usa o snapshot
+  // do início da transação e um crédito concorrente seria sobrescrito).
+  let stats = await statsRepo.findOne({
+    where: { usuario_id: usuarioId },
+    lock: { mode: 'pessimistic_write' },
+  });
   if (!stats)
     stats = statsRepo.create({ usuario_id: usuarioId, total_points: 0 });
   const previousPoints = stats.total_points;
