@@ -79,7 +79,6 @@ export class NotificationController {
   @Patch('avisos-da-home/lidos')
   @Roles(Role.USER)
   @HttpCode(204)
-  @EscritaDaPropriaConta()
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   async lerAvisosDaHome(
     @Request() req: { user: { userId: number } },
