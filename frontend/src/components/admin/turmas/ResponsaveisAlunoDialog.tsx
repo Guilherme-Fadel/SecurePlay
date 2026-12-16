@@ -140,6 +140,7 @@ export function ResponsaveisAlunoDialog({ turmaId, aluno, onClose }: { turmaId: 
 
   return <>
     <Modal open={remover === null} onClose={onClose} title={`Responsáveis de ${aluno.name}`} maxWidth="720px">
+      <div className="responsaveis-dialog">
       <p>A escola cadastra até 2 e-mails por aluno. Cada responsável confirma pelo link do e-mail antes de receber o resumo semanal, toda segunda-feira. O aluno não vê estes e-mails.</p>
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
@@ -168,20 +169,21 @@ export function ResponsaveisAlunoDialog({ turmaId, aluno, onClose }: { turmaId: 
             })}</tbody>
           </table>
         </div>}
-      {podeCadastrar && <form className="turma-schedule-form responsaveis-form" noValidate onSubmit={salvar}>
-        <label className="admin-console-setting-field turma-aviso-field" htmlFor={`${ids}-email`}>
-          <span>{edicao.id === null ? 'Novo responsável' : 'Alterar e-mail'}</span>
+      {podeCadastrar && <form className="responsaveis-form" noValidate onSubmit={salvar}>
+        <label className="responsaveis-form-rotulo" htmlFor={`${ids}-email`}>{edicao.id === null ? 'Novo responsável' : 'Alterar e-mail'}</label>
+        <div className="responsaveis-form-linha">
           <AppInput id={`${ids}-email`} type="email" autoComplete="off" maxLength={254} value={edicao.email} disabled={ocupado} onChange={(event) => setEdicao((atual) => ({ ...atual, email: event.target.value }))} placeholder="email@exemplo.com" aria-describedby={`${ids}-email-ajuda`} />
-          <small id={`${ids}-email-ajuda`}>{edicao.id === null ? 'O responsável recebe um e-mail explicando o que é a SecurePlay e o que será enviado.' : 'Outro e-mail precisa confirmar de novo antes de receber resumos.'}</small>
-        </label>
-        <div className="admin-console-setting-actions">
-          {edicao.id !== null && <AppButton variant="ghost" type="button" disabled={ocupado} onClick={() => setEdicao({ id: null, email: '' })}>Cancelar edição</AppButton>}
-          <AppButton type="submit" variant={edicao.id === null ? 'secondary' : undefined} disabled={ocupado}>{edicao.id === null ? 'Cadastrar e enviar confirmação' : 'Salvar e enviar confirmação'}</AppButton>
+          <div className="admin-console-setting-actions">
+            {edicao.id !== null && <AppButton variant="ghost" type="button" disabled={ocupado} onClick={() => setEdicao({ id: null, email: '' })}>Cancelar edição</AppButton>}
+            <AppButton type="submit" variant={edicao.id === null ? 'secondary' : undefined} disabled={ocupado}>{edicao.id === null ? 'Cadastrar e enviar confirmação' : 'Salvar e enviar confirmação'}</AppButton>
+          </div>
         </div>
+        <small id={`${ids}-email-ajuda`}>{edicao.id === null ? 'O responsável recebe um e-mail explicando o que é a SecurePlay e o que será enviado.' : 'Outro e-mail precisa confirmar de novo antes de receber resumos.'}</small>
       </form>}
-      <div className="admin-console-setting-actions">
+      <div className="admin-console-setting-actions responsaveis-rodape">
         <AppButton variant="secondary" disabled={ocupado} onClick={verRelatorio}>Ver relatório</AppButton>
         <AppButton variant="ghost" onClick={onClose}>Fechar</AppButton>
+      </div>
       </div>
     </Modal>
     <Modal open={remover !== null} onClose={() => setRemover(null)} title="Remover responsável?" maxWidth="440px">

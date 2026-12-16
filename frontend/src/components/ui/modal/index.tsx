@@ -82,6 +82,16 @@ function useDialogFocus(open: boolean, panelRef: RefObject<HTMLDivElement | null
   }, [open, panelRef, returnFocusRef]);
 }
 
+/**
+ * `maxWidth` aceita classe Tailwind ("max-w-md") ou medida CSS ("720px"). A medida vira estilo:
+ * como classe ela não existe e a janela ocuparia a tela toda.
+ */
+function larguraMaxima(maxWidth: string) {
+  return /^\d/.test(maxWidth)
+    ? { maxWidthClass: '', maxWidthStyle: { maxWidth } }
+    : { maxWidthClass: maxWidth, maxWidthStyle: undefined };
+}
+
 export function Modal({
   open,
   onClose,
@@ -96,6 +106,7 @@ export function Modal({
   returnFocusRef,
 }: ModalProps) {
   const card = variant === 'card';
+  const { maxWidthClass, maxWidthStyle } = larguraMaxima(maxWidth);
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useMovimentoReduzido();
@@ -149,9 +160,10 @@ export function Modal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration, ease: 'easeOut' }}
+            style={maxWidthStyle}
             className={card
-              ? `app-modal app-modal--card relative z-10 w-full ${maxWidth} ${maxHeight ?? ''} ${Height} ${Width} mx-4 outline-none`
-              : `app-modal relative z-10 w-full ${maxWidth} ${maxHeight ?? 'max-h-250'} ${Height} ${Width} mx-4 bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl shadow-2xl outline-none`}
+              ? `app-modal app-modal--card relative z-10 w-full ${maxWidthClass} ${maxHeight ?? ''} ${Height} ${Width} mx-4 outline-none`
+              : `app-modal relative z-10 w-full ${maxWidthClass} ${maxHeight ?? 'max-h-250'} ${Height} ${Width} mx-4 bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl shadow-2xl outline-none`}
           >
             <ModalHeader title={title} titleId={titleId} onClose={onClose} card={card} eyebrow={card ? eyebrow : undefined} />
 
