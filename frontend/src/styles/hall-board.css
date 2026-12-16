@@ -127,8 +127,13 @@
 .sb-pos.is-silver { background: color-mix(in srgb, var(--sp-blue) 14%, var(--sp-paper)); }
 .sb-pos.is-bronze { background: color-mix(in srgb, var(--sp-orange) 22%, var(--sp-paper)); }
 
-/* Mini personagem compacto: 35 px de largura, ~41 de altura (cabe na linha de 54 px). */
+/*
+ * Mini personagem compacto: 35 px de largura, ~41 de altura (cabe na linha de 54 px).
+ * O busto reserva espaço em cima para o chapéu, então o corpo fica abaixo do meio da caixa;
+ * subir 9% da altura centraliza o corpo com o selo de posição e o nome.
+ */
 .sb-pet { display: block; width: 35px; }
+.sb-pet .character-avatar { transform: translateY(-9%); }
 .sb-pet .character-avatar, .sb-mine-pet .character-avatar { display: block; width: 100%; }
 .sb-tchip {
   display: grid;
