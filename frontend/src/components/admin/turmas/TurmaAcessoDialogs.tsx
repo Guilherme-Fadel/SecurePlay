@@ -34,6 +34,7 @@ export function RedefinirAcessoDialog({ turmaId, aluno, onClose }: { turmaId: nu
     }
   };
   return <Modal open onClose={onClose} title={`Redefinir acesso de ${aluno.name}`} maxWidth="520px">
+    <div className="turma-dialogo">
     {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
     {!link ? <>
       <p>Gera um link de uso único, válido por 20 minutos, para o aluno criar uma nova senha. Entregue diretamente ao aluno: quem tiver o link troca a senha.</p>
@@ -48,6 +49,7 @@ export function RedefinirAcessoDialog({ turmaId, aluno, onClose }: { turmaId: nu
         <AppButton onClick={() => navigator.clipboard.writeText(link)}>Copiar link</AppButton>
       </div>
     </>}
+    </div>
   </Modal>;
 }
 
@@ -81,14 +83,16 @@ export function FolhaAcessoDialog({ turmaId, turmaNome, onClose }: { turmaId: nu
     </div>
   </Modal>;
   return <Modal open onClose={onClose} title="Folha de acesso da turma" maxWidth="480px">
-    {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
-    <p>Gera um convite de uso único com QR code para cada aluno. Quem abrir o convite cria a própria conta já dentro desta turma.</p>
-    <label className="admin-console-setting-field"><span>Quantidade de convites (1 a 60)</span>
-      <input className="app-text-input" type="number" min={1} max={60} value={quantidade} onChange={(event) => setQuantidade(Math.min(60, Math.max(1, Number(event.target.value) || 1)))} />
-    </label>
-    <div className="admin-console-setting-actions">
-      <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
-      <AppButton disabled={gerando} onClick={() => gerar()}>{gerando ? 'Gerando…' : 'Gerar folha'}</AppButton>
+    <div className="turma-dialogo">
+      {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
+      <p>Gera um convite de uso único com QR code para cada aluno. Quem abrir o convite cria a própria conta já dentro desta turma.</p>
+      <label className="admin-console-setting-field"><span>Quantidade de convites (1 a 60)</span>
+        <input className="app-text-input" type="number" inputMode="numeric" min={1} max={60} value={quantidade} disabled={gerando} onChange={(event) => setQuantidade(Math.min(60, Math.max(1, Number(event.target.value) || 1)))} />
+      </label>
+      <div className="admin-console-setting-actions turma-dialogo-rodape">
+        <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
+        <AppButton disabled={gerando} onClick={() => gerar()}>{gerando ? 'Gerando…' : 'Gerar folha'}</AppButton>
+      </div>
     </div>
   </Modal>;
 }

@@ -26,6 +26,11 @@
 }
 
 /* Folha de acesso: cartões recortáveis; na impressão só a folha aparece. */
+/* Diálogos curtos da turma (folha de acesso, redefinir acesso): blocos espaçados e rodapé separado. */
+.turma-dialogo { display: grid; gap: 14px; }
+.turma-dialogo > p { margin: 0; }
+.turma-dialogo > .admin-console-setting-field { max-width: none; }
+.turma-dialogo-rodape { padding-top: 14px; border-top: 1px solid var(--admin-console-border); }
 .folha-acesso-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .folha-acesso-acoes p { margin: 0; font-size: 13px; max-width: 560px; }
 .folha-acesso { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0; border: 1px dashed var(--admin-console-border, #888); }
