@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
-import { getChallengeArtwork } from '@/lib/challengeArtwork';
-import { missionRoomAssets } from '@/lib/staticArtwork';
+import arteAoVivo from '@/assets/static/home-avisos/ao-vivo.webp';
+import arteTarefas from '@/assets/static/home-avisos/tarefas.webp';
+import arteDesafio from '@/assets/static/home-avisos/desafio-semana.webp';
 import type { DesafioDoAluno } from '@/services/desafios';
 import type { TarefaDoAluno } from '@/services/tarefas';
 import { DailyChallenge } from './DailyChallenge';
@@ -15,8 +16,10 @@ import { useCarrossel } from './useCarrossel';
 import { useAvisosDoAluno, useEntrarNaSala } from './useAvisosDoAluno';
 
 const INTERVALO_MS = 7000;
-const ARTE_AO_VIVO = getChallengeArtwork(null, 'quiz-relampago');
-const ARTE_TAREFAS = missionRoomAssets['icon-flag'];
+/* Artes pixel próprias dos avisos (48 px, desenhadas em grade): ficam nítidas com image-rendering. */
+const ARTE_AO_VIVO = arteAoVivo;
+const ARTE_TAREFAS = arteTarefas;
+const ARTE_DESAFIO = arteDesafio;
 
 function Cabeca({ eyebrow, titulo, id }: { eyebrow: string; titulo: string; id: string }) {
   return <div><p className="hv-eyebrow">{eyebrow}</p><h2 id={id} className="hv-display">{titulo}</h2></div>;
@@ -25,7 +28,7 @@ function Cabeca({ eyebrow, titulo, id }: { eyebrow: string; titulo: string; id: 
 function Linha({ arte, titulo, detalhe, antes }: { arte?: string; titulo: ReactNode; detalhe?: ReactNode; antes?: ReactNode }) {
   return (
     <div className="hv-daily-row">
-      <span className="hv-daily-art" aria-hidden="true">{arte && <img src={arte} alt="" width={56} height={56} />}</span>
+      <span className="hv-daily-art" aria-hidden="true">{arte && <img className="hv-pixel-art" src={arte} alt="" width={48} height={48} />}</span>
       <div>
         <strong>{antes}{titulo}</strong>
         {detalhe && <small>{detalhe}</small>}
@@ -97,12 +100,12 @@ function SlideDesafio({ desafios, medalhas, onJogar, onVerTodos }: { desafios: D
   const [desafio] = desafios;
   let corpo: ReactNode;
   if (!desafio) {
-    corpo = <Linha arte={getChallengeArtwork(null, 'caca-phishing')} titulo="Sem desafio esta semana" detalhe={textoDasMedalhas(medalhas) ?? 'Quando o professor lançar um desafio, ele aparece aqui.'} />;
+    corpo = <Linha arte={ARTE_DESAFIO} titulo="Sem desafio esta semana" detalhe={textoDasMedalhas(medalhas) ?? 'Quando o professor lançar um desafio, ele aparece aqui.'} />;
   } else if (desafios.length === 1) {
     const concluido = desafio.status === 'concluido';
     corpo = (
       <>
-        <Linha arte={getChallengeArtwork(null, desafio.game_key)} titulo={desafio.jogo_nome} detalhe={`${desafio.total} / ${desafio.meta} partidas da turma · ${textoDoPrazo(desafio.termina_em)}`} />
+        <Linha arte={ARTE_DESAFIO} titulo={desafio.jogo_nome} detalhe={`${desafio.total} / ${desafio.meta} partidas da turma · ${textoDoPrazo(desafio.termina_em)}`} />
         <TrilhaDoDesafio desafio={desafio} />
         {textoDasMedalhas(medalhas) && <p className="hv-muted">{textoDasMedalhas(medalhas)}</p>}
         <AppButton variant="chunky" tone={concluido ? 'ghost' : 'yellow'} size="md" className="hv-daily-cta" aria-label={`Jogar ${desafio.jogo_nome}`} onClick={onJogar}>
@@ -113,7 +116,7 @@ function SlideDesafio({ desafios, medalhas, onJogar, onVerTodos }: { desafios: D
   } else {
     corpo = (
       <>
-        <Linha arte={getChallengeArtwork(null, desafio.game_key)} titulo={`${desafios.length} desafios da turma`} detalhe={`O primeiro: ${desafio.jogo_nome}`} />
+        <Linha arte={ARTE_DESAFIO} titulo={`${desafios.length} desafios da turma`} detalhe={`O primeiro: ${desafio.jogo_nome}`} />
         <AppButton variant="chunky" tone="yellow" size="md" className="hv-daily-cta" onClick={onVerTodos}>Ver os desafios</AppButton>
       </>
     );
@@ -156,7 +159,8 @@ export function HomeMissaoCarrossel({ onOpenAula, onOpenJogos, pausado = false }
   return (
     <>
       <section className="hv-card hv-daily hv-carousel" aria-roledescription="carrossel" aria-label="Missão do dia e avisos da turma" {...carrossel.raiz}>
-        <div className="hv-carousel-track" {...carrossel.trilho}>
+        <div className="hv-carousel-viewport">
+        <div className="hv-carousel-track" style={{ '--hv-i': carrossel.indice } as CSSProperties} {...carrossel.trilho}>
           {slides.map((slide, indice) => {
             const ativo = indice === carrossel.indice;
             return (
@@ -173,6 +177,7 @@ export function HomeMissaoCarrossel({ onOpenAula, onOpenJogos, pausado = false }
               </div>
             );
           })}
+        </div>
         </div>
         <div className="hv-carousel-dots" role="group" aria-label="Escolher o slide">
           {slides.map((slide, indice) => (

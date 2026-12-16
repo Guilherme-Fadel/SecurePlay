@@ -393,22 +393,41 @@
 /* ---------- Card Missão do dia em carrossel (Missão, Ao vivo, Tarefas, Desafio) ---------- */
 .hv-carousel { gap: 12px; }
 /* Slides empilhados na mesma célula: o card fica com a altura do maior e não pula ao trocar. */
-.hv-carousel-track { display: grid; min-width: 0; flex: 1 1 auto; touch-action: pan-y; }
+.hv-carousel-viewport { display: flex; min-width: 0; flex: 1 1 auto; overflow: hidden; margin: -4px -4px -8px; }
+/* Slides lado a lado; o trilho desliza para o slide da vez (--hv-i). Anima `left`, não `transform`,
+   para a janela da missão (position: fixed) dentro do slide continuar presa à tela. */
+.hv-carousel-track {
+  position: relative;
+  left: calc(var(--hv-i, 0) * -100%);
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  touch-action: pan-y;
+  transition: left 0.5s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
 .hv-slide {
   display: flex;
   min-width: 0;
+  flex: 0 0 100%;
   flex-direction: column;
-  grid-area: 1 / 1;
   gap: 14px;
-  opacity: 0;
+  padding: 4px 4px 8px;
+  opacity: 0.35;
   visibility: hidden;
-  transform: translateX(24px);
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+  /* O slide que sai continua visível enquanto desliza; depois fica fora do foco e do leitor de tela. */
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
 }
-.hv-slide.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s; }
+.hv-slide.is-active { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
+.hv-pixel-art { image-rendering: pixelated; }
+.hv-daily-art img.hv-pixel-art { width: 48px; height: 48px; }
+/* Barra do desafio no padrão claro: trilho na cor da linha do card e preenchimento amarelo. */
+.hv-slide .hv-track, .hv-modal-list .hv-track { height: 16px; margin-top: 0; background: var(--hv-rule); border-color: var(--hv-line); }
+.hv-slide .hv-track > i, .hv-modal-list .hv-track > i { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0, 0, 0, 0.12) calc(10% - 2px) 10%); }
+.hv-slide .hv-track-fill, .hv-modal-list .hv-track-fill { min-width: 0; border-right: 2px solid var(--sp-black); }
+.hv-slide .hv-track-fill[style*='width: 0%'], .hv-modal-list .hv-track-fill[style*='width: 0%'] { border-right: 0; }
 .hv-slide-ghost { display: flex; flex-direction: column; gap: 14px; }
 .hv-slide-note { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.hv-slide .hv-track { margin-top: -2px; }
 .hv-carousel-dots { display: flex; justify-content: center; gap: 2px; }
 .hv-carousel-dot { display: grid; width: 26px; height: 26px; padding: 0; place-items: center; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .hv-carousel-dot::before { content: ""; width: 12px; height: 12px; border: 2.5px solid var(--hv-line); border-radius: 999px; background: transparent; transition: width 0.2s ease, background-color 0.2s ease; }
