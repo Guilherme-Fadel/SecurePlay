@@ -4,6 +4,7 @@ import {
     getNotification,
     markAllNotificationsAsRead,
     markNotificationAsRead,
+    EVENTO_NOTIFICACOES_MUDARAM,
 } from '@/services/notification';
 import { useSocket } from '@/hooks/useSocket';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -62,6 +63,8 @@ export function useNotification() {
         socket?.on('connect', refresh);
         window.addEventListener('focus', refresh);
         window.addEventListener('online', refresh);
+        // Outra parte da tela deu baixa em notificações (ex.: janela de novidades da Home).
+        window.addEventListener(EVENTO_NOTIFICACOES_MUDARAM, refresh);
         document.addEventListener('visibilitychange', refresh);
         const timer = window.setInterval(refresh, 60_000);
         return () => {
@@ -70,18 +73,28 @@ export function useNotification() {
             socket?.off('connect', refresh);
             window.removeEventListener('focus', refresh);
             window.removeEventListener('online', refresh);
+            window.removeEventListener(EVENTO_NOTIFICACOES_MUDARAM, refresh);
             document.removeEventListener('visibilitychange', refresh);
             window.clearInterval(timer);
         };
     }, [socket, userId, userLoading]);
 
+    // Marca na hora (a lista e o contador mudam no clique) e desfaz se o servidor recusar.
     const markAsRead = useCallback(async (id: number) => {
         if (!Number.isFinite(id)) return;
-        await markNotificationAsRead(id);
         revision.current += 1;
         setNotification((prev) =>
             prev.map((n) => (n.id === id ? { ...n, readed: true } : n))
         );
+        try {
+            await markNotificationAsRead(id);
+        } catch (error) {
+            revision.current += 1;
+            setNotification((prev) =>
+                prev.map((n) => (n.id === id ? { ...n, readed: false } : n))
+            );
+            throw error;
+        }
     }, []);
 
     const markAllAsRead = useCallback(async () => {

@@ -826,8 +826,45 @@ textarea.app-text-input:read-only {
 }
 
 .notification-item + .notification-item { margin-top: 2px; }
-.notification-item:hover { background: var(--dashboard-surface-soft); }
-.notification-item:focus-visible { outline: var(--app-focus-ring, 3px solid var(--sp-blue)); outline-offset: -3px; }
+.notification-item.is-unread:hover { background: var(--dashboard-surface-soft); }
+.notification-item { align-items: center; }
+
+/* A área principal marca como lida (sem fechar o painel); só a nova tem cursor de clique. */
+.notification-item-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 10px !important;
+  background: transparent;
+  color: inherit !important;
+  text-align: left;
+  cursor: pointer;
+}
+.notification-item-main[aria-disabled='true'] { cursor: default; }
+.notification-item-main:focus-visible { outline: var(--app-focus-ring, 3px solid var(--sp-blue)); outline-offset: 3px; }
+
+.notification-item-open {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px !important;
+  border: 2px solid var(--app-line-color, var(--dashboard-text)) !important;
+  border-radius: 10px !important;
+  background: var(--dashboard-surface) !important;
+  box-shadow: 0 3px 0 var(--app-shadow-color, var(--sp-black));
+  color: var(--dashboard-text) !important;
+  font-size: var(--font-caption);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.notification-item-open:hover { background: var(--sp-yellow) !important; color: var(--sp-black) !important; }
+.notification-item-open:active { transform: translateY(3px); box-shadow: 0 0 0 var(--app-shadow-color, var(--sp-black)); }
+.notification-item-open:focus-visible { outline: var(--app-focus-ring, 3px solid var(--sp-blue)); outline-offset: 2px; }
 
 /* Ladrilho da arte: cor fixa da marca por tipo (vale nos dois temas), linha preta e sombra dura. */
 .notification-art {

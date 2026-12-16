@@ -3,11 +3,13 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { Turma } from '../turma/entities/turma.entity';
 import { TurmaAcessoService } from '../turma/turma-acesso.service';
+import { AoVivoAvisosService } from './ao-vivo-avisos.service';
 import {
   MAX_PARTICIPANTES,
   MAX_PERGUNTAS,
@@ -69,6 +71,7 @@ export class AoVivoService {
     @Inject('DATA_SOURCE') private readonly dataSource: DataSource,
     private readonly acesso: TurmaAcessoService,
     private readonly motor: AoVivoMotor,
+    @Optional() private readonly avisos?: AoVivoAvisosService,
   ) {}
 
   private get store() {
@@ -140,6 +143,7 @@ export class AoVivoService {
         },
         TTL_SALA_SEGUNDOS,
       );
+      void this.avisos?.salaAberta(turma, id, titulo);
       return { id, codigo };
     } catch (error) {
       if (codigo) await this.store.liberarCodigo(codigo, id);

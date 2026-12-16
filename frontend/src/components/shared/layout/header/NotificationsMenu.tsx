@@ -84,19 +84,19 @@ export function NotificationsMenu({ open, onToggle, onClose, variant = 'rail' }:
     }
   };
 
-  const handleOpenItem = async (item: Notification) => {
-    const target = internalLink(item.link);
-    if (!item.readed) {
-      try {
-        await markAsRead(item.id);
-      } catch {
-        // Falha ao marcar como lida não impede a navegação.
-      }
-    }
-    if (target) {
-      onClose();
-      navigate(target);
-    }
+  // Clicar na notificação só marca como lida: o painel continua aberto para ler as outras.
+  const handleRead = (item: Notification) => {
+    if (item.readed) return;
+    markAsRead(item.id).catch(() => {
+      // O hook já desfez a marcação; a próxima atualização da lista confirma o estado.
+    });
+  };
+
+  // "Ver" abre a tela da notificação (e também marca como lida).
+  const handleOpenLink = (item: Notification, target: string) => {
+    handleRead(item);
+    onClose();
+    navigate(target);
   };
 
   return (
@@ -146,25 +146,34 @@ export function NotificationsMenu({ open, onToggle, onClose, variant = 'rail' }:
             )}
             {!loading && notification.map((item) => {
               const kind = getKind(item);
+              const target = internalLink(item.link);
 
               return (
-              <button
-                type="button"
-                key={item.id}
-                onClick={() => void handleOpenItem(item)}
-                className={`notification-item is-${kind} ${!item.readed ? 'is-unread' : ''}`}
-              >
-                <NotificationArt kind={kind} />
-                <span className="notification-item-content">
-                  <span className="notification-item-meta">
-                    <span className="notification-item-kind">{KINDS[kind].label}</span>
-                    <span className="notification-item-time">{timeAgo(item.created_at)}</span>
+              <div key={item.id} className={`notification-item is-${kind} ${!item.readed ? 'is-unread' : ''}`}>
+                <button
+                  type="button"
+                  className="notification-item-main"
+                  onClick={() => handleRead(item)}
+                  aria-disabled={item.readed || undefined}
+                  aria-label={`${item.readed ? '' : 'Nova. Marcar como lida: '}${KINDS[kind].label}, ${item.title}. ${item.message}`}
+                >
+                  <NotificationArt kind={kind} />
+                  <span className="notification-item-content">
+                    <span className="notification-item-meta">
+                      <span className="notification-item-kind">{KINDS[kind].label}</span>
+                      <span className="notification-item-time">{timeAgo(item.created_at)}</span>
+                    </span>
+                    <strong className="notification-item-title">{item.title}</strong>
+                    <span className="notification-item-message">{item.message}</span>
                   </span>
-                  <strong className="notification-item-title">{item.title}</strong>
-                  <span className="notification-item-message">{item.message}</span>
-                </span>
-                {!item.readed && <span className="notification-item-dot"><span className="sr-only">Nova</span></span>}
-              </button>
+                </button>
+                {target && (
+                  <button type="button" className="notification-item-open" onClick={() => handleOpenLink(item, target)} aria-label={`Ver: ${item.title}`}>
+                    Ver
+                  </button>
+                )}
+                {!item.readed && <span className="notification-item-dot" aria-hidden="true" />}
+              </div>
               );
             })}
           </div>

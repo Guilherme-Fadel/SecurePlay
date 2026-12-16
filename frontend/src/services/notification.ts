@@ -37,3 +37,21 @@ export function timeAgo(date: Date | string): string {
   if (diff < 2592000) return `Há ${Math.floor(diff / 86400)} dia${Math.floor(diff / 86400) > 1 ? 's' : ''}`;
   return new Date(date).toLocaleDateString('pt-BR');
 }
+/** Avisada quando outra parte da tela muda notificações (ex.: janela de novidades da Home): o sino recarrega. */
+export const EVENTO_NOTIFICACOES_MUDARAM = 'secureplay:notificacoes-mudaram';
+
+export interface AvisosDaHome {
+  salas: string[];
+  tarefas: number[];
+  desafios: number[];
+}
+
+/** Avisos da Home (sala aberta, tarefa nova, desafio novo) com notificação ainda não lida. */
+export async function avisosDaHomeNaoLidos(): Promise<AvisosDaHome> {
+  return (await api.get('/notification/avisos-da-home')).data;
+}
+
+export async function lerAvisosDaHome(avisos: AvisosDaHome): Promise<void> {
+  await api.patch('/notification/avisos-da-home/lidos', avisos);
+  window.dispatchEvent(new Event(EVENTO_NOTIFICACOES_MUDARAM));
+}

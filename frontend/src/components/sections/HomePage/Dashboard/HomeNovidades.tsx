@@ -4,27 +4,14 @@ import { Modal } from '@/components/ui/modal';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { TarefaItem, abrirTarefa, type AbrirTarefa } from './HomeTarefas';
 import { textoDaMeta, textoDoPrazo } from './homeDesafioModel';
-import { avisosEmOrdem, chaveDosVistos, lerVistos, marcarVistos, novidadesDe, temNovidade, type AvisoNovo, type Novidades, type Vistos } from './homeAvisosModel';
+import { useCachedQuery } from '@/hooks/useCachedQuery';
+import { avisosDaHomeNaoLidos, lerAvisosDaHome } from '@/services/notification';
+import { avisosEmOrdem, avisosParaLer, novidadesDe, semOsLidos, temNovidade, type AvisoNovo, type AvisosNaoLidos, type Novidades } from './homeAvisosModel';
 import { useCarrossel } from './useCarrossel';
 import { useAvisosDoAluno, useEntrarNaSala } from './useAvisosDoAluno';
 
 const TAREFAS_VISIVEIS = 3;
-
-function ler(usuarioId: number): Vistos {
-  try {
-    return lerVistos(localStorage.getItem(chaveDosVistos(usuarioId)));
-  } catch {
-    return lerVistos(null);
-  }
-}
-
-function guardar(usuarioId: number, vistos: Vistos) {
-  try {
-    localStorage.setItem(chaveDosVistos(usuarioId), JSON.stringify(vistos));
-  } catch {
-    // Sem localStorage (modo privado): o aviso pode voltar na próxima visita.
-  }
-}
+const NADA_LIDO: AvisosNaoLidos = { salas: [], tarefas: [], desafios: [] };
 
 function Aviso({ aviso, abrir, onEntrar }: { aviso: AvisoNovo; abrir: AbrirTarefa; onEntrar: (codigo: string) => void }) {
   if (aviso.tipo === 'sala') {
@@ -73,7 +60,8 @@ interface HomeNovidadesProps extends AbrirTarefa {
 
 /**
  * Aviso de novidades do aluno ao abrir a Home: sala aberta, tarefas novas e desafio novo,
- * em carrossel. Aparece só com o que ainda não foi visto neste aparelho; ao fechar, marca como visto.
+ * em carrossel. Aparece só com aviso de notificação ainda não lida; ao fechar, as notificações
+ * desses avisos ficam lidas (no sino também), em qualquer aparelho da conta.
  */
 export function HomeNovidades({ onOpenAula, onOpenJogos, onAbertoChange }: HomeNovidadesProps) {
   const dados = useAvisosDoAluno();
@@ -82,25 +70,35 @@ export function HomeNovidades({ onOpenAula, onOpenJogos, onAbertoChange }: HomeN
   const avisos = novidades ? avisosEmOrdem(novidades) : [];
   const carrossel = useCarrossel({ total: Math.max(1, avisos.length) });
   const { ir } = carrossel;
-  const { usuarioId, pronto } = dados;
-  const assinatura = [dados.sala?.id ?? '', dados.sala?.estou_na_sala ? 1 : 0, dados.tarefas.map((t) => t.id).join(','), dados.desafio?.id ?? ''].join('|');
+  // Avisos com notificação não lida: vêm do servidor, então valem para a conta em qualquer aparelho.
+  const naoLidos = useCachedQuery('avisos-da-home', avisosDaHomeNaoLidos, { staleTime: 15_000, refetchInterval: 30_000, enabled: dados.aluno });
+  // Baixa já dada nesta tela: some na hora, sem esperar a próxima leitura do servidor.
+  const [lidos, setLidos] = useState<AvisosNaoLidos>(NADA_LIDO);
+  const pronto = dados.pronto && !!naoLidos.data;
+  const pendentes = naoLidos.data ? semOsLidos(naoLidos.data, lidos) : NADA_LIDO;
+  const assinatura = [dados.sala?.id ?? '', dados.sala?.estou_na_sala ? 1 : 0, dados.tarefas.map((t) => t.id).join(','), dados.desafio?.id ?? '', pendentes.salas.join(','), pendentes.tarefas.join(','), pendentes.desafios.join(',')].join('|');
 
   useEffect(() => {
-    if (!pronto || !usuarioId || novidades) return;
-    const novas = novidadesDe(dados, ler(usuarioId));
+    if (!pronto || novidades) return;
+    const novas = novidadesDe(dados, pendentes);
     if (temNovidade(novas)) setNovidades(novas);
     // A assinatura resume os dados: reavalia quando chega algo novo (ex.: sala aberta agora).
-  }, [pronto, usuarioId, assinatura, novidades]);
+  }, [pronto, assinatura, novidades]);
 
   useEffect(() => {
     onAbertoChange?.(novidades !== null);
   }, [novidades, onAbertoChange]);
 
   const fechar = useCallback(() => {
-    if (novidades && usuarioId) guardar(usuarioId, marcarVistos(ler(usuarioId), novidades));
+    if (novidades) {
+      const vistos = avisosParaLer(novidades);
+      setLidos((atual) => ({ salas: [...atual.salas, ...vistos.salas], tarefas: [...atual.tarefas, ...vistos.tarefas], desafios: [...atual.desafios, ...vistos.desafios] }));
+      // Falhou a baixa: a janela pode voltar na próxima visita; nada se perde.
+      lerAvisosDaHome(vistos).catch(() => undefined);
+    }
     setNovidades(null);
     ir(0);
-  }, [novidades, usuarioId, ir]);
+  }, [novidades, ir]);
 
   const abrir: AbrirTarefa = {
     onOpenAula: (moduloId, aulaId) => { fechar(); onOpenAula(moduloId, aulaId); },

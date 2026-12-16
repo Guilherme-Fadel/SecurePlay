@@ -14,7 +14,7 @@ const POUCO = { staleTime: 60_000, refetchInterval: 300_000 };
 const SALA = { staleTime: 15_000, refetchInterval: 30_000 };
 
 /** Sala ao vivo, tarefas e desafio do aluno logado (só papel aluno). */
-export function useAvisosDoAluno(): DadosDosAvisos & { aluno: boolean; usuarioId: number | null; pronto: boolean; medalhas: number } {
+export function useAvisosDoAluno(): DadosDosAvisos & { aluno: boolean; pronto: boolean; medalhas: number } {
   const { user } = useCurrentUser();
   const aluno = user?.role === 'user';
   const tarefas = useCachedQuery('minhas-tarefas', minhasTarefas, { ...POUCO, enabled: aluno });
@@ -22,7 +22,6 @@ export function useAvisosDoAluno(): DadosDosAvisos & { aluno: boolean; usuarioId
   const sala = useCachedQuery('minha-sala-ao-vivo', minhaSalaAoVivo, { ...SALA, enabled: aluno });
   return {
     aluno,
-    usuarioId: user?.userId ?? null,
     // Só avisa depois de as três respostas chegarem (ou falharem): sem janela que pisca e reabre.
     pronto: aluno && !tarefas.loading && !desafio.loading && !sala.loading,
     sala: sala.data?.sala ?? null,

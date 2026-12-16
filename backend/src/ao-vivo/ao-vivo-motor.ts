@@ -54,6 +54,13 @@ export class AoVivoMotor implements OnModuleDestroy {
     this.emissor = emissor;
   }
 
+  private aoEncerrar?: (sala: SalaEstado) => void;
+
+  /** Chamado uma vez quando a sala encerra (ex.: o aviso "sala aberta" deixa de valer). */
+  definirAoEncerrar(aoEncerrar: (sala: SalaEstado) => void) {
+    this.aoEncerrar = aoEncerrar;
+  }
+
   avisarRemovido(salaId: string, usuarioId: number) {
     this.emissor?.removido(salaId, usuarioId);
   }
@@ -182,6 +189,7 @@ export class AoVivoMotor implements OnModuleDestroy {
         TTL_ENCERRADA_SEGUNDOS,
       ),
     ]);
+    this.aoEncerrar?.(sala);
     return sala;
   }
 
