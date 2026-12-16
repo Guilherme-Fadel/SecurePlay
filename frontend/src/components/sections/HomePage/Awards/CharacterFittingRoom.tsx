@@ -139,8 +139,9 @@ export function CharacterFittingRoom({ shop, shopState, trail, user, level }: Fi
           </div>
         </div>
         <div className="chr-side">
-          <CharacterItems shop={shop} slot={slot} onSlotChange={changeSlot} tryingId={trials[slot] ?? null} onTry={tryItem} balance={shop.prestigeBalance} />
-          <CharacterKits kits={shop.kits} balance={shop.prestigeBalance} trail={trail} changingKit={changingKit} locked={locked} onBuy={onBuyKit} />
+          <CharacterItems shop={shop} slot={slot} onSlotChange={changeSlot} tryingId={trials[slot] ?? null} onTry={tryItem} balance={shop.prestigeBalance}>
+            <CharacterKits kits={shop.kits} balance={shop.prestigeBalance} trail={trail} changingKit={changingKit} locked={locked} onBuy={onBuyKit} />
+          </CharacterItems>
         </div>
       </div>
     </section>

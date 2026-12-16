@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { AchievementShop, CosmeticItem } from '@/services/achievements';
 import { CharacterThumb } from './CharacterThumb';
@@ -17,27 +17,49 @@ interface ItemsProps {
   tryingId: number | null;
   onTry: (item: CosmeticItem) => void;
   balance: number;
+  /** Conteúdo que rola junto com a lista, abaixo dela (os kits). */
+  children?: ReactNode;
 }
 
-/** Abas por encaixe e, em cada uma, a coleção do aluno e o que está à venda. */
-export function CharacterItems({ shop, slot, onSlotChange, tryingId, onTry, balance }: ItemsProps) {
+/**
+ * Abas por encaixe e, em cada uma, a coleção do aluno e o que está à venda. As abas ficam fixas:
+ * só `.chr-shop-body` (lista e kits) rola.
+ */
+export function CharacterItems({ shop, slot, onSlotChange, tryingId, onTry, balance, children }: ItemsProps) {
   const tabs = slotCounts(shop);
   const tabRefs = useRef<Partial<Record<CharacterSlot, HTMLButtonElement | null>>>({});
   const groups = slotGroups(shop, slot);
   const current = tabs.find((entry) => entry.slot === slot);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  /* Ao trocar de aba a lista volta ao começo: no desktop ela rola por dentro; no celular, se a
+     página já passou do início da lista, ela volta para logo abaixo das abas fixas. */
+  const selectSlot = (next: CharacterSlot) => {
+    const body = bodyRef.current;
+    const tabsBox = tabsRef.current;
+    if (next !== slot && body) {
+      body.scrollTop = 0;
+      if (tabsBox && body.getBoundingClientRect().top < tabsBox.getBoundingClientRect().bottom) {
+        body.style.scrollMarginTop = `${tabsBox.offsetHeight + 8}px`;
+        body.scrollIntoView({ block: 'start' });
+      }
+    }
+    onSlotChange(next);
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = tabIndexAfterKey(event.key, index, tabs.length);
     const target = next === null ? undefined : tabs[next];
     if (!target) return;
     event.preventDefault();
-    onSlotChange(target.slot);
+    selectSlot(target.slot);
     tabRefs.current[target.slot]?.focus();
   };
 
   return (
     <div className="cole-shop">
-      <div className="cole-tabs" role="tablist" aria-label="Encaixes do personagem">
+      <div ref={tabsRef} className="cole-tabs" role="tablist" aria-label="Encaixes do personagem">
         {tabs.map((entry, index) => {
           const active = entry.slot === slot;
           return (
@@ -51,7 +73,7 @@ export function CharacterItems({ shop, slot, onSlotChange, tryingId, onTry, bala
               aria-controls={PANEL_ID}
               tabIndex={active ? 0 : -1}
               className={cn('cole-tab', active && 'is-active')}
-              onClick={() => onSlotChange(entry.slot)}
+              onClick={() => selectSlot(entry.slot)}
               onKeyDown={(event) => handleKeyDown(event, index)}
             >
               {entry.label} <small>{entry.count}</small>
@@ -60,15 +82,18 @@ export function CharacterItems({ shop, slot, onSlotChange, tryingId, onTry, bala
         })}
       </div>
 
-      <div id={PANEL_ID} className="cole-list" role="tabpanel" aria-labelledby={tabId(slot)}>
-        {current?.count === 0 ? (
-          <p className="cole-list-empty">Ainda não há itens de {current.label.toLowerCase()} no catálogo.</p>
-        ) : (
-          <>
-            <ItemGroup title="Na sua coleção" items={groups.collection} tryingId={tryingId} onTry={onTry} balance={balance} />
-            <ItemGroup title="À venda" items={groups.forSale} tryingId={tryingId} onTry={onTry} balance={balance} />
-          </>
-        )}
+      <div ref={bodyRef} className="chr-shop-body">
+        <div id={PANEL_ID} className="cole-list" role="tabpanel" aria-labelledby={tabId(slot)}>
+          {current?.count === 0 ? (
+            <p className="cole-list-empty">Ainda não há itens de {current.label.toLowerCase()} no catálogo.</p>
+          ) : (
+            <>
+              <ItemGroup title="Na sua coleção" items={groups.collection} tryingId={tryingId} onTry={onTry} balance={balance} />
+              <ItemGroup title="À venda" items={groups.forSale} tryingId={tryingId} onTry={onTry} balance={balance} />
+            </>
+          )}
+        </div>
+        {children}
       </div>
     </div>
   );
