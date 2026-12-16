@@ -37,7 +37,7 @@ export function Perfil() {
         ) : !user && status === 'unavailable' ? (
           <ProfileError message={userError} onRetry={() => { void refreshSession(); }} />
         ) : (
-          // As colunas só agrupam no desktop que cabe na janela (rolam por dentro); fora dele usam display: contents.
+          // As colunas só agrupam no desktop largo (a página rola inteira); fora dele usam display: contents.
           <div className="pv-grid is-columns">
             <div className="pv-col">
               <ProfileIdentity user={user} displayName={displayName} isManagementUser={isManagementUser} />

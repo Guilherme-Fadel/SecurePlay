@@ -512,17 +512,15 @@
   .pv-password-actions .app-button { flex: 1 1 100%; }
 }
 
-/* Desktop (>= 1100 x 700): o perfil cabe na altura útil do <main> (--sp-fit-h).
-   Duas colunas (identidade + progresso | conta + segurança + próximo passo);
-   se uma coluna não couber, ela rola por dentro, sem rolar a página.
+/* Desktop (>= 1100 x 700): duas colunas (identidade + progresso + certificados |
+   conta + segurança + acessibilidade). A página rola inteira, num só scroll,
+   como o resto do sistema; as colunas não rolam por dentro.
    Fica depois das container queries para prevalecer sobre a coluna única. */
 @media (min-width: 1100px) and (min-height: 700px) {
   .profile-v {
     display: flex;
-    height: var(--sp-fit-h);
-    min-height: 0;
     flex-direction: column;
-    padding: 0;
+    padding: 0 0 32px;
     font-size: 14px;
   }
   .pv-page-head { flex: none; flex-flow: row wrap; align-items: baseline; gap: 4px 18px; margin-bottom: clamp(10px, 2vh, 20px); }
@@ -531,22 +529,15 @@
   .pv-page-lead { font-size: 14px; }
 
   .pv-grid {
-    min-height: 0;
-    flex: 1 1 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(12px, 1.8vw, 22px);
   }
-  .pv-grid.is-columns { grid-template-rows: minmax(0, 1fr); grid-template-areas: none; align-items: stretch; }
+  .pv-grid.is-columns { grid-template-areas: none; align-items: start; }
   .pv-grid.is-columns > .pv-col {
     display: flex;
-    min-height: 0;
+    min-width: 0;
     flex-direction: column;
     gap: clamp(10px, 1.6vh, 16px);
-    /* Respiro para a sombra dura e o anel de foco no limite da rolagem. */
-    margin: -6px;
-    padding: 6px 6px 12px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
   .pv-grid.is-columns > .pv-col > * { flex: none; }
   /* Carregando: os mesmos cartões em grade simples, sem áreas fixas. */
