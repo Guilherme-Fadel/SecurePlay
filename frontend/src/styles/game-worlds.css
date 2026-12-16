@@ -231,6 +231,8 @@
   position: relative; display: grid; place-items: center; width: 230px; height: 230px; border-radius: 50%;
   background: var(--gb); color: var(--gi);
   box-shadow: 0 0 0 4px #000000, 0 0 0 16px #FED501, 0 0 0 20px #000000, 0 12px 0 20px #000000;
+  /* O anel é box-shadow e não ocupa espaço: reserva embaixo o que ele avança (20px + 12px) para o selo não encostar. */
+  margin-bottom: 32px;
   animation: gw-pop .6s cubic-bezier(.3, 1.5, .5, 1) backwards;
 }
 .gw .gw-disc b { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 104px; font-weight: 800; font-stretch: 75%; font-variation-settings: 'wdth' 75; line-height: .8; }
@@ -353,7 +355,7 @@
   .gw .gw-res .gw-rv { max-height: none; overflow: visible; padding: 0; }
   .gw .gw-sign .gw-disp { font-size: 17px; }
   .gw .gw-paper { padding: 18px 16px; }
-  .gw .gw-disc { width: 150px; height: 150px; box-shadow: 0 0 0 3px #000000, 0 0 0 12px #FED501, 0 0 0 15px #000000, 0 9px 0 15px #000000; }
+  .gw .gw-disc { width: 150px; height: 150px; margin-bottom: 24px; box-shadow: 0 0 0 3px #000000, 0 0 0 12px #FED501, 0 0 0 15px #000000, 0 9px 0 15px #000000; }
   .gw .gw-disc b { font-size: 68px; }
   .gw .gw-res .gw-paper .gw-disp { font-size: 28px; }
   .gw .gw-medal { gap: 22px; }
