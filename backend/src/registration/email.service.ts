@@ -69,10 +69,10 @@ export class EmailService {
       tipo: 'verificacao',
       subject: 'Confirme seu e-mail na SecurePlay',
       introduction: 'Confirme seu e-mail para ativar seu acesso: ',
-      preheader: 'Falta só um clique para ativar seu acesso à SecurePlay.',
+      preheader: 'Confirme que este endereço é seu para ativar o acesso.',
       eyebrow: 'Confirmação de e-mail',
-      title: 'Falta só um clique para começar a',
-      highlight: 'aventura.',
+      title: 'Confirme seu e-mail',
+      highlight: 'para ativar o acesso.',
       paragraphs: [
         'Recebemos seu cadastro na SecurePlay. Confirme que este endereço é seu para ativar seu acesso.',
       ],
@@ -89,8 +89,8 @@ export class EmailService {
       introduction: 'Abra o link para definir sua senha e ativar seu acesso: ',
       preheader: 'Crie sua senha para entrar na SecurePlay.',
       eyebrow: 'Ativação de acesso',
-      title: 'Escolha sua senha e',
-      highlight: 'dê o play.',
+      title: 'Defina sua senha',
+      highlight: 'para entrar na SecurePlay.',
       paragraphs: [
         'Seu acesso à SecurePlay está quase pronto. Abra o link para definir sua senha e ativar sua conta.',
       ],
@@ -114,10 +114,10 @@ export class EmailService {
       expiry: `O link expira em ${minutes} minutos e só pode ser usado uma vez.`,
       preheader: `Use o link para criar uma nova senha. Ele vale por ${minutes} minutos.`,
       eyebrow: 'Recuperação de senha',
-      title: 'Vamos criar uma nova senha e voltar ao',
-      highlight: 'jogo.',
+      title: 'Crie uma nova senha',
+      highlight: 'para a sua conta.',
       paragraphs: [
-        'Recebemos um pedido para redefinir a senha da sua conta na SecurePlay. Use o botão abaixo para criar uma nova.',
+        'Recebemos um pedido para redefinir a senha da sua conta na SecurePlay. Use o link abaixo para criar uma nova.',
       ],
       actionLabel: 'Criar nova senha',
       safety:
@@ -139,8 +139,8 @@ export class EmailService {
       expiry: `O link expira em ${minutes} minutos e só pode ser usado para um cadastro.`,
       preheader: `Cadastre o app autenticador de novo. O link vale por ${minutes} minutos.`,
       eyebrow: 'Recuperação da verificação em duas etapas',
-      title: 'Vamos proteger sua conta de novo e voltar ao',
-      highlight: 'jogo.',
+      title: 'Cadastre de novo',
+      highlight: 'o app autenticador.',
       paragraphs: [
         'A gestão da plataforma redefiniu a verificação em duas etapas da sua conta. O app autenticador e os códigos de recuperação antigos não valem mais, e as sessões abertas foram encerradas.',
         'Abra o link, entre com seu e-mail e sua senha e cadastre o app autenticador de novo. Até lá, não é possível entrar só com a senha.',
@@ -171,8 +171,8 @@ export class EmailService {
             preheader:
               'Recebemos uma solicitação de cadastro para este endereço.',
             eyebrow: 'Orientações de acesso',
-            title: 'Recebemos um pedido de cadastro para',
-            highlight: 'este e-mail.',
+            title: 'Recebemos um pedido de cadastro',
+            highlight: 'para este e-mail.',
             paragraphs: [
               'Se você já possui acesso, é só entrar com seu e-mail e senha.',
               'Se ainda precisa confirmar seu endereço ou definir a senha inicial, peça novas instruções. Para recuperar uma senha já definida, use "Esqueci minha senha" na tela de entrada.',
@@ -296,8 +296,6 @@ export class EmailService {
     return {
       home: this.siteLink('/').toString(),
       logo: asset('secureplay-logo-blue.png'),
-      logoDark: asset('secureplay-logo-cream.png'),
-      symbol: asset('secureplay-symbol-cream.png'),
     };
   }
 

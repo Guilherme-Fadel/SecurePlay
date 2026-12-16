@@ -23,13 +23,18 @@ export interface DadosConfirmacao {
 
 export function emailConfirmacao(dados: DadosConfirmacao): ComposedEmail {
   const { primeiroNome, linkConfirmar, linkDescadastro } = dados;
-  const escola = dados.escola ? `A escola ${dados.escola}` : 'A escola';
-  const subject = `Confirme os resumos de ${primeiroNome} na SecurePlay`;
+  // "A escola Escola Modelo" soa errado: nomes que já dizem o tipo vão sozinhos.
+  const escola = !dados.escola
+    ? 'A escola'
+    : /^(escola|col[eé]gio|instituto|centro|e\.?\s?e\.?)\b/i.test(dados.escola)
+      ? dados.escola
+      : `A escola ${dados.escola}`;
+  const subject = `Confirme que você é responsável por ${primeiroNome}`;
   const validade = `O link vale por ${CONFIRMACAO_DIAS} dias e só pode ser usado uma vez.`;
   const paragraphs = [
-    `${escola} cadastrou este e-mail como responsável por ${primeiroNome} na SecurePlay, a plataforma de educação em segurança digital usada pela escola, com aulas curtas e jogos.`,
-    'Se você confirmar, vai receber toda segunda-feira um resumo da semana (aulas concluídas, jogos, XP, tarefas da turma, medalhas e certificados) com um link para o relatório completo. Este e-mail é usado só para isso.',
-    'Sem a confirmação, nada é enviado. Você pode cancelar quando quiser pelo link no fim de cada e-mail.',
+    `${escola} informou este endereço como contato do responsável por ${primeiroNome} na SecurePlay, a plataforma de educação em segurança digital que a escola usa nas aulas.`,
+    `Se você confirmar, vai receber toda segunda-feira um resumo curto da semana de ${primeiroNome} (aulas, jogos, tarefas e certificados), com um link para o relatório completo. Este e-mail é usado só para isso.`,
+    'Sem a confirmação, nada é enviado. Dá para cancelar a qualquer momento pelo link no fim de cada e-mail.',
   ];
   return {
     subject,
@@ -40,12 +45,12 @@ export function emailConfirmacao(dados: DadosConfirmacao): ComposedEmail {
       `Não quer receber? ${linkDescadastro}`,
     ].join('\n\n'),
     content: {
-      preheader: `Confirme para receber o resumo semanal de ${primeiroNome}.`,
+      preheader: `${escola} informou este e-mail como contato do responsável por ${primeiroNome}.`,
       eyebrow: 'Comunicação com a família',
-      title: 'Acompanhe a jornada de',
+      title: 'Confirme que você é responsável por',
       highlight: `${primeiroNome}.`,
       paragraphs,
-      action: { label: 'Confirmar e receber', url: linkConfirmar },
+      action: { label: 'Confirmar meu e-mail', url: linkConfirmar },
       note: validade,
       showFallbackLink: true,
       safety:
@@ -131,7 +136,7 @@ export function emailResumo(dados: DadosResumo): ComposedEmail {
     content: {
       preheader: `Aulas, jogos, tarefas e conquistas de ${primeiroNome} na semana de ${rotulo}.`,
       eyebrow: `Resumo da semana · ${rotulo}`,
-      title: 'Veja como foi a semana de',
+      title: 'Como foi a semana de',
       highlight: `${primeiroNome}.`,
       paragraphs,
       action: { label: 'Ver relatório', url: linkRelatorio },

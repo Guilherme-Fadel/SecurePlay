@@ -287,6 +287,8 @@ describe('confirmações na fila', () => {
       await expect(envio.enviarConfirmacao(1)).resolves.toBe('enviada');
       await expect(envio.enviarConfirmacao(2)).resolves.toBe('adiada');
       expect(email.sendComposed).toHaveBeenCalledTimes(1);
+      // Confirmação é mensagem única: sem List-Unsubscribe (vai para Promoções no Gmail).
+      expect((email.sendComposed.mock.calls[0] as unknown[])[3]).toEqual({});
       expect(
         tabelas.ResponsavelAluno.linhas[1].confirmacao_enviada_em,
       ).toBeNull();

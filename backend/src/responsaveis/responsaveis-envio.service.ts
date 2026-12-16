@@ -187,7 +187,10 @@ export class ResponsaveisEnvioService {
           linkDescadastro: this.linkDescadastro(reservado),
         }),
         `responsavel-confirmacao-${hashToken(token)}`,
-        this.cabecalhosDescadastro(reservado),
+        // Sem List-Unsubscribe: é uma mensagem única de confirmação, e esse
+        // cabeçalho faz o Gmail tratar o e-mail como lista (aba Promoções). O
+        // link "Não quero receber" continua no rodapé.
+        {},
         // Não é urgente: respeita a reserva diária de senha, convite e MFA.
         'resumo',
       );

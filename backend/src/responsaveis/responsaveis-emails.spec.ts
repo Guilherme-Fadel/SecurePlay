@@ -28,7 +28,7 @@ describe('e-mails para responsáveis', () => {
       linkConfirmar: 'https://secureplaybr.com/responsavel/confirmar#tok',
       linkDescadastro: 'https://secureplaybr.com/responsavel/descadastrar#des',
     });
-    expect(email.subject).toBe('Confirme os resumos de Ana na SecurePlay');
+    expect(email.subject).toBe('Confirme que você é responsável por Ana');
     expect(email.text).toContain('educação em segurança digital');
     expect(email.text).toContain('toda segunda-feira');
     expect(email.text).toContain('só pode ser usado uma vez');
