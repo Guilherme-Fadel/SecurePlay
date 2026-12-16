@@ -1,19 +1,15 @@
 import { useNavigate } from 'react-router-dom';
-import {
-  Bell,
-  BellRing,
-  CheckCheck,
-  ClipboardList,
-  Info,
-  ShieldAlert,
-  Sparkles,
-  TrendingUp,
-  Trophy,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useNotification } from '@/hooks/useNotification';
 import { timeAgo, type Notification } from '@/services/notification';
+import { BrandCharacter } from '@/components/shared/BrandCharacter';
+import conquistaArt from '@/assets/static/notifications/conquista.webp';
+import certificadoArt from '@/assets/static/notifications/certificado.webp';
+import progressoArt from '@/assets/static/notifications/progresso.webp';
+import rankingArt from '@/assets/static/notifications/ranking.webp';
+import turmaArt from '@/assets/static/notifications/turma.webp';
+import segurancaArt from '@/assets/static/notifications/seguranca.webp';
+import gestaoArt from '@/assets/static/notifications/gestao.webp';
 import { RailPopover } from './RailPopover';
 
 const PANEL_ID = 'sp-rail-notifications';
@@ -26,24 +22,41 @@ interface NotificationsMenuProps {
   variant?: 'rail' | 'console';
 }
 
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  conquista: Sparkles,
-  progresso: TrendingUp,
-  ranking: Trophy,
-  turma: Users,
-  gestao: ClipboardList,
-  seguranca: ShieldAlert,
-  aviso: Info,
+type Kind = 'conquista' | 'certificado' | 'progresso' | 'ranking' | 'turma' | 'seguranca' | 'gestao' | 'aviso';
+
+/* Cada tipo tem uma arte pixel do próprio sistema (miniaturas em assets/static/notifications)
+   e um rótulo curto; o aviso usa o personagem da marca, que "dá o recado". */
+const KINDS: Record<Kind, { label: string; art: string | null }> = {
+  conquista: { label: 'Conquista', art: conquistaArt },
+  certificado: { label: 'Certificado', art: certificadoArt },
+  progresso: { label: 'Progresso', art: progressoArt },
+  ranking: { label: 'Ranking', art: rankingArt },
+  turma: { label: 'Turma', art: turmaArt },
+  seguranca: { label: 'Segurança', art: segurancaArt },
+  gestao: { label: 'Gestão', art: gestaoArt },
+  aviso: { label: 'Recado', art: null },
 };
 
-function getNotificationIcon(type: string): LucideIcon {
-  const normalizedType = type.toLowerCase();
-  if (TYPE_ICONS[normalizedType]) return TYPE_ICONS[normalizedType];
+function getKind(item: Notification): Kind {
+  const type = item.type.toLowerCase();
+  if (type === 'conquista' && /certificado/i.test(item.title)) return 'certificado';
+  if (type in KINDS) return type as Kind;
 
   // Valores antigos gravados antes dos tipos fechados.
-  if (normalizedType.includes('alert') || normalizedType.includes('seguran')) return ShieldAlert;
-  if (normalizedType.includes('conquista') || normalizedType.includes('reward')) return Sparkles;
-  return Info;
+  if (type.includes('alert') || type.includes('seguran')) return 'seguranca';
+  if (type.includes('conquista') || type.includes('reward')) return 'conquista';
+  return 'aviso';
+}
+
+function NotificationArt({ kind }: { kind: Kind }) {
+  const { art } = KINDS[kind];
+  return (
+    <span className="notification-art" aria-hidden="true">
+      {art
+        ? <img src={art} alt="" width={40} height={40} decoding="async" draggable={false} />
+        : <BrandCharacter className="notification-art-character" expression="open" />}
+    </span>
+  );
 }
 
 // O backend já valida o link; aqui só se aceita rota interna do app.
@@ -110,21 +123,14 @@ export function NotificationsMenu({ open, onToggle, onClose, variant = 'rail' }:
         <RailPopover id={PANEL_ID} label="Notificações" className={isConsole ? 'notification-popover is-console' : 'notification-popover'} onClose={onClose}>
           <div className="notification-popover-header">
             <div className="notification-popover-title">
-              <span className="notification-heading-icon"><BellRing size={17} /></span>
-              <div>
-                <h3>Notificações</h3>
-                <p>{hasUnread ? `${unreadCount} não lida${unreadCount > 1 ? 's' : ''}` : 'Tudo em dia'}</p>
-              </div>
+              <h3>Notificações</h3>
+              <p>{hasUnread ? `${unreadCount} nova${unreadCount > 1 ? 's' : ''}` : 'Tudo em dia'}</p>
             </div>
-            <button
-              type="button"
-              className="notification-read-all"
-              onClick={handleMarkAllAsRead}
-              disabled={!hasUnread}
-            >
-              <CheckCheck size={15} />
-              Ler todas
-            </button>
+            {hasUnread && (
+              <button type="button" className="notification-read-all" onClick={handleMarkAllAsRead}>
+                Marcar como lidas
+              </button>
+            )}
           </div>
 
           <div className="notification-list" aria-live="polite">
@@ -133,30 +139,31 @@ export function NotificationsMenu({ open, onToggle, onClose, variant = 'rail' }:
             )}
             {!loading && notification.length === 0 && (
               <div className="notification-empty">
-                <span><Bell size={20} /></span>
-                <strong>Nenhuma notificação por aqui</strong>
-                <p>Quando houver novidades, elas aparecerão neste espaço.</p>
+                <BrandCharacter className="notification-empty-character" expression="sleepy" />
+                <strong>Nada de novo por aqui</strong>
+                <p>Conquistas, aulas liberadas e recados da turma aparecem neste espaço.</p>
               </div>
             )}
             {!loading && notification.map((item) => {
-              const Icon = getNotificationIcon(item.type);
+              const kind = getKind(item);
 
               return (
               <button
                 type="button"
                 key={item.id}
                 onClick={() => void handleOpenItem(item)}
-                className={`notification-item ${!item.readed ? 'is-unread' : ''}`}
+                className={`notification-item is-${kind} ${!item.readed ? 'is-unread' : ''}`}
               >
-                <span className="notification-item-icon"><Icon size={16} /></span>
+                <NotificationArt kind={kind} />
                 <span className="notification-item-content">
-                  <span className="notification-item-title-row">
-                    <strong>{item.title}</strong>
-                    {!item.readed && <span className="notification-item-status">Nova</span>}
+                  <span className="notification-item-meta">
+                    <span className="notification-item-kind">{KINDS[kind].label}</span>
+                    <span className="notification-item-time">{timeAgo(item.created_at)}</span>
                   </span>
+                  <strong className="notification-item-title">{item.title}</strong>
                   <span className="notification-item-message">{item.message}</span>
-                  <span className="notification-item-time">{timeAgo(item.created_at)}</span>
                 </span>
+                {!item.readed && <span className="notification-item-dot"><span className="sr-only">Nova</span></span>}
               </button>
               );
             })}
