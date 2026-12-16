@@ -19,6 +19,7 @@ import {
   MfaRecoveryController,
 } from './mfa/mfa-recovery.controller';
 import { MfaRecoveryService } from './mfa/mfa-recovery.service';
+import { DefinirSenhaController } from './definir-senha.controller';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { MfaRecoveryService } from './mfa/mfa-recovery.service';
   ],
   controllers: [
     AuthController,
+    DefinirSenhaController,
     MfaController,
     MfaRecoveryController,
     MfaRecoveryAdminController,

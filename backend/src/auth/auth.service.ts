@@ -177,6 +177,18 @@ export class AuthService {
     };
   }
 
+  /**
+   * Sessão logo depois da senha inicial definida pelo link do e-mail (cadastro ou
+   * convite). Quem usa MFA (gestão) não recebe sessão nem desafio aqui: entra pelo
+   * login normal, com senha e app autenticador. Devolve `null` nesses casos.
+   */
+  async signInAfterPasswordSetup(userId: number) {
+    const user = await this.usuarioService.getUsuarioById(userId);
+    if (!user?.active || this.mfa?.appliesTo(user)) return null;
+    const result = await this.completeSignIn(user);
+    return result.token ? result : null;
+  }
+
   /** Conta de platform_admin que ainda precisa confirmar o e-mail. */
   private pendingEmailVerification(user: Usuario): boolean {
     return (

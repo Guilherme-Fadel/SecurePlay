@@ -1,11 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { confirmEmail, setPassword as setRegistrationPassword } from '@/services/registration';
+import { outcomeFromLoginResponse } from '@/services/login/login';
+import { initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { passwordValidationMessage } from '@/lib/password-policy';
 import { backendCode, backendMessage, backendValidationMessage, readHashToken } from '@/components/shared/publicAccountMessages';
 
 const LINK_UNAVAILABLE = 'O link expirou, já foi usado ou não está disponível. Peça outro link.';
 
 export type PasswordFieldError = { field: 'password' | 'repeat'; message: string } | null;
+
+/**
+ * A senha definida já abre a sessão. Sem ela (conta com MFA, que entra pelo login, ou
+ * falha ao ler a conta) devolve null e a tela mostra o acesso ativado com o botão de entrar.
+ */
+async function sessionAfterPassword(data: Record<string, unknown>) {
+  if (data.login_required === true) return null;
+  const outcome = await outcomeFromLoginResponse(data, '');
+  if (outcome.status !== 'success') return null;
+  try { localStorage.setItem('nome', outcome.nome ?? ''); } catch { /* sem armazenamento local */ }
+  return outcome.user;
+}
 
 /** Confirmação do link de e-mail e, depois dela, a definição da senha inicial. */
 export function useConfirmEmail() {
@@ -22,6 +38,8 @@ export function useConfirmEmail() {
   const [fieldError, setFieldError] = useState<PasswordFieldError>(null);
   const [usernameConflict, setUsernameConflict] = useState(false);
   const [alternativeUsername, setAlternativeUsername] = useState('');
+  const { setSession } = useCurrentUser();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!token || confirmationStarted.current) return;
@@ -58,8 +76,10 @@ export function useConfirmEmail() {
     setError('');
     try {
       if (!passwordSetupToken) return;
-      await setRegistrationPassword(passwordSetupToken, password);
-      setSuccess(true);
+      const user = await sessionAfterPassword(await setRegistrationPassword(passwordSetupToken, password));
+      if (!user) return setSuccess(true);
+      setSession(user);
+      void navigate(initialAuthenticatedPath(user), { replace: true });
     } catch (failure: unknown) {
       const validation = backendValidationMessage(failure);
       if (validation) setFieldError({ field: 'password', message: validation });

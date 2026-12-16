@@ -544,7 +544,12 @@ export class RegistrationService {
       user.password_setup_expires_at = null;
       user.password_setup_last_sent_at = null;
       await manager.getRepository(Usuario).save(user);
-      return { sucesso: true, mensagem: 'Senha definida com sucesso.' };
+      // `usuarioId` é interno: a rota pública usa para abrir a sessão e não o devolve.
+      return {
+        sucesso: true,
+        mensagem: 'Senha definida com sucesso.',
+        usuarioId: user.id,
+      };
     });
   }
 
