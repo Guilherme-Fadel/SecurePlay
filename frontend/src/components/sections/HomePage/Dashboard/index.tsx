@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GhostLoading } from '@/components/shared/GhostLoading';
 import { PageTransition } from '@/components/shared/PageTransition';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -6,15 +6,13 @@ import { useDashboardJourney, useDashboardStats, useWeeklyStreak } from '@/hooks
 import { useSectionContext, type ContentTarget } from '@/contexts/SectionContext';
 import type { CurrentUser } from '@/services/me';
 import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
-import { DailyChallenge } from './DailyChallenge';
 import { HomeHero } from './HomeHero';
 import { HomeLevelWeek } from './HomeLevelWeek';
 import { HomeJourney } from './HomeJourney';
 import { HomeRanking } from './HomeRanking';
 import { HomeAchievements } from './HomeAchievements';
-import { HomeTarefas } from './HomeTarefas';
-import { HomeDesafio } from './HomeDesafio';
-import { HomeAoVivo } from './HomeAoVivo';
+import { HomeMissaoCarrossel } from './HomeMissaoCarrossel';
+import { HomeNovidades } from './HomeNovidades';
 import { buildHomeJourney, type HomeJourneyNode } from './homeJourneyModel';
 import { GHOST_JOURNEY } from './ghostData';
 import { bloqueioDaTurma } from '../Conteudos/lockCopy';
@@ -71,6 +69,10 @@ export function Dashboard() {
     else navigateToSection('conteudos');
   };
 
+  const [novidadesAbertas, setNovidadesAbertas] = useState(false);
+  const openAula = (moduloId: number, aulaId: number) => navigateToContent({ moduloId, aulaId });
+  const openJogos = () => navigateToSection('desafios');
+
   const greeting = greetingFor(user, management);
   const layout = gridClass(features.ranking, features.achievements);
 
@@ -78,9 +80,7 @@ export function Dashboard() {
     <PageTransition>
       <div className="home-v">
         <h1 className="hv-sr">{greeting} Este é o seu início.</h1>
-        <HomeTarefas onOpenAula={(moduloId, aulaId) => navigateToContent({ moduloId, aulaId })} onOpenJogos={() => navigateToSection('desafios')} />
-        <HomeDesafio onOpenJogos={() => navigateToSection('desafios')} />
-        <HomeAoVivo />
+        <HomeNovidades onOpenAula={openAula} onOpenJogos={openJogos} onAbertoChange={setNovidadesAbertas} />
         <div className={layout}>
           <MaybeGhost on={ghost} label="Carregando sua jornada">
           <HomeHero
@@ -96,7 +96,7 @@ export function Dashboard() {
           />
           </MaybeGhost>
           <HomeLevelWeek stats={stats} streak={streak} />
-          <DailyChallenge />
+          <HomeMissaoCarrossel onOpenAula={openAula} onOpenJogos={openJogos} pausado={novidadesAbertas} />
           <MaybeGhost on={ghost} label="Carregando o mapa da jornada">
           <HomeJourney
             journey={home}

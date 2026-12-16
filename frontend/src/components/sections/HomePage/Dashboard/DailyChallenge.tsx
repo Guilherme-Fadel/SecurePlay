@@ -3,13 +3,20 @@ import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useDailyChallenge } from '@/hooks/useDashboard';
 import { Modal } from '@/components/ui/modal';
 import { QuizContent } from '@/components/sections/Quiz/QuizContent';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { getChallengeStatus, getChallengeQuestions, QuestionResponse } from '@/services/challenge';
 import { getCached, setCache } from '@/lib/queryCache';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { CircleCheck } from 'lucide-react';
 
-export function DailyChallenge() {
+/** Fora do carrossel, o card próprio; dentro dele, só o conteúdo (o card é o do carrossel). */
+function Moldura({ slide, children }: { slide: boolean; children: ReactNode }) {
+  if (slide) return <>{children}</>;
+  return <section className="hv-card hv-daily" aria-labelledby="hv-daily-title">{children}</section>;
+}
+
+/** Missão do dia. `slide`: primeiro slide do carrossel da Home do aluno. */
+export function DailyChallenge({ slide = false }: { slide?: boolean }) {
   const { challenge, loading, error, refetch } = useDailyChallenge();
   const [open, setOpen] = useState(false);
   // Ao concluir, o botão que abriu vira o aviso "Feita hoje": o foco volta ao título do bloco.
@@ -93,18 +100,18 @@ export function DailyChallenge() {
     // Silhueta com a mesma estrutura do card carregado (título, linha da missão e botão).
     return (
       <GhostLoading label="Carregando a missão do dia">
-        <section className="hv-card hv-daily">
+        <div className={slide ? 'hv-slide-ghost' : 'hv-card hv-daily'}>
           <div><p className="hv-eyebrow">Vale o check-in de hoje</p><h2 className="hv-display">Missão do dia</h2></div>
           <div className="hv-daily-row"><span className="hv-daily-art" /><div><strong>Missão do dia</strong><small>3 perguntas · cerca de 5 min</small></div></div>
           <AppButton variant="chunky" tone="yellow" size="md" className="hv-daily-cta">Fazer a missão</AppButton>
-        </section>
+        </div>
       </GhostLoading>
     );
   }
 
   if (!challenge) {
     return (
-      <section className="hv-card hv-daily" aria-labelledby="hv-daily-title">
+      <Moldura slide={slide}>
         <div><p className="hv-eyebrow">Vale o check-in de hoje</p><h2 id="hv-daily-title" className="hv-display">Missão do dia</h2></div>
         {error ? (
           <>
@@ -114,7 +121,7 @@ export function DailyChallenge() {
         ) : (
           <p className="hv-muted">Nenhuma missão disponível hoje. Volte amanhã!</p>
         )}
-      </section>
+      </Moldura>
     );
   }
 
@@ -127,7 +134,7 @@ export function DailyChallenge() {
 
   return (
     <>
-      <section className="hv-card hv-daily" aria-labelledby="hv-daily-title">
+      <Moldura slide={slide}>
         <div><p className="hv-eyebrow">Vale o check-in de hoje</p><h2 id="hv-daily-title" ref={titleRef} tabIndex={-1} className="hv-display">Missão do dia</h2></div>
         <div className="hv-daily-row">
           <span className="hv-daily-art" aria-hidden="true">
@@ -161,7 +168,7 @@ export function DailyChallenge() {
             </AppButton>
           </>
         )}
-      </section>
+      </Moldura>
       <Modal
         open={open}
         onClose={handleCloseModal}

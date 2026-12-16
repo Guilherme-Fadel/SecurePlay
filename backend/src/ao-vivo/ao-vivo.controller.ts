@@ -11,9 +11,11 @@ import {
   Request,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Role } from '../auth/roles.enum';
 import { Roles } from '../auth/roles.decorator';
 import { papeisCom } from '../auth/permissoes';
 import { AoVivoService } from './ao-vivo.service';
+import { AoVivoAlunoService } from './ao-vivo-aluno.service';
 import { AoVivoRegistroService } from './ao-vivo-registro.service';
 import { CriarSalaAoVivoDto, ListarSalasAoVivoDto } from './ao-vivo.dto';
 
@@ -84,5 +86,17 @@ export class AoVivoController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.registro.detalhe(req.user.userId, turmaId, id);
+  }
+}
+
+/** Sala aberta da turma do próprio aluno (aviso da Home); o usuário vem da sessão. */
+@Controller('minha-sala-ao-vivo')
+@Roles(Role.USER)
+export class MinhaSalaAoVivoController {
+  constructor(private readonly alunos: AoVivoAlunoService) {}
+
+  @Get()
+  minha(@Request() req: AtorRequest) {
+    return this.alunos.minhaSala(req.user.userId);
   }
 }

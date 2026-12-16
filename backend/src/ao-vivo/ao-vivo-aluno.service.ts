@@ -16,6 +16,18 @@ import { AoVivoMotor, segundosRestantes } from './ao-vivo-motor';
 import type { SalaEstado } from './ao-vivo.tipos';
 import type { VisaoAluno } from './ao-vivo.visoes';
 
+/** Sala aberta da turma do aluno, para o aviso da Home (o código só vai para quem é da turma). */
+export interface MinhaSalaAoVivo {
+  sala: {
+    id: string;
+    codigo: string;
+    fonte_titulo: string;
+    fase: SalaEstado['fase'];
+    /** Já entrou (e não foi tirado pelo professor). */
+    estou_na_sala: boolean;
+  } | null;
+}
+
 /** Lado do aluno no modo ao vivo: entrar pelo código e responder (sem XP nem moedas). */
 @Injectable()
 export class AoVivoAlunoService {
@@ -56,6 +68,37 @@ export class AoVivoAlunoService {
         visao: await this.motor.visaoDoAluno(atual, usuarioId),
       };
     });
+  }
+
+  /**
+   * Sala aberta da turma do próprio aluno (usuário da sessão). Sem sala, aluno inativo,
+   * sem turma ou tirado da sala pelo professor: `null` (não há como entrar).
+   */
+  async minhaSala(usuarioId: number): Promise<MinhaSalaAoVivo> {
+    const aluno = await this.alunoDaTurma(usuarioId);
+    if (!aluno) return { sala: null };
+    const salaId = await this.store.salaDaTurma(aluno.turmaId);
+    const sala = salaId ? await this.store.ler(salaId) : null;
+    if (
+      !sala ||
+      sala.fase === 'encerrada' ||
+      sala.turmaId !== aluno.turmaId ||
+      sala.empresaId !== aluno.empresaId
+    )
+      return { sala: null };
+    const eu = (await this.store.participantes(sala.id)).find(
+      (p) => p.usuarioId === usuarioId,
+    );
+    if (eu?.removido) return { sala: null };
+    return {
+      sala: {
+        id: sala.id,
+        codigo: sala.codigo,
+        fonte_titulo: sala.fonte.titulo,
+        fase: sala.fase,
+        estou_na_sala: !!eu,
+      },
+    };
   }
 
   /** Uma resposta por aluno por pergunta; tempo e pontos medidos no servidor. */
@@ -131,11 +174,12 @@ export class AoVivoAlunoService {
     return sala;
   }
 
-  /** Apelido para os colegas (regra S10: nunca o nome real). */
-  private async apelidoSePuderEntrar(
-    usuarioId: number,
-    sala: SalaEstado,
-  ): Promise<string> {
+  /** Aluno ativo com turma: escola e turma vêm do banco, nunca do pedido. */
+  private async alunoDaTurma(usuarioId: number): Promise<{
+    empresaId: number;
+    turmaId: number;
+    nickname: string | null;
+  } | null> {
     const [usuario, vinculo] = await Promise.all([
       this.dataSource.getRepository(Usuario).findOne({
         select: {
@@ -151,12 +195,31 @@ export class AoVivoAlunoService {
         .getRepository(TurmaAluno)
         .findOne({ where: { usuario_id: usuarioId } }),
     ]);
+    if (
+      !usuario?.active ||
+      usuario.role !== Role.USER ||
+      !usuario.empresa_id ||
+      !vinculo
+    )
+      return null;
+    return {
+      empresaId: usuario.empresa_id,
+      turmaId: vinculo.turma_id,
+      nickname: usuario.nickname ?? null,
+    };
+  }
+
+  /** Apelido para os colegas (regra S10: nunca o nome real). */
+  private async apelidoSePuderEntrar(
+    usuarioId: number,
+    sala: SalaEstado,
+  ): Promise<string> {
+    const aluno = await this.alunoDaTurma(usuarioId);
     const daTurma =
-      !!usuario?.active &&
-      usuario.role === Role.USER &&
-      usuario.empresa_id === sala.empresaId &&
-      vinculo?.turma_id === sala.turmaId;
+      !!aluno &&
+      aluno.empresaId === sala.empresaId &&
+      aluno.turmaId === sala.turmaId;
     if (!daTurma) throw new AoVivoErro(SALA_NAO_ENCONTRADA);
-    return rankDisplayName(usuario.nickname, usuario.id).slice(0, 40);
+    return rankDisplayName(aluno.nickname, usuarioId).slice(0, 40);
   }
 }

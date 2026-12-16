@@ -151,3 +151,18 @@ export function restanteMs(fechaEm: number | null, agoraServidor: number, recebi
   if (fechaEm === null) return 0;
   return Math.max(0, fechaEm - (agoraServidor + (agoraLocal - recebidoEm)));
 }
+
+/** Sala aberta da turma do próprio aluno (aviso da Home). O código só vem para quem é da turma. */
+export interface MinhaSalaAoVivo {
+  sala: {
+    id: string;
+    codigo: string;
+    fonte_titulo: string;
+    fase: FaseSala;
+    estou_na_sala: boolean;
+  } | null;
+}
+
+export async function minhaSalaAoVivo(): Promise<MinhaSalaAoVivo> {
+  return (await api.get('/minha-sala-ao-vivo')).data;
+}

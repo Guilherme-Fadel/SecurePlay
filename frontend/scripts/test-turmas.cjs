@@ -315,3 +315,26 @@ test('exportação para a escola (R9): rota por formato e parâmetros do períod
   await servico.exportarParaEscola(3, 'moodle', { periodo: '30d', separador: 'virgula' });
   assert.deepEqual(chamadas, [['CSV', '/turmas/3/exportar/moodle', { periodo: '30d', separador: 'virgula' }]]);
 });
+
+test('avisos da Home: só o que é novo, na ordem sala, tarefas, desafio', () => {
+  const m = load('src/components/sections/HomePage/Dashboard/homeAvisosModel.ts');
+  const sala = { id: 's1', codigo: '123456', fonte_titulo: 'Senhas', fase: 'lobby', estou_na_sala: false };
+  const desafio = { id: 9, status: 'em_andamento' };
+  const dados = { sala, tarefas: [{ id: 1 }, { id: 2 }], desafio };
+  const vazio = m.lerVistos(null);
+  const novas = m.novidadesDe(dados, vazio);
+  assert.deepEqual([...m.avisosEmOrdem(novas).map((a) => a.tipo)], ['sala', 'tarefas', 'desafio']);
+  const vistos = m.marcarVistos(vazio, novas);
+  assert.equal(m.temNovidade(m.novidadesDe(dados, vistos)), false);
+  const comNova = m.novidadesDe({ ...dados, tarefas: [{ id: 1 }, { id: 3 }] }, vistos);
+  assert.deepEqual([...comNova.tarefas.map((t) => t.id)], [3]);
+  assert.equal(m.novidadesDe({ ...dados, sala: { ...sala, estou_na_sala: true } }, vazio).sala, null);
+  assert.equal(m.novidadesDe({ ...dados, desafio: { id: 9, status: 'concluido' } }, vazio).desafio, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(m.lerVistos('{"salas":[1],"tarefas":"x"}'))), { salas: [], tarefas: [], desafios: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(m.lerVistos('nao-json'))), { salas: [], tarefas: [], desafios: [] });
+  assert.equal(m.estadoAoVivo(null), 'sem-sala');
+  assert.equal(m.estadoAoVivo(sala), 'aberta');
+  assert.equal(m.estadoAoVivo({ ...sala, estou_na_sala: true }), 'dentro');
+  assert.equal(m.proximoIndice(3, 1, 4), 0);
+  assert.equal(m.proximoIndice(0, -1, 4), 3);
+});

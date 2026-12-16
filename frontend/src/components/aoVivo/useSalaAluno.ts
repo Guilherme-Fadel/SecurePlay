@@ -15,7 +15,7 @@ export function codigoGuardado(): string | null {
   }
 }
 
-function guardarCodigo(valor: string | null) {
+export function guardarCodigo(valor: string | null) {
   try {
     if (valor) sessionStorage.setItem(CHAVE_CODIGO, valor);
     else sessionStorage.removeItem(CHAVE_CODIGO);

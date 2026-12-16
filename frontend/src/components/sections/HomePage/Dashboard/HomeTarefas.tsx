@@ -1,22 +1,26 @@
-import { useRef } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
-import { OuvirButton } from '@/components/shared/OuvirButton';
-import { useCachedQuery } from '@/hooks/useCachedQuery';
-import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { minhasTarefas, type TarefaDoAluno } from '@/services/tarefas';
-import { prazoDoAluno, resumoFeitas, rotuloDoTipo } from './homeTarefasModel';
+import type { TarefaDoAluno } from '@/services/tarefas';
+import { prazoDoAluno, rotuloDoTipo } from './homeTarefasModel';
 
-const VISIVEIS = 4;
-
-interface HomeTarefasProps {
+export interface AbrirTarefa {
   onOpenAula: (moduloId: number, aulaId: number) => void;
   onOpenJogos: () => void;
 }
 
-function TarefaItem({ tarefa, onOpenAula, onOpenJogos }: { tarefa: TarefaDoAluno } & HomeTarefasProps) {
-  const prazo = prazoDoAluno(tarefa.prazo);
+/** Abre a aula da tarefa; tarefa de jogo (ou aula sem alvo) leva aos jogos. */
+export function abrirTarefa(tarefa: TarefaDoAluno, { onOpenAula, onOpenJogos }: AbrirTarefa) {
   const { modulo_id: moduloId, aula_id: aulaId } = tarefa;
-  const abrir = tarefa.tipo === 'aula' && moduloId && aulaId ? () => onOpenAula(moduloId, aulaId) : onOpenJogos;
+  if (tarefa.tipo === 'aula' && moduloId && aulaId) onOpenAula(moduloId, aulaId);
+  else onOpenJogos();
+}
+
+export function rotuloDoBotao(tarefa: TarefaDoAluno): string {
+  return tarefa.tipo === 'aula' ? 'Abrir aula' : 'Jogar';
+}
+
+/** Uma tarefa da turma na lista (janela "Tarefas da turma" e aviso de novidades). */
+export function TarefaItem({ tarefa, onAbrir }: { tarefa: TarefaDoAluno; onAbrir: () => void }) {
+  const prazo = prazoDoAluno(tarefa.prazo);
   return (
     <li className={`hv-task${prazo.atrasada ? ' is-late' : ''}`}>
       <div className="hv-task-copy">
@@ -27,34 +31,9 @@ function TarefaItem({ tarefa, onOpenAula, onOpenJogos }: { tarefa: TarefaDoAluno
         <small className={prazo.perto ? 'is-soon' : undefined} data-ouvir="">{rotuloDoTipo(tarefa.tipo)} · {prazo.texto}</small>
         {tarefa.instrucao && <p className="hv-task-note" data-ouvir="">{tarefa.instrucao}</p>}
       </div>
-      <AppButton variant="chunky" tone={prazo.atrasada || prazo.perto ? 'yellow' : 'ghost'} size="sm" className="hv-task-cta" aria-label={`${tarefa.tipo === 'aula' ? 'Abrir a aula' : 'Ir para os jogos'}: ${tarefa.titulo}`} onClick={abrir}>
-        {tarefa.tipo === 'aula' ? 'Abrir aula' : 'Jogar'}
+      <AppButton variant="chunky" tone={prazo.atrasada || prazo.perto ? 'yellow' : 'ghost'} size="sm" className="hv-task-cta" aria-label={`${tarefa.tipo === 'aula' ? 'Abrir a aula' : 'Ir para os jogos'}: ${tarefa.titulo}`} onClick={onAbrir}>
+        {rotuloDoBotao(tarefa)}
       </AppButton>
     </li>
-  );
-}
-
-/** Tarefas que o professor passou para a turma; some quando não há nada pendente. */
-export function HomeTarefas({ onOpenAula, onOpenJogos }: HomeTarefasProps) {
-  const { user } = useCurrentUser();
-  const cartaoRef = useRef<HTMLElement>(null);
-  const { data } = useCachedQuery('minhas-tarefas', minhasTarefas, { staleTime: 60_000, refetchInterval: 300_000, enabled: user?.role === 'user' });
-  const pendentes = data?.pendentes ?? [];
-  if (!pendentes.length) return null;
-  const feitas = resumoFeitas(data?.concluidas.length ?? 0);
-  const extras = pendentes.length - VISIVEIS;
-  return (
-    <section ref={cartaoRef} className="hv-card hv-tasks" aria-labelledby="hv-tasks-title">
-      <div className="hv-tasks-head">
-        <div><p className="hv-eyebrow">Combinado com a turma</p><h2 id="hv-tasks-title" className="hv-display" data-ouvir="">Tarefas da turma</h2></div>
-        <span className="hv-tasks-count">{pendentes.length === 1 ? '1 para fazer' : `${pendentes.length} para fazer`}</span>
-        <OuvirButton alvo={cartaoRef} descricao="as tarefas da turma" />
-      </div>
-      <ul className="hv-tasks-list">
-        {pendentes.slice(0, VISIVEIS).map((tarefa) => <TarefaItem key={tarefa.id} tarefa={tarefa} onOpenAula={onOpenAula} onOpenJogos={onOpenJogos} />)}
-      </ul>
-      {extras > 0 && <p className="hv-muted">E mais {extras === 1 ? '1 tarefa' : `${extras} tarefas`} depois destas.</p>}
-      {feitas && <p className="hv-muted">{feitas}</p>}
-    </section>
   );
 }

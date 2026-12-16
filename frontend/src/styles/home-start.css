@@ -375,11 +375,7 @@
 .hv-keys { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .hv-keys strong { font-size: 18px; font-weight: 800; }
 
-/* ---------- Tarefas da turma (acima da grade; só aparece com tarefa pendente) ---------- */
-.hv-tasks { display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; padding: 22px; }
-.hv-tasks-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
-.hv-tasks .hv-display { margin-top: 8px; color: var(--hv-heading); font-size: 36px; }
-.hv-tasks-count { padding: 4px 10px; border: 2px solid var(--hv-line); border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+/* ---------- Itens de tarefa e desafio (janelas da Home e aviso de novidades) ---------- */
 .hv-tasks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .hv-task { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--hv-rule); border-radius: 18px; background: var(--hv-row); }
 .hv-task.is-late { border: var(--app-line); box-shadow: 0 4px 0 var(--app-shadow-color); }
@@ -392,25 +388,50 @@
 .hv-task-tag { padding: 2px 8px; border: 2px solid var(--sp-black); border-radius: 999px; background: var(--sp-yellow); color: var(--sp-black); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .hv-task-cta { flex: 0 0 auto; }
 
-/* ---------- Desafio da semana (mesmo card das tarefas; barra da semana e medalha no estilo do nível) ---------- */
-.hv-challenge-body { display: flex; align-items: center; gap: 16px 18px; }
-.hv-challenge-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 6px; }
-.hv-challenge-game { font-size: 15px; font-weight: 700; }
-.hv-challenge-game strong { font-weight: 800; overflow-wrap: anywhere; }
-.hv-challenge .hv-track { margin-top: 6px; }
-.hv-challenge-help { font-size: 14px; font-weight: 800; }
-.hv-medal { display: flex; width: 88px; height: 88px; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; border: var(--app-line-width) solid var(--sp-black); border-radius: 50%; background: var(--sp-yellow); box-shadow: 0 4px 0 var(--sp-black); color: var(--sp-black); line-height: 1; }
-.hv-medal small { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; }
-.hv-medal b { font-size: 40px; font-stretch: 75%; font-weight: 800; }
-.hv-medal.is-small { width: 52px; height: 52px; border-width: 2px; box-shadow: 0 3px 0 var(--sp-black); }
-.hv-medal.is-small small { font-size: 8px; letter-spacing: 0.12em; }
-.hv-medal.is-small b { font-size: 15px; }
-.hv-challenge-medals { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 14px; border-top: 3px dashed var(--hv-rule); }
-.hv-challenge-medals ul { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* ---------- Sala ao vivo (atalho; mesmo card das tarefas) ---------- */
-.hv-live-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 18px; }
-.hv-live-help { margin-top: 8px; font-size: 14px; font-weight: 700; }
+
+/* ---------- Card Missão do dia em carrossel (Missão, Ao vivo, Tarefas, Desafio) ---------- */
+.hv-carousel { gap: 12px; }
+/* Slides empilhados na mesma célula: o card fica com a altura do maior e não pula ao trocar. */
+.hv-carousel-track { display: grid; min-width: 0; flex: 1 1 auto; touch-action: pan-y; }
+.hv-slide {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+.hv-slide.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s; }
+.hv-slide-ghost { display: flex; flex-direction: column; gap: 14px; }
+.hv-slide-note { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.hv-slide .hv-track { margin-top: -2px; }
+.hv-carousel-dots { display: flex; justify-content: center; gap: 2px; }
+.hv-carousel-dot { display: grid; width: 26px; height: 26px; padding: 0; place-items: center; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.hv-carousel-dot::before { content: ""; width: 12px; height: 12px; border: 2.5px solid var(--hv-line); border-radius: 999px; background: transparent; transition: width 0.2s ease, background-color 0.2s ease; }
+.hv-carousel-dot[aria-current='true']::before { width: 22px; background: var(--hv-heading); border-color: var(--hv-heading); }
+.hv-carousel-dot:focus-visible { outline: 3px solid var(--hv-heading); outline-offset: 1px; }
+
+/* Indicador da sala ao vivo: cinza sem sala, vermelho com sala aberta, verde com o aluno dentro. */
+.hv-live-dot { display: inline-block; width: 14px; height: 14px; margin: 0 8px 2px 0; flex: 0 0 auto; border: 2.5px solid var(--sp-black); border-radius: 50%; vertical-align: middle; }
+.hv-live-dot.is-sem-sala { background: var(--sp-sand); }
+.hv-live-dot.is-aberta { background: var(--sp-red); animation: hv-pulse 1.4s ease-in-out infinite; }
+.hv-live-dot.is-dentro { background: var(--success); }
+
+/* ---------- Aviso de novidades (janela ao abrir a Home) e listas em janela ---------- */
+.home-v .app-modal-body > .hv-modal-list { padding: 20px 24px 24px; }
+.hv-modal-list { grid-template-columns: minmax(0, 1fr); }
+.hv-news { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 22px; }
+.hv-news-slide { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.hv-news-slide .hv-daily-row strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.hv-news-slide .hv-daily-row small { color: var(--hv-muted); font-size: 13px; font-weight: 700; }
+.hv-news-slide .hv-daily-cta { width: 100%; }
+.hv-news-title { display: block; margin-top: 4px; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.hv-news-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 3px dashed var(--hv-rule); }
+.hv-news-actions { display: flex; gap: 8px; margin-left: auto; }
 
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container home-v (max-width: 1000px) {
@@ -450,15 +471,11 @@
   .hv-rank-actions, .hv-rank-actions > .app-button { flex: 1 1 100%; }
   .hv-ach { padding: 18px 16px; }
   .hv-ach .hv-display { font-size: 32px; }
-  .hv-tasks { margin-bottom: 22px; padding: 18px 16px; }
-  .hv-tasks .hv-display { font-size: 32px; }
   .hv-tasks-list { grid-template-columns: minmax(0, 1fr); }
+  .hv-news { padding: 16px; }
+  .home-v .app-modal-body > .hv-modal-list { padding: 16px; }
   .hv-task { flex-wrap: wrap; }
   .hv-task-cta { flex: 1 1 100%; }
-  .hv-challenge-body { flex-wrap: wrap; }
-  .hv-live-body > .hv-task-cta { flex: 1 1 100%; }
-  .hv-medal { width: 76px; height: 76px; }
-  .hv-medal b { font-size: 34px; }
 }
 
 @container home-v (max-width: 360px) {
@@ -474,5 +491,3 @@
 
 /* Fantasma de carregamento (GhostLoading) sobre o azul do card principal: barras claras. */
 .sp-ghost-body > .hv-hero { --ghost-bar: rgba(255, 255, 255, 0.24); }
-/* "Ouvir" no topo de Tarefas e Desafio da semana (só com a leitura em voz alta ligada). */
-.hv-tasks-head > .sp-ouvir { align-self: center; }
