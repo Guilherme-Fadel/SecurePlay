@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
-import arteAoVivo from '@/assets/static/home-avisos/ao-vivo.webp';
-import arteDesafio from '@/assets/static/home-avisos/desafio-semana.webp';
+import { getChallengeArtwork } from '@/lib/challengeArtwork';
 import { TarefaItem, abrirTarefa, type AbrirTarefa } from './HomeTarefas';
 import { textoDaMeta, textoDoPrazo } from './homeDesafioModel';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
@@ -19,7 +18,7 @@ function Aviso({ aviso, abrir, onEntrar }: { aviso: AvisoNovo; abrir: AbrirTaref
     return (
       <div className="hv-news-slide">
         <div className="hv-daily-row">
-          <span className="hv-daily-art" aria-hidden="true"><img className="hv-pixel-art" src={arteAoVivo} alt="" width={48} height={48} /></span>
+          <span className="hv-daily-art" aria-hidden="true"><img src={getChallengeArtwork(null, 'quiz-relampago')} alt="" width={56} height={56} /></span>
           <div><p className="hv-eyebrow">Ao vivo agora</p><strong><i className="hv-live-dot is-aberta" aria-hidden="true" />Tem uma sala aberta!</strong><small>{aviso.sala.fonte_titulo}</small></div>
         </div>
         <p className="hv-muted">O professor abriu uma sala para a turma. Quer entrar e jogar junto?</p>
@@ -44,7 +43,7 @@ function Aviso({ aviso, abrir, onEntrar }: { aviso: AvisoNovo; abrir: AbrirTaref
   return (
     <div className="hv-news-slide">
       <div className="hv-daily-row">
-        <span className="hv-daily-art" aria-hidden="true"><img className="hv-pixel-art" src={arteDesafio} alt="" width={48} height={48} /></span>
+        <span className="hv-daily-art" aria-hidden="true"><img src={getChallengeArtwork(null, desafio.game_key)} alt="" width={56} height={56} /></span>
         <div><p className="hv-eyebrow">Toda a turma junta</p><strong>Novo desafio da semana</strong><small>{desafio.jogo_nome} · {textoDoPrazo(desafio.termina_em)}</small></div>
       </div>
       <p className="hv-muted">{textoDaMeta(desafio.total, desafio.meta, false)}</p>

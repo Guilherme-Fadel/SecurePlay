@@ -1,9 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
-import arteAoVivo from '@/assets/static/home-avisos/ao-vivo.webp';
-import arteTarefas from '@/assets/static/home-avisos/tarefas.webp';
-import arteDesafio from '@/assets/static/home-avisos/desafio-semana.webp';
+import { getChallengeArtwork } from '@/lib/challengeArtwork';
+import { missionRoomAssets } from '@/lib/staticArtwork';
 import type { DesafioDoAluno } from '@/services/desafios';
 import type { TarefaDoAluno } from '@/services/tarefas';
 import { DailyChallenge } from './DailyChallenge';
@@ -16,10 +15,10 @@ import { useCarrossel } from './useCarrossel';
 import { useAvisosDoAluno, useEntrarNaSala } from './useAvisosDoAluno';
 
 const INTERVALO_MS = 7000;
-/* Artes pixel próprias dos avisos (48 px, desenhadas em grade): ficam nítidas com image-rendering. */
-const ARTE_AO_VIVO = arteAoVivo;
-const ARTE_TAREFAS = arteTarefas;
-const ARTE_DESAFIO = arteDesafio;
+// Artes provisórias (as temáticas de Ao vivo, Tarefas e Desafio serão trocadas depois).
+const ARTE_AO_VIVO = getChallengeArtwork(null, 'quiz-relampago');
+const ARTE_TAREFAS = missionRoomAssets['icon-flag'];
+const ARTE_DESAFIO = getChallengeArtwork(null, 'caca-phishing');
 
 function Cabeca({ eyebrow, titulo, id }: { eyebrow: string; titulo: string; id: string }) {
   return <div><p className="hv-eyebrow">{eyebrow}</p><h2 id={id} className="hv-display">{titulo}</h2></div>;
@@ -28,7 +27,7 @@ function Cabeca({ eyebrow, titulo, id }: { eyebrow: string; titulo: string; id: 
 function Linha({ arte, titulo, detalhe, antes }: { arte?: string; titulo: ReactNode; detalhe?: ReactNode; antes?: ReactNode }) {
   return (
     <div className="hv-daily-row">
-      <span className="hv-daily-art" aria-hidden="true">{arte && <img className="hv-pixel-art" src={arte} alt="" width={48} height={48} />}</span>
+      <span className="hv-daily-art" aria-hidden="true">{arte && <img src={arte} alt="" width={56} height={56} />}</span>
       <div>
         <strong>{antes}{titulo}</strong>
         {detalhe && <small>{detalhe}</small>}
@@ -105,7 +104,7 @@ function SlideDesafio({ desafios, medalhas, onJogar, onVerTodos }: { desafios: D
     const concluido = desafio.status === 'concluido';
     corpo = (
       <>
-        <Linha arte={ARTE_DESAFIO} titulo={desafio.jogo_nome} detalhe={`${desafio.total} / ${desafio.meta} partidas da turma · ${textoDoPrazo(desafio.termina_em)}`} />
+        <Linha arte={getChallengeArtwork(null, desafio.game_key)} titulo={desafio.jogo_nome} detalhe={`${desafio.total} / ${desafio.meta} partidas da turma · ${textoDoPrazo(desafio.termina_em)}`} />
         <TrilhaDoDesafio desafio={desafio} />
         {textoDasMedalhas(medalhas) && <p className="hv-muted">{textoDasMedalhas(medalhas)}</p>}
         <AppButton variant="chunky" tone={concluido ? 'ghost' : 'yellow'} size="md" className="hv-daily-cta" aria-label={`Jogar ${desafio.jogo_nome}`} onClick={onJogar}>
@@ -116,7 +115,7 @@ function SlideDesafio({ desafios, medalhas, onJogar, onVerTodos }: { desafios: D
   } else {
     corpo = (
       <>
-        <Linha arte={ARTE_DESAFIO} titulo={`${desafios.length} desafios da turma`} detalhe={`O primeiro: ${desafio.jogo_nome}`} />
+        <Linha arte={getChallengeArtwork(null, desafio.game_key)} titulo={`${desafios.length} desafios da turma`} detalhe={`O primeiro: ${desafio.jogo_nome}`} />
         <AppButton variant="chunky" tone="yellow" size="md" className="hv-daily-cta" onClick={onVerTodos}>Ver os desafios</AppButton>
       </>
     );
