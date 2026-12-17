@@ -744,7 +744,7 @@ textarea.app-text-input:read-only {
   z-index: 50;
   top: 52px;
   right: 0;
-  width: min(370px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 32px));
   overflow: hidden;
   border: 1px solid var(--dashboard-border);
   border-radius: 16px;
@@ -827,7 +827,6 @@ textarea.app-text-input:read-only {
 
 .notification-item + .notification-item { margin-top: 2px; }
 .notification-item.is-unread:hover { background: var(--dashboard-surface-soft); }
-.notification-item { align-items: center; }
 
 /* A área principal marca como lida (sem fechar o painel); só a nova tem cursor de clique. */
 .notification-item-main {
@@ -850,6 +849,7 @@ textarea.app-text-input:read-only {
 .notification-item-open {
   flex: none;
   min-height: 32px;
+  margin-top: 18px;
   padding: 0 12px !important;
   border: 2px solid var(--app-line-color, var(--dashboard-text)) !important;
   border-radius: 10px !important;
@@ -927,13 +927,15 @@ textarea.app-text-input:read-only {
 .notification-item-meta .notification-item-time::before { content: '·'; margin-right: 8px; }
 
 .notification-item-title {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--dashboard-text);
   font-size: var(--font-sm);
   font-weight: 800;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .notification-item:not(.is-unread) .notification-item-title { font-weight: 700; }
@@ -944,8 +946,28 @@ textarea.app-text-input:read-only {
   color: var(--dashboard-text-muted);
   font-size: var(--font-caption);
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
+}
+
+/* Aberta: título e texto inteiros. */
+.notification-item.is-expanded .notification-item-title,
+.notification-item.is-expanded .notification-item-message {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.notification-item-more {
+  justify-self: start;
+  margin-top: 2px;
+  color: var(--app-eyebrow, var(--primary));
+  font-size: var(--font-caption);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Nova: ponto amarelo com contorno, como o selo do sino. */

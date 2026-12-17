@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { useNotification } from '@/hooks/useNotification';
@@ -56,6 +57,70 @@ function NotificationArt({ kind }: { kind: Kind }) {
         ? <img src={art} alt="" width={40} height={40} decoding="async" draggable={false} />
         : <BrandCharacter className="notification-art-character" expression="open" />}
     </span>
+  );
+}
+
+interface NotificationRowProps {
+  item: Notification;
+  kind: Kind;
+  target: string | null;
+  onRead: (item: Notification) => void;
+  onOpenLink: (item: Notification, target: string) => void;
+}
+
+/* Fechada, a notificação mostra título e começo do texto; clicar abre o texto inteiro
+   (e marca como lida). "Ler tudo" só aparece quando há algo cortado. */
+function NotificationRow({ item, kind, target, onRead, onOpenLink }: NotificationRowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [truncated, setTruncated] = useState(false);
+  const titleRef = useRef<HTMLElement>(null);
+  const messageRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (expanded) return;
+    const cut = (el: HTMLElement | null) => !!el && el.scrollHeight > el.clientHeight + 1;
+    setTruncated(cut(titleRef.current) || cut(messageRef.current));
+  }, [expanded, item.title, item.message]);
+
+  const canExpand = truncated || expanded;
+
+  const handleClick = () => {
+    onRead(item);
+    if (canExpand) setExpanded((value) => !value);
+  };
+
+  return (
+    <div className={`notification-item is-${kind} ${!item.readed ? 'is-unread' : ''} ${expanded ? 'is-expanded' : ''}`}>
+      <button
+        type="button"
+        className="notification-item-main"
+        onClick={handleClick}
+        aria-disabled={(item.readed && !canExpand) || undefined}
+        aria-expanded={canExpand ? expanded : undefined}
+        aria-label={`${item.readed ? '' : 'Nova. '}${KINDS[kind].label}, ${item.title}. ${item.message}`}
+      >
+        <NotificationArt kind={kind} />
+        <span className="notification-item-content">
+          <span className="notification-item-meta">
+            <span className="notification-item-kind">{KINDS[kind].label}</span>
+            <span className="notification-item-time">{timeAgo(item.created_at)}</span>
+          </span>
+          <strong ref={titleRef} className="notification-item-title">{item.title}</strong>
+          <span ref={messageRef} className="notification-item-message">{item.message}</span>
+          {canExpand && (
+            <span className="notification-item-more" aria-hidden="true">
+              {expanded ? 'Mostrar menos' : 'Ler tudo'}
+            </span>
+          )}
+        </span>
+      </button>
+      {target && (
+        <button type="button" className="notification-item-open" onClick={() => onOpenLink(item, target)} aria-label={`Ver: ${item.title}`}>
+          Ver
+        </button>
+      )}
+      {!item.readed && <span className="notification-item-dot" aria-hidden="true" />}
+    </div>
   );
 }
 
@@ -149,31 +214,14 @@ export function NotificationsMenu({ open, onToggle, onClose, variant = 'rail' }:
               const target = internalLink(item.link);
 
               return (
-              <div key={item.id} className={`notification-item is-${kind} ${!item.readed ? 'is-unread' : ''}`}>
-                <button
-                  type="button"
-                  className="notification-item-main"
-                  onClick={() => handleRead(item)}
-                  aria-disabled={item.readed || undefined}
-                  aria-label={`${item.readed ? '' : 'Nova. Marcar como lida: '}${KINDS[kind].label}, ${item.title}. ${item.message}`}
-                >
-                  <NotificationArt kind={kind} />
-                  <span className="notification-item-content">
-                    <span className="notification-item-meta">
-                      <span className="notification-item-kind">{KINDS[kind].label}</span>
-                      <span className="notification-item-time">{timeAgo(item.created_at)}</span>
-                    </span>
-                    <strong className="notification-item-title">{item.title}</strong>
-                    <span className="notification-item-message">{item.message}</span>
-                  </span>
-                </button>
-                {target && (
-                  <button type="button" className="notification-item-open" onClick={() => handleOpenLink(item, target)} aria-label={`Ver: ${item.title}`}>
-                    Ver
-                  </button>
-                )}
-                {!item.readed && <span className="notification-item-dot" aria-hidden="true" />}
-              </div>
+                <NotificationRow
+                  key={item.id}
+                  item={item}
+                  kind={kind}
+                  target={target}
+                  onRead={handleRead}
+                  onOpenLink={handleOpenLink}
+                />
               );
             })}
           </div>
