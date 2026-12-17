@@ -222,6 +222,9 @@
 .pv-nickname-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .pv-nickname-head label { color: #FFFFFF; font-size: 16px; font-weight: 800; }
 .pv-nickname-head > span { max-width: 100%; color: #FFFFFF; font-size: 13px; font-weight: 700; }
+.pv-nickname-head > .pv-nickname-label { font-size: 15px; font-weight: 800; }
+.pv-nickname.is-recolhido { display: grid; gap: 10px; }
+.pv-nickname.is-recolhido > .app-button { width: 100%; }
 .pv-nickname-hint { color: var(--sp-paper); font-size: 13px; font-weight: 600; }
 
 .pv-nickname-row { display: flex; flex-wrap: wrap; gap: 10px 12px; }

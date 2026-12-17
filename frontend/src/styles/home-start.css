@@ -485,7 +485,8 @@
   .hv-row { padding: 6px 10px 6px 6px; }
   .hv-pos { height: 36px; font-size: 22px; }
   .hv-name { font-size: 14px; }
-  .hv-rank-actions, .hv-rank-actions > .app-button { flex: 1 1 100%; }
+  /* No celular o card do topo já tem "Continuar a trilha": evita botões repetidos. */
+  .hv-rank-actions { display: none; }
   .hv-ach { padding: 18px 16px; }
   .hv-ach .hv-display { font-size: 32px; }
   .hv-tasks-list { grid-template-columns: minmax(0, 1fr); }

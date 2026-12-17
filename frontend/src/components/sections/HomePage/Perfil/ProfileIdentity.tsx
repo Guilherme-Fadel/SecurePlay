@@ -4,6 +4,7 @@ import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { UserCharacter } from '@/components/shared/Character/UserCharacter';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useTelaPequena } from '@/hooks/useTelaPequena';
 import { requestNickname } from '@/services/profile';
 import type { CurrentUser } from '@/services/me';
 import { apiErrorMessage, roleLabel } from './profileModel';
@@ -46,6 +47,9 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
   const [nicknameSaving, setNicknameSaving] = useState(false);
   const pending = user?.nickname_request_status === 'pending';
   const rejected = user?.nickname_request_status === 'rejected';
+  // Celular: o formulário fica recolhido atrás de "Trocar apelido" (com pedido em análise ou recusado, o aviso aparece).
+  const pequena = useTelaPequena();
+  const [editando, setEditando] = useState(false);
 
   useEffect(() => {
     setNicknameDraft(user?.nickname ?? '');
@@ -64,6 +68,7 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
       const result = await requestNickname(requestedNickname);
       await refreshSession();
       toast.success(result.message);
+      setEditando(false);
     } catch (error: unknown) {
       toast.error(apiErrorMessage(error, 'Não foi possível enviar o apelido.'));
     } finally {
@@ -74,6 +79,19 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
   // Igual ao apelido atual não há o que pedir: o servidor recusaria com "Este já é o seu apelido aprovado".
   const unchanged = nicknameDraft.trim() === (user?.nickname ?? '').trim();
   const describedBy = pending || rejected ? 'pv-nickname-hint pv-nickname-status' : 'pv-nickname-hint';
+
+  if (pequena && !editando) {
+    return (
+      <div className="pv-nickname is-recolhido">
+        <div className="pv-nickname-head">
+          <span className="pv-nickname-label">Apelido no ranking</span>
+          {user?.nickname && !pending && <span className="pv-ellipsis">Atual: {user.nickname}</span>}
+        </div>
+        <NicknameStatus user={user} />
+        {!pending && <AppButton variant="chunky" tone="yellow" size="sm" onClick={() => setEditando(true)}>Trocar apelido</AppButton>}
+      </div>
+    );
+  }
 
   return (
     <form className="pv-nickname" onSubmit={handleNicknameRequest} aria-busy={nicknameSaving || undefined}>
@@ -93,11 +111,13 @@ function NicknameForm({ user }: { user: CurrentUser | null }) {
           pattern="[\p{L}\p{N} _\-]+"
           disabled={nicknameSaving || pending}
           placeholder="Ex.: Guardião Solar"
+          autoFocus={pequena}
           aria-describedby={describedBy}
         />
         <AppButton type="submit" variant="chunky" tone="yellow" size="sm" disabled={nicknameSaving || pending || unchanged}>
           {nicknameSaving ? 'Enviando...' : 'Pedir aprovação'}
         </AppButton>
+        {pequena && <AppButton variant="chunky" tone="ghost" size="sm" disabled={nicknameSaving} onClick={() => { setNicknameDraft(user?.nickname ?? ''); setEditando(false); }}>Cancelar</AppButton>}
       </div>
       <NicknameStatus user={user} />
     </form>
