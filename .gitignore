@@ -30,3 +30,5 @@ brand-exploration
 /tmp/
 backend/eslint.config.mjs
 docs/security-audit/relatorio-auditoria-seguranca.pdf
+# Dump local do Redis
+dump.rdb
