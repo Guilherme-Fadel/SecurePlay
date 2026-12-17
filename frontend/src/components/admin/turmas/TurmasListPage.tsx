@@ -26,11 +26,11 @@ function colunas(escopo: EscopoTurmas, abrir: (turma: TurmaResumo) => void, plat
   return [
     { key: 'nome', label: 'Turma', render: (turma) => <button type="button" className="turma-link" onClick={() => abrir(turma)}>{turma.nome}</button> },
     ...(comEscola ? [{ key: 'escola', label: 'Escola', render: (turma: TurmaResumo) => (turma as TurmaDaPlataforma).empresa_nome || `Empresa #${turma.empresa_id}` }] : []),
-    { key: 'ano', label: 'Ano letivo', render: (turma) => turma.ano_letivo },
-    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', render: (turma: TurmaResumo) => turma.professores }] : []),
-    { key: 'alunos', label: 'Alunos', render: (turma) => turma.alunos },
+    { key: 'ano', label: 'Ano letivo', width: 'minmax(80px, max-content)', render: (turma) => turma.ano_letivo },
+    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', width: 'minmax(80px, max-content)', render: (turma: TurmaResumo) => turma.professores }] : []),
+    { key: 'alunos', label: 'Alunos', width: 'minmax(72px, max-content)', render: (turma) => turma.alunos },
     { key: 'proxima', label: 'Próxima abertura', render: (turma) => (turma.proxima_abertura ? formatarAbertura(turma.proxima_abertura) : '—') },
-    { key: 'situacao', label: 'Situação', render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
+    { key: 'situacao', label: 'Situação', width: 'minmax(96px, max-content)', render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
   ];
 }
 

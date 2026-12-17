@@ -66,13 +66,13 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/operacao\/pilotos\/\d+\/editar\/?$/, id: 'edit-pilot', title: 'Editar piloto' },
   { pattern: /^\/admin\/colecionaveis(?:\/(?:itens|kits))?\/?$/, id: 'collectibles', title: 'Colecionáveis' },
   { pattern: /^\/admin\/conquistas\/?$/, id: 'achievements', title: 'Conquistas' },
-  { pattern: /^\/admin\/jogos(?:\/(?:perguntas|phishing|dados))?\/?$/, id: 'game-content', title: 'Jogos' },
+  { pattern: /^\/admin\/jogos(?:\/(?:perguntas|phishing|dados))?\/?$/, id: 'game-content', title: 'Jogos', list: true },
   { pattern: /^\/admin\/aulas\/?$/, id: 'lessons', title: 'Módulos' },
   { pattern: /^\/admin\/modulos\/?$/, id: 'modules', title: 'Módulos', list: true },
   { pattern: /^\/admin\/modulos\/novo\/?$/, id: 'new-module', title: 'Novo módulo' },
   { pattern: /^\/admin\/modulos\/[1-9]\d*(?:\/(?:aulas|dados))?\/?$/, id: 'module-detail', title: 'Módulo' },
   { pattern: /^\/admin\/aulas\/[1-9]\d*(?:\/(?:dados|conteudo|quiz|publicar))?\/?$/, id: 'lesson-editor', title: 'Editar aula' },
-  { pattern: /^\/admin\/conteudo\/bncc\/?$/, id: 'bncc', title: 'BNCC' },
+  { pattern: /^\/admin\/conteudo\/bncc\/?$/, id: 'bncc', title: 'BNCC', list: true },
   { pattern: /^\/admin\/planos(?:\/(?:modulo|aula))?\/?$/, id: 'plans', title: 'Planos', list: true },
   { pattern: /^\/admin\/planos\/(?:novo|[1-9]\d*)\/?$/, id: 'plan-detail', title: 'Plano' },
   { pattern: /^\/admin\/relatorios\/escola\/?$/, id: 'school-report', title: 'Relatório da escola' },
@@ -80,6 +80,8 @@ const consolePages: Array<{ pattern: RegExp; id: ConsolePageId; title: string; l
   { pattern: /^\/admin\/conta\/?$/, id: 'account', title: 'Minha conta' },
   { pattern: /^\/admin\/turmas\/?$/, id: 'classes', title: 'Turmas', list: true },
   { pattern: /^\/admin\/turmas\/nova\/?$/, id: 'new-class', title: 'Nova turma' },
+  // Abas de turma que são lista: a grade ocupa a altura da tela e pagina, como as demais listas.
+  { pattern: /^\/admin\/turmas\/[1-9]\d*\/(?:tarefas|alunos|professores)\/?$/, id: 'class-detail', title: 'Turma', list: true },
   { pattern: /^\/admin\/turmas\/[1-9]\d*(?:\/(?:jornada|painel|tarefas|desafio|ao-vivo|alunos|professores|dados))?\/?$/, id: 'class-detail', title: 'Turma' },
 ];
 

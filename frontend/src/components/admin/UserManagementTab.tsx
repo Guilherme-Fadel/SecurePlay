@@ -198,20 +198,20 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
 
   const columns: AdminDataGridColumn<UsuarioEmpresa>[] = [
     ...(podeLote ? [{ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (usuario: UsuarioEmpresa) => usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${usuario.name}`} checked={selecionados.has(usuario.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(usuario.id); else proximo.delete(usuario.id); return proximo; })} /> : null }] : []),
-    { key: 'name', label: 'Nome', render: (usuario) => <><strong>{usuario.name}</strong>{rotuloDoPapel(usuario.role) && <small>{rotuloDoPapel(usuario.role)}</small>}</> },
+    { key: 'name', label: 'Nome', width: 'minmax(140px, 1.2fr)', render: (usuario) => <><strong>{usuario.name}</strong>{rotuloDoPapel(usuario.role) && <small>{rotuloDoPapel(usuario.role)}</small>}</> },
     { key: 'nickname', label: 'Apelido', render: (usuario) => usuario.nickname || '—' },
     { key: 'turma', label: 'Turma', render: (usuario) => usuario.turma?.nome ?? '—' },
     { key: 'username', label: 'Usuário de acesso', render: (usuario) => usuario.username || '—' },
-    { key: 'email', label: 'E-mail', width: 'minmax(160px, 1.3fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
+    { key: 'email', label: 'E-mail', width: 'minmax(220px, 2fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
     { key: 'level', label: 'Nível', render: (usuario) => usuario.level },
-    ...([{ key: 'acesso', label: 'Último acesso', render: (usuario: UsuarioEmpresa) => {
+    ...([{ key: 'acesso', label: 'Último acesso', width: 'minmax(104px, max-content)', render: (usuario: UsuarioEmpresa) => {
       const acesso = acessos.data?.[String(usuario.id)];
       const quando = ultimoAcesso(acesso);
       return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>
         {acessos.loading && !acesso ? '…' : quandoRelativo(quando)}{acesso?.ultimaAtividade && <small>Atividade: {quandoRelativo(acesso.ultimaAtividade).toLowerCase()}</small>}
       </span>;
     } }]),
-    { key: 'status', label: 'Status', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
+    { key: 'status', label: 'Situação', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
     { key: 'actions', label: 'Ações', className: 'admin-list-actions-heading', render: (usuario) => !somenteLeitura && usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <div className="flex flex-wrap gap-1">{usuario.active ? <AppButton variant="ghost" size="sm" icon={<Ban size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => inativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Inativar'}</AppButton> : <AppButton variant="ghost" size="sm" icon={<RotateCcw size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => reativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Reativar'}</AppButton>}{!empresaId && usuario.active && usuario.role === 'user' && !usuario.email && (usuario.username || usuario.login_method === 'school_code') && <AppButton variant="ghost" size="sm" icon={<KeyRound size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => emitirRedefinicao(usuario)}>Redefinir acesso</AppButton>}</div> : null },
   ];
 

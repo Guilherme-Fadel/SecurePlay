@@ -66,10 +66,10 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
     : { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (row) => iconAction('Editar', row, <Pencil size={16} />, () => open(row)) });
   if (resource === 'users' && !somenteLeitura) columns.push({ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (row) => row.id !== user?.userId && row.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${row.title ?? `registro ${row.id}`}`} checked={selecionados.has(row.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(row.id); else proximo.delete(row.id); return proximo; })} /> : null });
   if (resource === 'users') columns.push(
-    { key: 'name', label: 'Nome', render: (row) => <><strong>{row.title ?? 'Indisponível'}</strong>{rotuloDoPapel(row.role) && <small>{rotuloDoPapel(row.role)}</small>}</> },
+    { key: 'name', label: 'Nome', width: 'minmax(140px, 1.2fr)', render: (row) => <><strong>{row.title ?? 'Indisponível'}</strong>{rotuloDoPapel(row.role) && <small>{rotuloDoPapel(row.role)}</small>}</> },
     { key: 'nickname', label: 'Apelido', render: (row) => row.nickname || '—' },
     { key: 'username', label: 'Usuário de acesso', render: (row) => row.username || '—' },
-    { key: 'email', label: 'E-mail', width: 'minmax(160px, 1.3fr)', render: (row) => row.subtitle || 'Sem e-mail' },
+    { key: 'email', label: 'E-mail', width: 'minmax(220px, 2fr)', render: (row) => row.subtitle || 'Sem e-mail' },
   );
   else columns.push({
     key: 'title',
@@ -86,11 +86,11 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
   });
   columns.push({ key: 'company', label: 'Empresa', render: (row) => row.empresaNome ?? 'Gestão da plataforma' });
   if (resource === 'users') columns.push({ key: 'level', label: 'Nível', render: (row) => row.level });
-  if (resource === 'users') columns.push({ key: 'acesso', label: 'Último acesso', render: (row) => {
+  if (resource === 'users') columns.push({ key: 'acesso', label: 'Último acesso', width: 'minmax(104px, max-content)', render: (row) => {
     const acesso = acessos.data?.[String(row.id)];
     return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>{acessos.loading && !acesso ? '…' : acessos.error && !acesso ? '—' : quandoRelativo(ultimoAcesso(acesso))}</span>;
   } });
-  if (['users', 'invitations', 'pilots'].includes(resource)) columns.push({ key: 'status', label: 'Status', render: (row) => <span className={`admin-user-status ${row.status === 'active' ? 'is-active' : 'is-inactive'}`}>{statusLabels[row.status ?? ''] ?? row.status}</span> });
+  if (['users', 'invitations', 'pilots'].includes(resource)) columns.push({ key: 'status', label: 'Situação', render: (row) => <span className={`admin-user-status ${row.status === 'active' ? 'is-active' : 'is-inactive'}`}>{statusLabels[row.status ?? ''] ?? row.status}</span> });
   if (resource.startsWith('audit')) {
     columns.push({ key: 'date', label: 'Data', render: (row) => row.createdAt ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(row.createdAt)) : '—' });
     columns.push({ key: 'detail', label: resource === 'audit-events' ? 'Evento' : 'Alteração', render: (row) => row.detail });

@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
@@ -69,7 +70,7 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
         error={query.error ? 'Não foi possível carregar as tarefas.' : undefined}
         onRetry={query.refetch}
         empty={vazio}
-        toolbar={<AdminListToolbar actions={ativa ? <AppButton size="control" onClick={() => { setAviso(null); setCriando(true); }}>Nova tarefa</AppButton> : null}>
+        toolbar={<AdminListToolbar actions={ativa ? <AppButton size="control" icon={<Plus size={16} aria-hidden="true" />} onClick={() => { setAviso(null); setCriando(true); }}>Nova tarefa</AppButton> : null}>
           <AppSelect aria-label="Mostrar tarefas" value={situacao} onChange={(event) => { setSituacao(event.target.value as FiltroTarefas); setPage(1); }}>
             <option value="em_andamento">Em andamento</option>
             <option value="encerradas">Prazo encerrado</option>

@@ -148,7 +148,7 @@
 .turma-aula-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .turma-item-error { display: flex; align-items: center; gap: 6px; flex-basis: 100%; margin: 0; color: var(--danger); font-size: var(--admin-copy-size); }
 
-/* Vence .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap (160px), que corta o nome do professor. */
+/* Vence .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap: largura estável para o nome do professor. */
 .admin-data-grid-toolbar .admin-list-toolbar.turma-professores-toolbar > .app-select-wrap { flex: 0 1 280px; min-width: min(240px, 100%); }
 
 .turma-catalogo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -244,4 +244,13 @@
   .turma-modulo-header { flex-wrap: wrap; }
   .turma-modulo-header h3 { flex-basis: calc(100% - 80px); }
   .turma-modulo-header > .turma-modulo-acoes { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+}
+
+/* Abas Tarefas, Alunos e Professores são lista: a grade ocupa o resto da tela (mesmo com poucos
+   registros) e rola por dentro, como Turmas. No celular a lista cresce com a página. */
+.admin-console-content.is-list-page > .turma-detalhe { gap: 16px; }
+.admin-console-content.is-list-page > .turma-detalhe > section { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; gap: 8px; }
+@media (max-width: 720px) {
+  .admin-console-content.is-list-page > .turma-detalhe > section { flex: none; }
+  .admin-data-grid-toolbar .admin-list-toolbar.turma-professores-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; max-width: none; }
 }

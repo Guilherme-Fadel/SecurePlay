@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
@@ -69,7 +70,7 @@ export function TurmaDesafioTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       <div className="turma-desafio-topo">
         <p className="turma-hint">Um jogo e uma meta de partidas para a turma inteira, de segunda a domingo. Bateu a meta, a turma ganha a medalha da semana.</p>
-        {ativa && <AppButton size="control" onClick={() => { setAviso(null); setCriando(true); }}>Novo desafio</AppButton>}
+        {ativa && <AppButton size="control" icon={<Plus size={16} aria-hidden="true" />} onClick={() => { setAviso(null); setCriando(true); }}>Novo desafio</AppButton>}
       </div>
       {query.loading && !query.data ? <LoadingIndicator label="Carregando desafios" />
         : !query.data ? <p role="alert">Não foi possível carregar os desafios. <AppButton variant="ghost" size="sm" onClick={query.refetch}>Tentar novamente</AppButton></p>

@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppButton } from '@/components/ui/buttons/AppButton';
@@ -64,7 +65,7 @@ export function TurmaAoVivoTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo:
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       <div className="turma-desafio-topo">
         <p className="turma-hint">Quiz ao vivo em sala: projete a tela, os alunos entram com o código e respondem juntos. Só aparece o apelido de cada um. Não dá XP nem moedas.</p>
-        {ativa && aberta.data && !sala && <AppButton size="control" onClick={() => { setAviso(null); setCriando(true); }}>Nova sala ao vivo</AppButton>}
+        {ativa && aberta.data && !sala && <AppButton size="control" icon={<Plus size={16} aria-hidden="true" />} onClick={() => { setAviso(null); setCriando(true); }}>Nova sala ao vivo</AppButton>}
       </div>
       {aberta.loading && !aberta.data ? <LoadingIndicator label="Procurando sala aberta" />
         : sala && <div className="turma-desafio-cards"><CartaoSalaAberta sala={sala} edita={edita} onRetomar={() => apresentar(sala.id)} onEncerrar={() => setEncerrando(sala)} /></div>}

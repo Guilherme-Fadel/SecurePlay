@@ -190,7 +190,8 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-data-grid-toolbar:empty { display: none; }
 .admin-data-grid-toolbar .admin-list-toolbar { width: 100%; padding: 0; border: 0; align-items: center; }
 .admin-data-grid-toolbar .admin-list-toolbar > .app-search-control { flex: 1 1 220px; }
-.admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 0 1 160px; min-width: 120px; }
+/* Filtros do tamanho do texto escolhido (160px cortava "Todos os desafios"), com teto para títulos longos. */
+.admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 0 1 auto; min-width: 160px; max-width: 320px; }
 .admin-data-grid-toolbar .admin-users-card-heading { width: 100%; padding: 0; border: 0; }
 .admin-data-grid:not(:has(.admin-data-grid-toolbar > *)) { grid-template-rows: minmax(0, 1fr) auto; }
 .admin-data-grid-body { min-height: 0; overflow: auto; }
@@ -239,7 +240,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
   .admin-console-setting-actions > .app-button { flex: 1 1 auto; }
   .admin-data-grid-toolbar .admin-list-toolbar { gap: 8px; }
   .admin-data-grid-toolbar .admin-list-toolbar > .app-search-control,
-  .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; }
+  .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; max-width: none; }
   .admin-console-grid-preview { padding: 18px 14px; }
   .admin-grid-fixture-controls { flex-wrap: wrap; }
   .admin-data-grid-table-wrap { overflow: visible; }
@@ -362,6 +363,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-platform-company-filter.is-compact { flex: 0 1 230px; min-width: 180px; }
 .admin-platform-company-filter.is-compact > summary { height: var(--app-control-height, 40px); min-height: 0; padding: 0 10px; }
 .admin-platform-company-filter.is-compact strong { font-weight: 500; }
+/* No cabeçalho, a largura de 230px precisa entrar na conta do grupo de ações; sem ela o grupo quebrava
+   em duas linhas (Relatório da escola) mesmo havendo espaço ao lado do título. */
+.admin-page-header-actions > .admin-platform-company-filter.is-compact { width: 230px; }
 .admin-platform-company-filter > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .admin-platform-company-options { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: flex; width: min(380px, calc(100vw - 48px)); max-height: min(380px, 65dvh); flex-direction: column; gap: 4px; overflow-y: auto; padding: 10px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); box-shadow: 0 8px 24px rgba(20,30,50,.18); }
 .admin-platform-company-options > button { flex-shrink: 0; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--admin-console-text); text-align: left; font-size: 13px; cursor: pointer; }

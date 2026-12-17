@@ -48,7 +48,7 @@ export function TurmaProfessoresTab({ escopo, turmaId, ativa: turmaAtiva }: { es
         columns={[
           { key: 'nome', label: 'Professor', render: (professor) => professor.name },
           { key: 'email', label: 'E-mail', render: (professor) => professor.email },
-          ...(edita ? [{ key: 'acoes', label: 'Ações', render: (professor: ProfessorDaTurma) => <AppButton variant="ghost" size="sm" icon={<UserMinus size={14} aria-hidden="true" />} disabled={!ativa || ocupado} onClick={() => setRemover(professor)}>Desvincular</AppButton> }] : []),
+          ...(edita ? [{ key: 'acoes', label: 'Desvincular', className: 'admin-grid-icon-column', render: (professor: ProfessorDaTurma) => <button type="button" className="admin-grid-icon-action" aria-label={`Desvincular ${professor.name}`} title="Desvincular" disabled={!ativa || ocupado} onClick={() => setRemover(professor)}><UserMinus size={16} aria-hidden="true" /></button> }] : []),
         ]}
         rows={vinculados.data ?? []}
         rowKey={(professor) => professor.id}
