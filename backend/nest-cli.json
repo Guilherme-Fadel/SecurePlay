@@ -8,6 +8,10 @@
       {
         "include": "arcade/games/*.txt",
         "watchAssets": true
+      },
+      {
+        "include": "common/pdf/recursos/*",
+        "watchAssets": true
       }
     ]
   }

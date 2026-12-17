@@ -14,7 +14,7 @@ import { adicionarAlunosTurma, listarAlunosDaJornada, listarAlunosTurma, remover
 import { mensagemDeErro, podeEstrutura, podeExportar, podeGerirAlunos, podePedagogico, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
 import { ExportarEscolaDialog } from './ExportarEscolaDialog';
-import { ExportarCsv } from '../ExportarCsv';
+import { ExportarLista } from '../ExportarLista';
 import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
 import { ImportarAlunosDialog } from './ImportarAlunosDialog';
 import { CertificadosAlunoDialog } from './CertificadosAlunoDialog';
@@ -144,7 +144,7 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         onRetry={query.refetch}
         empty={busca ? 'Nenhum aluno corresponde à busca.' : 'Nenhum aluno nesta turma ainda.'}
         toolbar={<AdminListToolbar actions={<>
-          {podeExportar(escopo) && <ExportarCsv caminho={`/turmas/${turmaId}/exportar`} />}
+          {podeExportar(escopo) && <ExportarLista caminho={`/turmas/${turmaId}/exportar`} />}
           {podeExportar(escopo) && <AppButton variant="secondary" size="control" onClick={() => setExportando(true)}>Exportar para a escola</AppButton>}
           {ativa && gerirAlunos && <AppButton variant="secondary" size="control" onClick={() => setFolha(true)}>Folha de acesso</AppButton>}
           {ativa && gerirAlunos && <AppButton variant="secondary" size="control" onClick={() => setImportando(true)}>Importar planilha</AppButton>}

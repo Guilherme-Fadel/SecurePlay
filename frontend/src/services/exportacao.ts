@@ -12,14 +12,17 @@ async function erroLegivel(error: unknown): Promise<unknown> {
   return error;
 }
 
-/** Baixa um CSV gerado pelo servidor (a sessão vai no cookie) e entrega o arquivo ao navegador. */
-export async function baixarCsv(caminho: string, params: Record<string, string | undefined> = {}): Promise<void> {
+/** Formato das exportações: CSV (planilha) ou PDF (tabela pronta para imprimir), gerados no servidor. */
+export type FormatoExportacao = 'csv' | 'pdf';
+
+/** Baixa um CSV ou PDF gerado pelo servidor (a sessão vai no cookie) e entrega o arquivo ao navegador. */
+export async function baixarArquivo(caminho: string, params: Record<string, string | undefined> = {}): Promise<void> {
   const query = new URLSearchParams(Object.entries(params).filter((par): par is [string, string] => Boolean(par[1]))).toString();
   const resposta = await api.get<Blob>(`${caminho}${query ? `?${query}` : ''}`, { responseType: 'blob' }).catch(async (error: unknown) => {
     throw await erroLegivel(error);
   });
   const disposicao = String(resposta.headers['content-disposition'] ?? '');
-  const nome = /filename="([^"]+)"/.exec(disposicao)?.[1] ?? 'relatorio.csv';
+  const nome = /filename="([^"]+)"/.exec(disposicao)?.[1] ?? (params.formato === 'pdf' ? 'relatorio.pdf' : 'relatorio.csv');
   const url = URL.createObjectURL(resposta.data);
   const link = document.createElement('a');
   link.href = url;
@@ -30,3 +33,6 @@ export async function baixarCsv(caminho: string, params: Record<string, string |
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Mesmo download; nome mantido para as rotas que só têm CSV (modelo de importação, relatório da escola). */
+export const baixarCsv = baixarArquivo;

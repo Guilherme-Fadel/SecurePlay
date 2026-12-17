@@ -252,6 +252,7 @@ describe('HTTP — exportação escolar da turma', () => {
         tipo: 'turma:7:classroom',
         linhas: 2,
         dados_pessoais: true,
+        formato: 'csv',
         periodo: { de: '2026-12-01', ate: '2026-12-07' },
       },
     });
@@ -295,6 +296,24 @@ describe('HTTP — exportação escolar da turma', () => {
     );
   });
 
+  it('Frequência em PDF: application/pdf, nome .pdf e formato na auditoria', async () => {
+    const resposta = await baixar(
+      '/turmas/7/exportar/frequencia?formato=pdf&agrupar=mes&periodo=personalizado&de=2026-11-01&ate=2026-12-07',
+      2,
+    );
+    expect(resposta.statusCode).toBe(200);
+    expect(resposta.headers['content-type']).toBe('application/pdf');
+    expect(resposta.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(resposta.headers['content-disposition']).toContain(
+      'turma-7-frequencia-2026-11-01-a-2026-12-07.pdf',
+    );
+    expect(auditoria.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detalhes: expect.objectContaining({ formato: 'pdf' }) as unknown,
+      }),
+    );
+  });
+
   it('plataforma exporta de qualquer escola', async () => {
     expect((await baixar('/turmas/7/exportar/frequencia', 9)).statusCode).toBe(
       200,
@@ -330,6 +349,9 @@ describe('HTTP — exportação escolar da turma', () => {
       '/turmas/7/exportar/classroom?periodo=personalizado&de=2026-12-01&ate=2026-12-31',
       '/turmas/7/exportar/moodle?separador=tab',
       '/turmas/7/exportar/frequencia?agrupar=dia',
+      '/turmas/7/exportar/frequencia?formato=docx',
+      '/turmas/7/exportar/classroom?formato=pdf',
+      '/turmas/7/exportar/moodle?formato=pdf',
       '/turmas/7/exportar/classroom?periodo=personalizado&de=2026-12-01&de=2026-12-02&ate=2026-12-05',
     ];
     for (const url of urls)

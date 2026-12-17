@@ -4,6 +4,8 @@ import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { Modal } from '@/components/ui/modal';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { exportarParaEscola } from '@/services/turmas';
+import type { FormatoExportacao } from '@/services/exportacao';
+import { EscolhaDeFormato } from '../EscolhaDeFormato';
 import {
   FORMATOS_ESCOLARES,
   PERIODOS_EXPORTACAO,
@@ -26,12 +28,15 @@ export function ExportarEscolaDialog({ turmaId, turmaNome, onClose }: ExportarEs
   const ids = useId();
   const [form, setForm] = useState<FormExportacao>(() => formInicial());
   const [tocado, setTocado] = useState(false);
+  /** Só a frequência sai em PDF: Classroom e Moodle são arquivos para importar nesses sistemas. */
+  const [arquivo, setArquivo] = useState<FormatoExportacao>('csv');
   const [baixando, setBaixando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const emAndamento = useRef(false);
   const validacao = validarExportacao(form);
   const formato = FORMATOS_ESCOLARES.find((item) => item.valor === form.formato) ?? FORMATOS_ESCOLARES[0];
   const notas = form.formato !== 'frequencia';
+  const pdf = !notas && arquivo === 'pdf';
   const erroPeriodo = tocado ? validacao.erro : undefined;
   const mudar = <K extends keyof FormExportacao>(campo: K, valor: FormExportacao[K]) => setForm((atual) => ({ ...atual, [campo]: valor }));
 
@@ -42,10 +47,10 @@ export function ExportarEscolaDialog({ turmaId, turmaNome, onClose }: ExportarEs
     setBaixando(true);
     setErro(null);
     try {
-      await exportarParaEscola(turmaId, form.formato, validacao.params);
+      await exportarParaEscola(turmaId, form.formato, pdf ? { ...validacao.params, formato: 'pdf' } : validacao.params);
       onClose();
     } catch (error) {
-      setErro(mensagemDeErro(error, 'Não foi possível gerar a planilha.'));
+      setErro(mensagemDeErro(error, pdf ? 'Não foi possível gerar o PDF.' : 'Não foi possível gerar a planilha.'));
     } finally {
       emAndamento.current = false;
       setBaixando(false);
@@ -55,7 +60,7 @@ export function ExportarEscolaDialog({ turmaId, turmaNome, onClose }: ExportarEs
   return (
     <Modal open onClose={baixando ? () => undefined : onClose} title="Exportar para o sistema da escola" maxWidth="540px">
       <form className="turma-schedule-form" noValidate onSubmit={(event) => { event.preventDefault(); void baixar(); }}>
-        <p>Gera uma planilha {turmaNome ? `da turma ${turmaNome}` : 'da turma'} com os alunos ativos, para importar no sistema da escola. Leva nomes, então cada exportação fica registrada na auditoria.</p>
+        <p>Gera um arquivo {turmaNome ? `da turma ${turmaNome}` : 'da turma'} com os alunos ativos, para o sistema da escola ou para imprimir. Leva nomes, então cada exportação fica registrada na auditoria.</p>
         {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
         <label className="admin-console-setting-field turma-aviso-field">
           <span>Formato</span>
@@ -71,6 +76,7 @@ export function ExportarEscolaDialog({ turmaId, turmaNome, onClose }: ExportarEs
             <option value="ponto-e-virgula">Ponto e vírgula</option>
           </AppSelect>
         </label>}
+        {form.formato === 'frequencia' && <EscolhaDeFormato valor={arquivo} onChange={setArquivo} disabled={baixando} />}
         {form.formato === 'frequencia' && <label className="admin-console-setting-field turma-aviso-field">
           <span>Colunas de dias ativos</span>
           <AppSelect value={form.agrupar} disabled={baixando} onChange={(event) => mudar('agrupar', event.target.value as FormExportacao['agrupar'])}>
@@ -100,10 +106,10 @@ export function ExportarEscolaDialog({ turmaId, turmaNome, onClose }: ExportarEs
           <li><strong>Tarefa com prazo no período:</strong> 100 se feita no prazo, 70 com atraso e vazio se pendente.</li>
           <li>Célula vazia: sem nota (quiz não feito no período ou tarefa pendente).</li>
         </ul>}
-        <AdminFeedback variant="info">A coluna de identificação traz o código de acesso do aluno (SP-…), ou o nome quando não há código. Antes de importar, troque pelo e-mail ou pela matrícula que o sistema da escola usa.</AdminFeedback>
+        {!pdf && <AdminFeedback variant="info">A coluna de identificação traz o código de acesso do aluno (SP-…), ou o nome quando não há código. Antes de importar, troque pelo e-mail ou pela matrícula que o sistema da escola usa.</AdminFeedback>}
         <div className="admin-console-setting-actions">
           <AppButton variant="ghost" type="button" disabled={baixando} onClick={onClose}>Cancelar</AppButton>
-          <AppButton type="submit" disabled={baixando}>{baixando ? 'Gerando…' : 'Baixar planilha'}</AppButton>
+          <AppButton type="submit" disabled={baixando}>{baixando ? 'Gerando…' : pdf ? 'Baixar PDF' : 'Baixar planilha'}</AppButton>
         </div>
       </form>
     </Modal>

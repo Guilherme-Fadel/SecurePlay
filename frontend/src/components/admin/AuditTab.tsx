@@ -8,7 +8,7 @@ import { useNotebookLayout } from '@/hooks/useNotebookLayout';
 import { listarAuditoriaEmpresa, listarEventosAuditoriaEmpresa, type AuditoriaPaginada, type EventosAuditoriaPaginados, type FiltrosEventos } from '@/services/admin';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
-import { ExportarCsv } from './ExportarCsv';
+import { ExportarLista } from './ExportarLista';
 import { ExportarPlataforma } from './ExportarPlataforma';
 import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 
@@ -97,7 +97,7 @@ function AuditGridView({ view, empresaNome, audit, events, loading, error, page,
     <label>De <input className="app-text-input" type="date" value={filtros.de ?? ''} onChange={(event) => onFiltros({ ...filtros, de: event.target.value })} /></label>
     <label>Até <input className="app-text-input" type="date" value={filtros.ate ?? ''} onChange={(event) => onFiltros({ ...filtros, ate: event.target.value })} /></label>
     {!empresaId && user?.role === 'platform_admin' && <ExportarPlataforma tipo="auditoria" params={filtros as Record<string, string | undefined>} rotulo="Exportar eventos" />}
-    {empresaId && user?.role === 'platform_admin' && <ExportarCsv caminho={`/platform/admin/empresas/${empresaId}/auditoria/eventos/exportar`} params={filtros as Record<string, string | undefined>} comDadosPessoais={false} rotulo="Exportar eventos" />}
+    {empresaId && user?.role === 'platform_admin' && <ExportarLista caminho={`/platform/admin/empresas/${empresaId}/auditoria/eventos/exportar`} params={filtros as Record<string, string | undefined>} comDadosPessoais={false} rotulo="Exportar eventos" />}
   </div>;
   return <div className="admin-users-content">{heading}{filtroBarra}<AdminDataGrid columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;
 }

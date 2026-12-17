@@ -19,6 +19,7 @@ import { TurmaPainelService } from '../professor/turma-painel.service';
 import { RelatoriosService, type Arquivo } from './relatorios.service';
 import type { FiltrosAuditoria } from '../admin-audit.service';
 import { LgpdService } from '../lgpd/lgpd.service';
+import { formatoDeExportacao } from '../../common/pdf/pdf-tabela';
 
 type Req = { user: { userId: number } };
 /** `todas` vira null (todas as empresas); qualquer outro valor precisa ser um id inteiro positivo. */
@@ -36,10 +37,15 @@ const ParseEmpresaOuTodas = new (class implements PipeTransform<
 })();
 const sim = (valor?: string) => valor === '1' || valor === 'true';
 
-/** Envia o CSV como anexo, sem cache. */
+/** Envia o CSV ou PDF como anexo, sem cache. */
 export function enviar(resposta: FastifyReply, arquivo: Arquivo) {
   void resposta
-    .header('Content-Type', 'text/csv; charset=utf-8')
+    .header(
+      'Content-Type',
+      arquivo.nome.endsWith('.pdf')
+        ? 'application/pdf'
+        : 'text/csv; charset=utf-8',
+    )
     .header('Content-Disposition', `attachment; filename="${arquivo.nome}"`)
     .header('Cache-Control', 'no-store')
     .send(arquivo.conteudo);
@@ -61,12 +67,18 @@ export class RelatoriosController {
   async usuariosDaEscola(
     @Request() req: Req,
     @Query('dadosPessoais') dados: string | undefined,
+    @Query('formato') formato: string | undefined,
     @Res() resposta: FastifyReply,
   ) {
     const empresaId = await this.lgpd.empresaDoAdministrador(req.user.userId);
     enviar(
       resposta,
-      await this.relatorios.usuarios(empresaId, req.user.userId, sim(dados)),
+      await this.relatorios.usuarios(
+        empresaId,
+        req.user.userId,
+        sim(dados),
+        formatoDeExportacao(formato),
+      ),
     );
   }
 
@@ -78,11 +90,17 @@ export class RelatoriosController {
     @Request() req: Req,
     @Param('empresaId', ParseEmpresaOuTodas) empresaId: number | null,
     @Query('dadosPessoais') dados: string | undefined,
+    @Query('formato') formato: string | undefined,
     @Res() resposta: FastifyReply,
   ) {
     enviar(
       resposta,
-      await this.relatorios.usuarios(empresaId, req.user.userId, sim(dados)),
+      await this.relatorios.usuarios(
+        empresaId,
+        req.user.userId,
+        sim(dados),
+        formatoDeExportacao(formato),
+      ),
     );
   }
 
@@ -92,15 +110,17 @@ export class RelatoriosController {
   async auditoria(
     @Request() req: Req,
     @Param('empresaId', ParseEmpresaOuTodas) empresaId: number | null,
-    @Query() filtros: FiltrosAuditoria,
+    @Query() consulta: FiltrosAuditoria & { formato?: string },
     @Res() resposta: FastifyReply,
   ) {
+    const { formato, ...filtros } = consulta;
     enviar(
       resposta,
       await this.relatorios.auditoriaDaEmpresa(
         empresaId,
         req.user.userId,
         filtros,
+        formatoDeExportacao(formato),
       ),
     );
   }
@@ -113,8 +133,10 @@ export class RelatoriosController {
     @Request() req: Req,
     @Param('turmaId', ParseIntPipe) turmaId: number,
     @Query('dadosPessoais') dados: string | undefined,
+    @Query('formato') formato: string | undefined,
     @Res() resposta: FastifyReply,
   ) {
+    const tipo = formatoDeExportacao(formato);
     const relatorio = await this.painel.relatorioDaTurma(
       req.user.userId,
       turmaId,
@@ -127,6 +149,7 @@ export class RelatoriosController {
         req.user.userId,
         relatorio,
         sim(dados),
+        tipo,
       ),
     );
   }

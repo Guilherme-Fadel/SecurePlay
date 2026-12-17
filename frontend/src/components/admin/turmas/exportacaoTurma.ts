@@ -23,7 +23,7 @@ export const FORMATOS_ESCOLARES: Array<{ valor: FormatoEscolar; rotulo: string; 
   {
     valor: 'frequencia',
     rotulo: 'Frequência de atividade',
-    descricao: 'Dias com atividade de cada aluno no período, por semana ou por mês, com aulas concluídas, partidas e XP. Abre direto no Excel.',
+    descricao: 'Dias com atividade de cada aluno no período, por semana ou por mês, com aulas concluídas, partidas e XP. Em planilha (abre direto no Excel) ou em PDF para imprimir.',
   },
 ];
 

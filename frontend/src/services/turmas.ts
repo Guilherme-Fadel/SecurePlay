@@ -1,6 +1,6 @@
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
-import { baixarCsv } from './exportacao';
+import { baixarArquivo, baixarCsv } from './exportacao';
 import type { FaixaEtaria, NivelJogo } from '@/lib/nivelJogo';
 
 export interface TurmaResumo {
@@ -279,5 +279,5 @@ export function baixarModeloImportacao(turmaId: number): Promise<void> {
 
 /** R9: planilha da turma para o sistema da escola (`classroom`, `moodle` ou `frequencia`). */
 export function exportarParaEscola(turmaId: number, formato: 'classroom' | 'moodle' | 'frequencia', params: Record<string, string>): Promise<void> {
-  return baixarCsv(`/turmas/${turmaId}/exportar/${formato}`, params);
+  return baixarArquivo(`/turmas/${turmaId}/exportar/${formato}`, params);
 }

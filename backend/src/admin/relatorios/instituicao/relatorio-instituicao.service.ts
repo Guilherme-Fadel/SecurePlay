@@ -140,7 +140,7 @@ export class RelatorioInstituicaoService {
     empresaId: number,
     atorId: number,
     meses: MesesDoRelatorio,
-  ): Promise<Arquivo> {
+  ): Promise<Arquivo & { conteudo: string }> {
     const relatorio = await this.relatorio(empresaId, meses);
     await this.auditoria.registrar({
       empresaId,

@@ -3,7 +3,8 @@ import { AppButton } from '@/components/ui/buttons/AppButton';
 import { Modal } from '@/components/ui/modal';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { listarEmpresasPaginadas, type EmpresaAdministravel } from '@/services/admin';
-import { baixarCsv } from '@/services/exportacao';
+import { baixarArquivo, type FormatoExportacao } from '@/services/exportacao';
+import { EscolhaDeFormato, rotuloDoBotaoDeBaixar } from './EscolhaDeFormato';
 
 type Tipo = 'usuarios' | 'auditoria';
 const CAMINHO: Record<Tipo, string> = { usuarios: 'usuarios/exportar', auditoria: 'auditoria/eventos/exportar' };
@@ -48,19 +49,20 @@ function EscolherEmpresa({ empresaId, onChange }: { empresaId?: number; onChange
 
 /**
  * Exportação da gestão da plataforma: abre uma janela para escolher a empresa (ou todas) antes de
- * gerar o CSV. Cada empresa com linhas no arquivo recebe o registro da exportação na própria auditoria.
+ * gerar o CSV ou o PDF. Cada empresa com linhas no arquivo recebe o registro da exportação na própria auditoria.
  */
-export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV', empresaInicial }: { tipo: Tipo; params?: Record<string, string | undefined>; rotulo?: string; empresaInicial?: number }) {
+export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar', empresaInicial }: { tipo: Tipo; params?: Record<string, string | undefined>; rotulo?: string; empresaInicial?: number }) {
   const [aberto, setAberto] = useState(false);
   const [empresaId, setEmpresaId] = useState<number | undefined>(empresaInicial);
   const [incluir, setIncluir] = useState(false);
+  const [formato, setFormato] = useState<FormatoExportacao>('csv');
   const [baixando, setBaixando] = useState(false);
   const [erro, setErro] = useState(false);
   const baixar = async () => {
     setBaixando(true);
     setErro(false);
     try {
-      await baixarCsv(`/platform/admin/empresas/${empresaId ?? 'todas'}/${CAMINHO[tipo]}`, { ...params, ...(tipo === 'usuarios' && incluir ? { dadosPessoais: '1' } : {}) });
+      await baixarArquivo(`/platform/admin/empresas/${empresaId ?? 'todas'}/${CAMINHO[tipo]}`, { ...params, formato, ...(tipo === 'usuarios' && incluir ? { dadosPessoais: '1' } : {}) });
       setAberto(false);
     } catch {
       setErro(true);
@@ -74,12 +76,13 @@ export function ExportarPlataforma({ tipo, params, rotulo = 'Exportar CSV', empr
       <div className="exportar-plataforma">
         <p>Escolha de qual empresa exportar. Em &quot;Todas as empresas&quot;, o arquivo traz uma coluna com o nome de cada uma.</p>
         <EscolherEmpresa empresaId={empresaId} onChange={setEmpresaId} />
+        <EscolhaDeFormato valor={formato} onChange={setFormato} disabled={baixando} />
         {tipo === 'usuarios' && <label><input type="checkbox" checked={incluir} onChange={(event) => setIncluir(event.target.checked)} /> Incluir nomes e e-mails (sem isso, só apelidos)</label>}
-        <small>A exportação fica registrada na auditoria de cada empresa incluída.</small>
+        <small>A exportação fica registrada na auditoria de cada empresa incluída.{formato === 'pdf' ? ' O PDF traz até 2.000 linhas; para listas maiores, use o CSV.' : ''}</small>
         {erro && <small role="alert">Não foi possível exportar.</small>}
-        <div className="exportar-plataforma-acoes">
-          <AppButton disabled={baixando} onClick={() => baixar()}>{baixando ? 'Gerando…' : empresaId ? 'Exportar esta empresa' : 'Exportar todas'}</AppButton>
+        <div className="admin-console-setting-actions">
           <AppButton variant="ghost" disabled={baixando} onClick={() => setAberto(false)}>Cancelar</AppButton>
+          <AppButton disabled={baixando} onClick={() => baixar()}>{baixando ? 'Gerando…' : `${rotuloDoBotaoDeBaixar(formato)}${empresaId ? '' : ' de todas'}`}</AppButton>
         </div>
       </div>
     </Modal>

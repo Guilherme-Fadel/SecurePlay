@@ -1,4 +1,10 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import { csvCom } from '../../../common/utils/csv';
 import { Between, DataSource } from 'typeorm';
 import { pode } from '../../../auth/permissoes';
 import { Role } from '../../../auth/roles.enum';
@@ -13,6 +19,10 @@ import {
 import { AdminAuditService } from '../../admin-audit.service';
 import type { Arquivo } from '../relatorios.service';
 import {
+  formatoDeExportacao,
+  pdfDeTabela,
+} from '../../../common/pdf/pdf-tabela';
+import {
   agrupamento,
   type AlunoExportado,
   type AtividadeComNota,
@@ -24,8 +34,8 @@ import {
   periodoDaExportacao,
   type Periodo,
   planilhaClassroom,
-  planilhaFrequencia,
   planilhaMoodle,
+  tabelaFrequencia,
   separadorMoodle,
 } from './exportacao-escolar.regras';
 
@@ -41,6 +51,8 @@ export interface ConsultaExportacao {
   separador?: string;
   /** Frequência: `semana` (padrão) ou `mes`. */
   agrupar?: string;
+  /** `csv` (padrão) ou `pdf`; PDF só na frequência (Classroom e Moodle são para importar). */
+  arquivo?: string;
   /** Relógio da exportação (testes); padrão: agora. */
   agora?: Date;
 }
@@ -71,16 +83,31 @@ export class ExportacaoEscolarService {
       formato === 'moodle' ? separadorMoodle(consulta.separador) : ',';
     const modo =
       formato === 'frequencia' ? agrupamento(consulta.agrupar) : 'semana';
+    const arquivo = formatoDeExportacao(consulta.arquivo);
+    if (arquivo === 'pdf' && formato !== 'frequencia')
+      throw new BadRequestException('PDF disponível só para a frequência');
     const ator = await this.acesso.carregarAtor(atorId);
     if (!pode(ator, 'turma.exportar'))
       throw new ForbiddenException('Acesso indisponível');
     const turma = await this.acesso.assertPodeVerTurma(ator, turmaId);
 
     const alunos = await this.alunos(turma.id);
-    let conteudo: string;
+    let conteudo: string | Buffer;
     if (formato === 'frequencia') {
       const frequencia = await this.frequencia(alunos, periodo);
-      conteudo = planilhaFrequencia(alunos, frequencia, periodo, modo);
+      const tabela = tabelaFrequencia(alunos, frequencia, periodo, modo);
+      const dia = (chave: string) => chave.split('-').reverse().join('/');
+      conteudo =
+        arquivo === 'pdf'
+          ? await pdfDeTabela({
+              titulo: `Frequência de atividade · ${turma.nome}`,
+              contexto: [
+                `De ${dia(periodo.deKey)} a ${dia(periodo.ateKey)} (horário de Brasília), dias com atividade por ${modo === 'mes' ? 'mês' : 'semana'}`,
+                'Documento com nomes de alunos: guarde e descarte com cuidado.',
+              ],
+              ...tabela,
+            })
+          : csvCom(tabela.cabecalho, tabela.linhas);
     } else {
       const atividades = await this.atividades(turma.id, alunos, periodo);
       conteudo =
@@ -98,10 +125,14 @@ export class ExportacaoEscolarService {
         tipo: `turma:${turma.id}:${formato}`,
         linhas: alunos.length,
         dados_pessoais: true,
+        formato: arquivo,
         periodo: { de: periodo.deKey, ate: periodo.ateKey },
       },
     });
-    return { nome: nomeDoArquivo(turma.id, formato, periodo), conteudo };
+    return {
+      nome: nomeDoArquivo(turma.id, formato, periodo, arquivo),
+      conteudo,
+    };
   }
 
   /** Alunos ativos e não anonimizados da turma, em ordem de nome. */

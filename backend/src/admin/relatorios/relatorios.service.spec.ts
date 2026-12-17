@@ -38,7 +38,12 @@ describe('RelatoriosService', () => {
         empresaId: 5,
         atorId: 9,
         acao: 'relatorio.exportado',
-        detalhes: { tipo: 'usuarios', linhas: 1, dados_pessoais: false },
+        detalhes: {
+          tipo: 'usuarios',
+          linhas: 1,
+          dados_pessoais: false,
+          formato: 'csv',
+        },
       }),
     );
   });
@@ -67,11 +72,31 @@ describe('RelatoriosService', () => {
     expect(registrar).toHaveBeenCalledWith(
       expect.objectContaining({
         empresaId: 5,
-        detalhes: { tipo: 'usuarios', linhas: 2, dados_pessoais: false },
+        detalhes: {
+          tipo: 'usuarios',
+          linhas: 2,
+          dados_pessoais: false,
+          formato: 'csv',
+        },
       }),
     );
     expect(registrar).toHaveBeenCalledWith(
       expect.objectContaining({ empresaId: 7 }),
+    );
+  });
+
+  it('em PDF: arquivo .pdf, perfil por extenso e formato na auditoria', async () => {
+    const { service, registrar } = servico([usuario]);
+    const arquivo = await service.usuarios(5, 9, false, 'pdf');
+    expect(arquivo.nome).toMatch(/^usuarios-\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(Buffer.isBuffer(arquivo.conteudo)).toBe(true);
+    expect((arquivo.conteudo as Buffer).subarray(0, 5).toString()).toBe(
+      '%PDF-',
+    );
+    expect(registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detalhes: expect.objectContaining({ formato: 'pdf' }) as unknown,
+      }),
     );
   });
 

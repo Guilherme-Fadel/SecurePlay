@@ -284,21 +284,21 @@ export const CABECALHO_FREQUENCIA_FIM = [
   'XP no período',
 ] as const;
 
-/** Frequência de atividade para o Excel em português: BOM, `;` e CRLF. */
-export function planilhaFrequencia(
+/** Linhas da frequência (as mesmas no CSV e no PDF). */
+export function tabelaFrequencia(
   alunos: AlunoExportado[],
   frequencia: Map<number, FrequenciaDoAluno>,
   periodo: Periodo,
   modo: Agrupamento,
-): string {
+): { cabecalho: string[]; linhas: unknown[][] } {
   const faixas = faixasDoPeriodo(periodo, modo);
-  return csvCom(
-    [
+  return {
+    cabecalho: [
       ...CABECALHO_FREQUENCIA_INICIO,
       ...faixas.map((f) => f.rotulo),
       ...CABECALHO_FREQUENCIA_FIM,
     ],
-    alunos.map((aluno) => {
+    linhas: alunos.map((aluno) => {
       const dados = frequencia.get(aluno.id);
       const dias = [...(dados?.dias ?? [])];
       const porFaixa = new Map<string, number>();
@@ -316,7 +316,15 @@ export function planilhaFrequencia(
         dados?.xp ?? 0,
       ];
     }),
-  );
+  };
+}
+
+/** Frequência de atividade para o Excel em português: BOM, `;` e CRLF. */
+export function planilhaFrequencia(
+  ...args: Parameters<typeof tabelaFrequencia>
+): string {
+  const { cabecalho, linhas } = tabelaFrequencia(...args);
+  return csvCom(cabecalho, linhas);
 }
 
 /** Nome do arquivo sem dados pessoais: só o id da turma, o formato e o período. */
@@ -324,11 +332,12 @@ export function nomeDoArquivo(
   turmaId: number,
   formato: FormatoEscolar,
   periodo: Periodo,
+  extensao: 'csv' | 'pdf' = 'csv',
 ): string {
   const tipo = {
     classroom: 'notas-classroom',
     moodle: 'notas-moodle',
     frequencia: 'frequencia',
   }[formato];
-  return `turma-${turmaId}-${tipo}-${periodo.deKey}-a-${periodo.ateKey}.csv`;
+  return `turma-${turmaId}-${tipo}-${periodo.deKey}-a-${periodo.ateKey}.${extensao}`;
 }

@@ -48,6 +48,7 @@ export class ExportacaoEscolarController {
         ate: texto(consulta.ate),
         separador: texto(consulta.separador),
         agrupar: texto(consulta.agrupar),
+        arquivo: texto(consulta.formato),
       }),
     );
   }
