@@ -135,6 +135,7 @@
 
 .collectible-card-art { display: grid; place-items: center; height: 130px; border-radius: 14px; background: var(--admin-console-soft); overflow: hidden; }
 .collectible-card-art .chr-thumb { width: 100%; height: 100%; }
+.collectible-card-art .cole-art--fallback { display: grid; place-items: center; border-radius: 12px; color: var(--admin-console-muted); font-size: 24px; font-weight: 800; }
 .collectible-card-art.is-strip { display: block; height: auto; border-radius: 0; background: none; overflow: visible; }
 .collectible-card-art.is-strip .chr-thumb { height: auto; }
 /* No tema do card o nome sobe para a linha do botão de publicar/arquivar: o botão não cobre a decoração da faixa. */
@@ -194,21 +195,23 @@
 .collectible-import-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* Celular: miniaturas em duas colunas, como a grade do computador em escala menor (era um cartão por
-   linha, uma lista longa). Vale também para Conquistas, que usam a mesma grade. */
+   linha, uma lista longa). Vale também para Conquistas, que usam a mesma grade. O cartão mostra só arte,
+   nome, raridade e situação; o resto (encaixe, preço, regra, selos) fica no registro aberto. */
 @media (max-width: 720px) {
   .collectible-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }
   .collectible-card-cell.is-strip { grid-column: 1 / -1; }
   .collectible-card { gap: 6px; padding: 8px; border-radius: 14px; }
   .collectible-card.is-new { min-height: 0; gap: 4px; }
-  .collectible-card-art { height: 88px; border-radius: 10px; }
-  .collectible-card-name { padding-right: 30px; font-size: 13px; }
-  .collectible-card-cell.is-strip .collectible-card-name { min-height: 28px; padding-right: 32px; }
+  .collectible-card-art { height: 96px; border-radius: 10px; }
+  .collectible-card-art .chr-thumb { display: grid; place-items: center; }
+  .collectible-card-name { display: -webkit-box; overflow: hidden; font-size: 13px; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .collectible-card-cell:not(.is-strip) .collectible-card-name { padding-right: 0; }
+  .collectible-card-cell.is-strip .collectible-card-name { min-height: 28px; padding-right: 32px; text-align: left; }
+  .collectible-card-cell.is-strip .collectible-card-tags { justify-content: flex-start; }
   .collectible-card-info { gap: 4px; }
-  .collectible-card-tags, .collectible-card-badges { gap: 4px; }
-  .collectible-card-tags > *, .collectible-card-badges > * { font-size: 10px; }
-  .collectible-card-slot { font-size: 11px; }
-  .collectible-card-price { font-size: 13px; }
+  .collectible-card-tags { justify-content: center; gap: 4px; }
+  .collectible-card-tags > * { font-size: 10px; }
+  .collectible-card-slot, .collectible-card-price, .collectible-card-badges, .achievement-card-rule { display: none; }
   .collectible-card-toggle { top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 9px; }
   .collectible-card-toggle svg { width: 14px; height: 14px; }
-  .achievement-card-rule { display: -webkit-box; overflow: hidden; font-size: 11px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 }
