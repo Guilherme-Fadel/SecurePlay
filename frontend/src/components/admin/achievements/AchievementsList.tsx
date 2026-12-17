@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
@@ -73,12 +74,14 @@ export function AchievementsList({ onCreate, onEdit }: { onCreate: () => void; o
     <section className="collectible-list" aria-busy={feed.loading}>
       <div className="collectible-bar">
         <AppSearchInput label="Buscar conquistas" value={search} placeholder="Buscar conquistas" onChange={(event) => setSearch(event.target.value)} />
-        <div className="collectible-chips" role="group" aria-label="Filtrar por coleção">
-          {chips.map((option) => <button key={option.value || 'all'} type="button" className={cn('collectible-chip', option.value === (query.category ?? '') && 'is-active')} aria-pressed={option.value === (query.category ?? '')} onClick={() => change({ type: option.value })}>{option.label}</button>)}
-        </div>
-        <AppSelect className="collectible-status-select" aria-label="Estado" value={query.status ?? ''} onChange={(event) => change({ status: event.target.value })}>
-          {STATUS_FILTERS.map((option) => <option key={option.value || 'all'} value={option.value}>{option.label}</option>)}
-        </AppSelect>
+        <AppFiltrosCompactos ativos={(query.category ? 1 : 0) + (query.status ? 1 : 0)} onLimpar={() => change({ type: '', status: '' })}>
+          <div className="collectible-chips" role="group" aria-label="Filtrar por coleção">
+            {chips.map((option) => <button key={option.value || 'all'} type="button" className={cn('collectible-chip', option.value === (query.category ?? '') && 'is-active')} aria-pressed={option.value === (query.category ?? '')} onClick={() => change({ type: option.value })}>{option.label}</button>)}
+          </div>
+          <AppSelect className="collectible-status-select" aria-label="Estado" value={query.status ?? ''} onChange={(event) => change({ status: event.target.value })}>
+            {STATUS_FILTERS.map((option) => <option key={option.value || 'all'} value={option.value}>{option.label}</option>)}
+          </AppSelect>
+        </AppFiltrosCompactos>
       </div>
       <AchievementGrid feed={feed} busy={busy} emptyText={emptyText} onCreate={onCreate} onEdit={onEdit} onToggle={(entry) => void toggle(entry)} />
     </section>

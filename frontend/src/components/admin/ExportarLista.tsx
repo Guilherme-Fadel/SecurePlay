@@ -8,8 +8,17 @@ import { EscolhaDeFormato, rotuloDoBotaoDeBaixar } from './EscolhaDeFormato';
  * Exporta uma lista em CSV (planilha) ou PDF (para imprimir). Por padrão leva só apelidos; nomes e
  * e-mails só saem se a pessoa marcar, e cada exportação fica registrada na auditoria da escola.
  */
-export function ExportarLista({ caminho, params, comDadosPessoais = true, rotulo = 'Exportar' }: { caminho: string; params?: Record<string, string | undefined>; comDadosPessoais?: boolean; rotulo?: string }) {
-  const [aberto, setAberto] = useState(false);
+export function ExportarLista({ caminho, params, comDadosPessoais = true, rotulo = 'Exportar', controle }: {
+  caminho: string;
+  params?: Record<string, string | undefined>;
+  comDadosPessoais?: boolean;
+  rotulo?: string;
+  /** Janela aberta por fora (ex.: item de um menu "Mais ações"): sem o botão próprio. */
+  controle?: { aberto: boolean; onFechar: () => void };
+}) {
+  const [abertoAqui, setAbertoAqui] = useState(false);
+  const aberto = controle ? controle.aberto : abertoAqui;
+  const setAberto = (valor: boolean) => { if (controle) { if (!valor) controle.onFechar(); } else setAbertoAqui(valor); };
   const [formato, setFormato] = useState<FormatoExportacao>('csv');
   const [incluir, setIncluir] = useState(false);
   const [baixando, setBaixando] = useState(false);
@@ -27,7 +36,7 @@ export function ExportarLista({ caminho, params, comDadosPessoais = true, rotulo
     }
   };
   return <>
-    <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setIncluir(false); setAberto(true); }}>{rotulo}</AppButton>
+    {!controle && <AppButton variant="secondary" size="control" onClick={() => { setErro(false); setIncluir(false); setAberto(true); }}>{rotulo}</AppButton>}
     <Modal open={aberto} onClose={() => { if (!baixando) setAberto(false); }} title={rotulo} maxWidth="520px">
       <div className="exportar-plataforma">
         <EscolhaDeFormato valor={formato} onChange={setFormato} disabled={baixando} />

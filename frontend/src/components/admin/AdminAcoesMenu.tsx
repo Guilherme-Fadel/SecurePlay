@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { ChevronDown, Menu } from 'lucide-react';
 import { useEnvio } from '@/hooks/useEnvio';
 
 /** Uma opção do menu: ação (onSelect) ou link (to, abre em nova aba se `novaAba`). */
@@ -34,7 +34,12 @@ function deslocamento(alvo: HTMLElement): { x: number; y: number } {
  * Coluna "Ações" das listas do console: um botão só (ícone de menu) que abre as opções da linha.
  * Padrão do console: nada de vários botões por linha. Teclado: setas, Home/End, Enter, Esc.
  */
-export function AdminAcoesMenu({ rotulo, acoes }: { rotulo: string; acoes: Array<AcaoDoMenu | false | null | undefined> }) {
+export function AdminAcoesMenu({ rotulo, acoes, texto }: {
+  rotulo: string;
+  acoes: Array<AcaoDoMenu | false | null | undefined>;
+  /** Botão com texto (ex.: "Mais ações" na barra de uma lista), no lugar do ícone da linha. */
+  texto?: string;
+}) {
   const itens = acoes.filter((a): a is AcaoDoMenu => Boolean(a));
   const comuns = itens.filter((a) => !a.perigo);
   const perigosas = itens.filter((a) => a.perigo);
@@ -125,12 +130,12 @@ export function AdminAcoesMenu({ rotulo, acoes }: { rotulo: string; acoes: Array
   };
 
   return <>
-    <button ref={botao} type="button" className="admin-grid-icon-action admin-acoes-botao" aria-label={`Ações de ${rotulo}`} title="Ações"
+    <button ref={botao} type="button" className={texto ? 'app-button app-button--secondary app-button--control admin-acoes-botao admin-acoes-botao-texto' : 'admin-grid-icon-action admin-acoes-botao'} aria-label={texto ? undefined : `Ações de ${rotulo}`} title={texto ? undefined : 'Ações'}
       disabled={enviando} aria-busy={enviando || undefined}
       aria-haspopup="menu" aria-expanded={aberto} aria-controls={aberto ? id : undefined}
       onClick={() => setAberto((a) => !a)}
       onKeyDown={(event) => { if (event.key === 'ArrowDown' && !aberto) { event.preventDefault(); setAberto(true); } }}>
-      <Menu size={16} aria-hidden="true" />
+      {texto ? <><span>{texto}</span><ChevronDown size={15} aria-hidden="true" /></> : <Menu size={16} aria-hidden="true" />}
     </button>
     {aberto && alvo && createPortal(<div ref={painel} id={id} role="menu" aria-label={`Ações de ${rotulo}`} className="admin-acoes-menu"
       style={{ position: 'fixed', top: posicao?.top ?? -9999, left: posicao?.left ?? -9999, width: LARGURA, maxHeight: posicao?.maxHeight }}

@@ -1,4 +1,5 @@
 import { atualizarUsuarioAdministrativo, obterPropriosDadosPlataforma, type UpdateAdminUser } from '@/services/convites';
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { AdminFeedback } from './console/AdminFeedback';
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Ban, Copy, Eye, KeyRound, Pencil, Plus, RotateCcw, ShieldAlert, UsersRound, X } from 'lucide-react';
@@ -316,20 +317,21 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           ? { key: 'edit', label: 'Abrir', className: 'admin-grid-icon-column', render: (usuario) => <button type="button" className="admin-grid-icon-action" aria-label={`Abrir ${usuario.name}`} title={`Abrir ${usuario.name}`} onClick={() => openUser(usuario)}><Eye size={16} aria-hidden="true" /></button> }
           : { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (usuario) => <button type="button" className="admin-grid-icon-action" aria-label={`Editar ${usuario.name}`} title={`Editar ${usuario.name}`} onClick={() => openUser(usuario)}><Pencil size={16} aria-hidden="true" /></button> }, ...columns.filter((column) => column.key !== 'actions')] : columns} rows={usuarios.items} rowKey={(usuario) => usuario.id} loading={loading} error={loadError ? 'Não foi possível carregar os usuários.' : undefined} onRetry={query.refetch} empty="Nenhum usuário corresponde aos filtros." toolbar={<AdminListToolbar actions={consoleMode && !somenteLeitura ? <>{plataformaGlobal ? <ExportarPlataforma tipo="usuarios" /> : <ExportarLista caminho={empresaId ? `/platform/admin/empresas/${empresaId}/usuarios/exportar` : '/admin/empresa/usuarios/exportar'} />}<Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/pessoas/convites/novo` : '/admin/pessoas/convites/novo'}><Plus size={16} />Novo</Link></> : undefined}>
           <AppSearchInput label="Buscar usuários" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar nome, usuário, e-mail ou apelido" />
-          <AppSelect aria-label="Filtrar usuários" value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}>
-            <option value="">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option>
-          </AppSelect>
-          <AppSelect aria-label="Filtrar usuários por perfil" value={papelFiltro} onChange={(event) => { setPapelFiltro(event.target.value as typeof papelFiltro); setPage(1); }}>
-            <option value="">Todos os perfis</option><option value="user">Alunos</option><option value="teacher">Professores</option><option value="coordinator">Coordenação</option><option value="admin">Administradores</option>
-          </AppSelect>
-          {(turmas.data?.items.length ?? 0) > 0 && <AppSelect aria-label="Filtrar usuários por turma" value={turmaFiltro} onChange={(event) => { setTurmaFiltro(event.target.value); setPage(1); }}>
-            <option value="">Todas as turmas</option><option value="nenhuma">Sem turma</option>
-            {turmas.data?.items.map((turma) => <option key={turma.id} value={String(turma.id)}>{turma.nome}</option>)}
-          </AppSelect>}
-          <AppSelect aria-label="Ordenar usuários por nome" value={sort} onChange={(event) => { setSort(event.target.value as 'asc' | 'desc'); setPage(1); }}>
-            <option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option>
-          </AppSelect>
-          {(search || status || sort !== 'asc' || turmaFiltro || papelFiltro) && <AppButton variant="ghost" size="sm" onClick={() => { setSearch(''); setStatus(''); setSort('asc'); setTurmaFiltro(''); setPapelFiltro(''); setPage(1); }}>Limpar filtros</AppButton>}
+          <AppFiltrosCompactos ativos={(status ? 1 : 0) + (papelFiltro ? 1 : 0) + (turmaFiltro ? 1 : 0) + (sort !== 'asc' ? 1 : 0)} limparNaLinha={Boolean(search || status || sort !== 'asc' || turmaFiltro || papelFiltro)} onLimpar={() => { setSearch(''); setStatus(''); setSort('asc'); setTurmaFiltro(''); setPapelFiltro(''); setPage(1); }}>
+            <AppSelect aria-label="Filtrar usuários" value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}>
+              <option value="">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option>
+            </AppSelect>
+            <AppSelect aria-label="Filtrar usuários por perfil" value={papelFiltro} onChange={(event) => { setPapelFiltro(event.target.value as typeof papelFiltro); setPage(1); }}>
+              <option value="">Todos os perfis</option><option value="user">Alunos</option><option value="teacher">Professores</option><option value="coordinator">Coordenação</option><option value="admin">Administradores</option>
+            </AppSelect>
+            {(turmas.data?.items.length ?? 0) > 0 && <AppSelect aria-label="Filtrar usuários por turma" value={turmaFiltro} onChange={(event) => { setTurmaFiltro(event.target.value); setPage(1); }}>
+              <option value="">Todas as turmas</option><option value="nenhuma">Sem turma</option>
+              {turmas.data?.items.map((turma) => <option key={turma.id} value={String(turma.id)}>{turma.nome}</option>)}
+            </AppSelect>}
+            <AppSelect aria-label="Ordenar usuários por nome" value={sort} onChange={(event) => { setSort(event.target.value as 'asc' | 'desc'); setPage(1); }}>
+              <option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option>
+            </AppSelect>
+          </AppFiltrosCompactos>
         </AdminListToolbar>} footer={!loading && !loadError ? consoleMode
           ? <AdminGridPagination page={page} pageSize={recordsPerPage} total={usuarios.total} totalPages={usuarios.totalPages} ariaLabel="Paginação de usuários" onPageChange={setPage} onPageSizeChange={(size) => { setRecordsPerPage(size); setPage(1); }} />
           : <><span className="admin-grid-total">{usuarios.total} registros</span><AdminPagination page={page} totalPages={usuarios.totalPages} ariaLabel="Paginação de usuários" onPageChange={setPage} /></> : null} />}

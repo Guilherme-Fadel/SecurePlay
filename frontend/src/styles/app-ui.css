@@ -1321,3 +1321,28 @@ textarea.app-text-input:read-only {
 .app-button[aria-busy='true'] {
   cursor: progress;
 }
+
+/* Filtros compactos (AppFiltrosCompactos): no celular, um botão no lugar da fileira de filtros. */
+.app-filtros-botao {
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: var(--app-control-height, 40px);
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--app-control-border, var(--dashboard-border));
+  border-radius: 10px;
+  background: var(--dashboard-surface);
+  color: var(--dashboard-text);
+  cursor: pointer;
+  font-family: var(--font-family-ui);
+  font-size: 13px;
+  font-weight: 700;
+}
+.app-filtros-botao.is-active { border-color: rgba(var(--primary-rgb), .45); color: var(--primary); }
+.app-filtros-botao:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.app-filtros-contagem { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 11px; line-height: 1; }
+.app-filtros-painel { display: grid; gap: 12px; }
+.app-filtros-painel > * { width: 100%; max-width: none; min-width: 0; }
+.app-filtros-painel :is([role='group'], .app-filtros-grupo) { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-filtros-acoes { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }

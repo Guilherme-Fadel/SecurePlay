@@ -288,3 +288,9 @@
 }
 .hall-empty-pet { width: 34%; opacity: .55; }
 .hall-empty-copy { margin: 0; color: var(--dashboard-muted, var(--sp-black)); font-size: clamp(18px, 5cqi, 30px); }
+
+/* Uma coluna (celular e tablet, até 900 px de conteúdo): o palco vazio só repetia o "Ainda não há
+   participantes" do placar e empurrava o placar para baixo da dobra. Com gente no palco ele continua. */
+@container rank-v (max-width: 900px) {
+  .hall:has(> .hall-stage--empty) { display: none; }
+}

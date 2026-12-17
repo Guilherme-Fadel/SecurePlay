@@ -1,4 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react';
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
@@ -91,16 +92,18 @@ function TurmasDaEscola({ escopo, plataforma }: { escopo: EscopoTurmas; platafor
         empty={mensagemVazia(busca, ano, situacao)}
         toolbar={<AdminListToolbar actions={podeEstrutura(escopo) ? <NovaTurma escopo={escopo} plataforma={plataforma} /> : undefined}>
           <AppSearchInput label="Buscar turmas" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(1); }} placeholder="Buscar pelo nome da turma" />
-          {plataforma?.filtroEmpresa}
-          <AppSelect aria-label="Filtrar por ano letivo" value={ano} onChange={(event) => { setAno(event.target.value); setPage(1); }}>
-            <option value="">Todos os anos</option>
-            {anosLetivos().map((item) => <option key={item} value={String(item)}>{item}</option>)}
-          </AppSelect>
-          <AppSelect aria-label="Filtrar por situação" value={situacao} onChange={(event) => { setSituacao(event.target.value as typeof situacao); setPage(1); }}>
-            <option value="ativa">Ativas</option>
-            <option value="arquivada">Arquivadas</option>
-            <option value="">Todas</option>
-          </AppSelect>
+          <AppFiltrosCompactos ativos={(plataforma?.empresaId ? 1 : 0) + (ano ? 1 : 0) + (situacao !== 'ativa' ? 1 : 0)} onLimpar={() => { setAno(''); setSituacao('ativa'); setPage(1); }}>
+            {plataforma?.filtroEmpresa}
+            <AppSelect aria-label="Filtrar por ano letivo" value={ano} onChange={(event) => { setAno(event.target.value); setPage(1); }}>
+              <option value="">Todos os anos</option>
+              {anosLetivos().map((item) => <option key={item} value={String(item)}>{item}</option>)}
+            </AppSelect>
+            <AppSelect aria-label="Filtrar por situação" value={situacao} onChange={(event) => { setSituacao(event.target.value as typeof situacao); setPage(1); }}>
+              <option value="ativa">Ativas</option>
+              <option value="arquivada">Arquivadas</option>
+              <option value="">Todas</option>
+            </AppSelect>
+          </AppFiltrosCompactos>
         </AdminListToolbar>}
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de turmas" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />

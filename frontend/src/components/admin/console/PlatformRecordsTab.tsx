@@ -7,8 +7,8 @@ import { AdminDataGrid, type AdminDataGridColumn } from './AdminDataGrid';
 import { AdminListToolbar, AdminPageHeader } from '../AdminListLayout';
 import { AdminGridPagination } from './AdminGridPagination';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
-import { AppButton } from '@/components/ui/buttons/AppButton';
 import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useSomenteLeitura } from '@/hooks/useSomenteLeitura';
@@ -107,10 +107,11 @@ export function PlatformRecordsTab({ resource, empresaId, companyFilter }: { res
     {message && <AdminFeedback variant={messageError ? 'error' : 'success'}>{message}</AdminFeedback>}
     <AdminDataGrid columns={columns} rows={query.data?.items ?? []} rowKey={(row) => row.id} selectedKey={selectedId} onSelectRow={(row) => setSelectedId(row.id)} onOpenRow={resource === 'users' || resource === 'pilots' ? open : undefined} loading={query.loading} error={query.error ? 'Não foi possível carregar os registros.' : undefined} onRetry={query.refetch}
       toolbar={<AdminListToolbar actions={<>{resource === 'users' && !somenteLeitura && <ExportarPlataforma tipo="usuarios" empresaInicial={empresaId} />}{resource === 'audit-events' && !somenteLeitura && <ExportarPlataforma tipo="auditoria" rotulo="Exportar eventos" empresaInicial={empresaId} />}{newPath && <Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/${newPath}` : `/admin/${newPath}`}><Plus size={16} />Novo</Link>}</>}><AppSearchInput label="Buscar registros" value={search} placeholder="Buscar registros" onChange={(event) => setSearch(event.target.value)} />
-        {companyFilter}
-        {resource === 'users' && <AppSelect aria-label="Filtrar usuários" value={state.status} onChange={(event) => setState((previous) => ({ ...previous, status: event.target.value, page: 1 }))}><option value="">Todos os status</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option></AppSelect>}
-        <AppSelect aria-label="Ordenar registros" value={state.sort} onChange={(event) => setState((previous) => ({ ...previous, sort: event.target.value, page: 1 }))}><option value="">Mais recentes</option><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></AppSelect>
-        {(search || state.status || state.sort) && <AppButton variant="ghost" size="sm" onClick={() => { setSearch(''); setState((previous) => ({ ...previous, search: '', status: '', sort: '', page: 1 })); }}>Limpar filtros</AppButton>}
+        <AppFiltrosCompactos ativos={(empresaId ? 1 : 0) + (state.status ? 1 : 0) + (state.sort ? 1 : 0)} limparNaLinha={Boolean(search || state.status || state.sort)} onLimpar={() => { setSearch(''); setState((previous) => ({ ...previous, search: '', status: '', sort: '', page: 1 })); }}>
+          {companyFilter}
+          {resource === 'users' && <AppSelect aria-label="Filtrar usuários" value={state.status} onChange={(event) => setState((previous) => ({ ...previous, status: event.target.value, page: 1 }))}><option value="">Todos os status</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option></AppSelect>}
+          <AppSelect aria-label="Ordenar registros" value={state.sort} onChange={(event) => setState((previous) => ({ ...previous, sort: event.target.value, page: 1 }))}><option value="">Mais recentes</option><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></AppSelect>
+        </AppFiltrosCompactos>
       </AdminListToolbar>}
       footer={<AdminGridPagination page={state.page} pageSize={state.pageSize} total={query.data?.total ?? 0} totalPages={query.data?.totalPages ?? 0} loading={query.loading} onPageChange={(page) => setState((previous) => ({ ...previous, page }))} onPageSizeChange={(pageSize) => setState((previous) => ({ ...previous, pageSize, page: 1 }))} />}
     />

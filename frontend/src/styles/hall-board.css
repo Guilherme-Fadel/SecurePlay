@@ -299,3 +299,14 @@
   .sb-row { transition: none; }
   .sb-skel { animation: none; }
 }
+
+/* ---------- Celular: só as abas da categoria; o resto no botão Filtros (AppFiltrosCompactos) ---------- */
+.sb-filters.is-compacto .sb-row2 { flex-wrap: nowrap; align-items: flex-end; }
+.sb-filters.is-compacto .sb-tabs { flex: 1 1 auto; min-width: 0; }
+.app-filtros-botao.sb-filtros-botao { height: 36px; margin: 0 0 6px auto; padding: 0 10px; border: 2px solid var(--app-line-color); border-radius: 999px; background: var(--rk-card); color: var(--rk-text); font-size: 12px; font-weight: 800; }
+.app-filtros-botao.sb-filtros-botao.is-active { background: var(--rk-text); color: var(--rk-card); }
+.app-filtros-botao.sb-filtros-botao .app-filtros-contagem { background: var(--sp-yellow); color: var(--sp-black); }
+.sb-filtro-campo { display: grid; gap: 6px; color: var(--rk-muted, var(--text-secondary)); font-size: 12px; font-weight: 800; }
+.app-filtros-painel .sb-seg { width: 100%; }
+.app-filtros-painel .sb-seg button { flex: 1 1 0; }
+.app-filtros-painel .sb-per { order: 0; width: 100%; margin: 0; padding: 0; flex-wrap: wrap; }

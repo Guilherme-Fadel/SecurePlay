@@ -365,3 +365,17 @@
   .chr-side .cole-tabs { position: static; flex: none; margin: 0; padding: 0; background: none; }
   .chr-shop-body { min-height: 0; flex: 1 1 auto; margin: -6px; padding: 6px 6px 10px; overflow-y: auto; overscroll-behavior: contain; }
 }
+
+/* Prévia estreita (celular): as 6 cores viram uma fileira de bonequinhos, em vez de uma lista que
+   ocupava meia tela antes das peças. O nome da cor continua para leitor de tela e no title. */
+@container (max-width: 399px) {
+  .chr-base-list { flex-direction: row; gap: 6px; }
+  .chr-base-list > li { display: flex; flex: 1 1 0; min-width: 0; }
+  .chr-base-btn { position: relative; min-height: 48px; justify-content: center; padding: 6px 0; gap: 0; border-radius: 12px; }
+  .chr-base-pet { width: 30px; }
+  .chr-base-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Escolhida = fundo escuro; o check sai. O ícone de carregando fica no canto enquanto troca. */
+  .chr-base-mark { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; }
+  .chr-base-mark > svg { width: 14px; height: 14px; }
+  .chr-base-btn.is-selected .chr-base-mark { display: none; }
+}

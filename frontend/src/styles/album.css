@@ -399,6 +399,23 @@
   .al-state-pet { width: 80px; }
 }
 
+/* Celular: topo mais baixo (título, "Quase lá!" e cartões menores), para as coleções aparecerem
+   sem precisar rolar tanto. O texto de apoio do "Quase lá!" sai; o título já diz o que é. */
+@container album-v (max-width: 759px) {
+  .al-title { font-size: 34px; }
+  .al-lead { margin-top: 4px; font-size: 14px; }
+  .al-panel { margin-top: 14px; }
+  .al-band { padding-block: 14px; }
+  .al-band-head { flex-wrap: nowrap; align-items: center; margin-bottom: 10px; }
+  .al-band-title { font-size: 28px; }
+  .al-band-head p { display: none; }
+  .al-band-toggle { flex: 0 0 auto; min-height: 36px; padding: 0 12px; font-size: 12px; }
+  .al-almost-card { flex-basis: min(240px, 78%); padding: 8px; }
+  .al-almost-box { width: 76px; height: 76px; border-radius: 16px; }
+  .al-almost-name { font-size: 14px; }
+  .al-sec-head { margin-top: 22px; }
+}
+
 @container album-v (max-width: 360px) {
   .al-fan { width: 96px; min-height: 96px; }
   .al-almost-card { flex-basis: 88%; }
