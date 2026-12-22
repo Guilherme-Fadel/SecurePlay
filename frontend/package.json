@@ -69,7 +69,7 @@
     "an-array-of-english-words": "^2.0.0",
     "dictionary-pt": "^4.0.0",
     "eslint": "^9.39.5",
-    "globals": "^17.12.0",
+    "globals": "^17.15.0",
     "tailwindcss": "4.1.12",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.69.0",
