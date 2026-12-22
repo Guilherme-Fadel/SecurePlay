@@ -324,7 +324,11 @@ async function openMysql2Dump(cfg) {
   const p = conn.promise();
   await p.query("SET SESSION time_zone = '+00:00'");
   await p.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-  await p.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+  // O TiDB não aceita ", READ ONLY" junto do snapshot; lá o snapshot sozinho já é consistente.
+  await p.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY').catch(async (erro) => {
+    if (erro.code !== 'ER_PARSE_ERROR') throw erro;
+    await p.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+  });
   return {
     db: {
       meta: async (sql, params) => (await p.query(sql, params))[0],
