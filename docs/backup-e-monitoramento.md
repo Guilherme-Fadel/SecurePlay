@@ -149,7 +149,12 @@ Localmente, o Sentry do backend inicia antes de o Nest ler o `.env`. Para testar
   checagem falhar por tempo prolongado, o Render tira a instância do ar e a reinicia. Um
   monitor externo gratuito (UptimeRobot, Better Stack) apontado para
   `https://<api>/health` avisa quando a API ou o banco caem. Esse monitor também mantém
-  o Render Free acordado, o que consome as horas grátis do mês.
+  o Render Free acordado, o que consome as horas grátis do mês: um serviço ligado o mês
+  todo usa cerca de 744 h das 750 h, então só funciona com **um** serviço Free no
+  workspace do Render. Acordada, a API roda os jobs (notificações de hora em hora,
+  resumos por e-mail, retenção LGPD) no horário, e o primeiro acesso não espera o boot.
+  Configuração usada: monitor HTTP(s) em `https://<api>.onrender.com/health`, intervalo
+  de 5 minutos, alerta por e-mail.
 
 ## 6. Backup lógico do MySQL
 
@@ -192,6 +197,30 @@ backup não deve ficar no ambiente da API. Rode a partir de uma máquina confiá
 Node 22. Para automatizar, use um agendador (cron local, GitHub Actions com os segredos
 no repositório privado ou Render Cron Job, que é pago) que tenha acesso ao MySQL.
 Frequência sugerida: diária, com teste de restauração semanal.
+
+### Automático (GitHub Actions)
+
+O workflow `.github/workflows/backup-banco.yml` roda todo domingo às 03:00 de Brasília
+(06:00 UTC) e também pelo botão **Run workflow** na aba Actions. Ele:
+
+1. faz o backup cifrado do banco com `mysql2` e envia arquivo e manifesto ao bucket;
+2. roda o `restore-test` num MySQL 8.4 descartável do próprio runner (nunca no banco
+   real), conferindo tabelas e linhas com o manifesto;
+3. apaga os arquivos locais. Nenhum backup vira artifact, porque o repositório é público.
+
+O GitHub só roda agendamentos da branch padrão: o workflow passa a valer quando a
+developer for promovida para a main. Se algum segredo faltar, o job falha logo no
+começo dizendo qual.
+
+Segredos do repositório (*Settings → Secrets and variables → Actions*):
+
+| Segredo | Valor |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Os mesmos do Render (TiDB). |
+| `BACKUP_ENCRYPTION_KEY` | Saída de `node scripts/backup-mysql.cjs gen-key`. Guarde também fora do GitHub: sem ela nenhum backup abre. |
+| `BACKUP_S3_BUCKET` | Bucket dos backups (de preferência só para isso, veja "Bucket" abaixo). |
+| `BACKUP_AWS_REGION` | Região do bucket, ex.: `us-east-1`. |
+| `BACKUP_AWS_ACCESS_KEY_ID`, `BACKUP_AWS_SECRET_ACCESS_KEY` | Usuário IAM só com `s3:PutObject` em `arn:aws:s3:::<bucket>/backups/*`. Não use as chaves da API. |
 
 ### Teste de restauração
 

@@ -1,0 +1,89 @@
+name: Backup do banco
+
+# Backup semanal cifrado do banco (TiDB) para o S3, seguido de um teste de restauração
+# num MySQL descartável do próprio runner. Detalhes em docs/backup-e-monitoramento.md.
+# O GitHub só roda agendamentos a partir da branch padrão (main).
+on:
+  schedule:
+    # Domingo 06:00 UTC = 03:00 em Brasília, fora do horário de aula.
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Forks não têm os segredos; o job só roda no repositório original.
+    if: github.repository == 'Guilherme-Fadel/SecurePlay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: restore-test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -prestore-test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # O repositório é público: nenhum arquivo de backup vira artifact, e o script
+      # só imprime nomes de tabela e contagens.
+      BACKUP_METHOD: mysql2
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_SSL: 'true'
+      DB_SSL_REJECT_UNAUTHORIZED: 'true'
+      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      S3_BUCKET_NAME: ${{ secrets.BACKUP_S3_BUCKET }}
+      AWS_REGION: ${{ secrets.BACKUP_AWS_REGION }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+      S3_FORCE_PATH_STYLE: 'false'
+      # Teste de restauração no MySQL do runner, nunca no banco real.
+      RESTORE_DB_HOST: 127.0.0.1
+      RESTORE_DB_PORT: '3306'
+      RESTORE_DB_USER: root
+      RESTORE_DB_PASSWORD: restore-test
+      RESTORE_DB_SSL: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Confere os segredos
+        run: |
+          faltando=""
+          for nome in DB_HOST DB_PORT DB_USER DB_PASSWORD DB_NAME BACKUP_ENCRYPTION_KEY BACKUP_S3_BUCKET AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [ -n "${!nome}" ] || faltando="$faltando $nome"
+          done
+          if [ -n "$faltando" ]; then
+            echo "::error::Segredos não configurados:$faltando (ver docs/backup-e-monitoramento.md)"
+            exit 1
+          fi
+      - name: Instala dependências
+        run: npm ci --omit=dev --ignore-scripts
+      - name: Backup cifrado e envio ao S3
+        run: node scripts/backup-mysql.cjs backup
+      - name: Teste de restauração
+        run: node scripts/backup-mysql.cjs restore-test
+      - name: Apaga os arquivos locais
+        if: always()
+        run: rm -rf backups
