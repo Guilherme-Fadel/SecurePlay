@@ -96,17 +96,17 @@ html:has(.landing) { scroll-behavior: smooth; }
 .lp-jr-title { color: var(--sp-blue); font-size: clamp(48px, 6.2vw, 82px); }
 .lp-jr-lead { max-width: 520px; margin: 22px auto 0; font-size: 18px; line-height: 1.5; }
 /* Cartão e mapa presos juntos, centralizados; o .lp-jr-run dá o curso da rolagem. */
-.lp-jr-pin { position: sticky; top: 24px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, calc((100vh - 96px) * .789)); justify-content: center; align-items: center; gap: 56px; margin-top: 56px; }
+.lp-jr-pin { position: sticky; top: 24px; display: grid; grid-template-columns: minmax(0, clamp(340px, 30vw, 440px)) minmax(0, calc((100vh - 96px) * .789)); justify-content: center; align-items: start; gap: clamp(40px, 4vw, 64px); margin-top: 56px; }
 .lp-jr-run { height: 1700px; }
 .lp-jr-map { position: relative; width: 100%; aspect-ratio: 600 / 760; overflow: hidden; border-radius: 44px; background: var(--sp-yellow); }
-.lp-jr-card { padding: 22px 24px 24px; border: 3px solid var(--sp-black); border-radius: 22px; background: var(--sp-paper); box-shadow: 0 7px 0 var(--sp-black); }
-.lp-jr-card-terr { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 2px solid var(--sp-sand); font-size: 15px; font-weight: 800; }
-.lp-jr-card-terr img { width: 34px; height: auto; }
-.lp-jr-card-stop { display: flex; flex-direction: column; min-height: 300px; padding-top: 16px; animation: lp-jr-card-in .35s ease-out; }
-.lp-jr-card-art { display: block; width: 104px; height: auto; margin-bottom: 10px; }
-.lp-jr-card h3 { font-size: 28px; font-weight: 800; line-height: 1.1; }
-.lp-jr-card p { margin-top: 8px; font-size: 16px; line-height: 1.45; }
-.lp-jr-card small { display: block; margin-top: auto; padding-top: 14px; color: var(--sp-muted); font-size: 13px; font-weight: 700; }
+.lp-jr-card { display: flex; flex-direction: column; padding: 26px 28px 28px; border: 3px solid var(--sp-black); border-radius: 22px; background: var(--sp-paper); box-shadow: 0 7px 0 var(--sp-black); }
+.lp-jr-card-terr { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 2px solid var(--sp-sand); font-size: 17px; font-weight: 800; }
+.lp-jr-card-terr img { width: 42px; height: auto; }
+.lp-jr-card-stop { display: flex; min-height: clamp(330px, 44vh, 440px); flex-direction: column; padding-top: clamp(20px, 4vh, 40px); animation: lp-jr-card-in .35s ease-out; }
+.lp-jr-card-art { display: block; width: clamp(120px, 20vh, 190px); height: auto; margin-bottom: 18px; }
+.lp-jr-card h3 { font-size: clamp(28px, 2.4vw, 36px); font-weight: 800; line-height: 1.1; }
+.lp-jr-card p { margin-top: 12px; font-size: 18px; line-height: 1.45; }
+.lp-jr-card small { display: block; margin-top: auto; padding-top: 18px; color: var(--sp-muted); font-size: 14px; font-weight: 700; }
 @keyframes lp-jr-card-in { from { opacity: 0; } }
 .lp-jr-land { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lp-jr-fade { transition: opacity .4s; }
@@ -221,17 +221,17 @@ html:has(.landing) { scroll-behavior: smooth; }
 /* Até 900 px: o mapa da jornada fica preso no topo, com uma linha de status. */
 @media (max-width: 900px) {
   .lp-jr { padding-top: 80px; padding-bottom: 80px; }
-  .lp-jr-pin { z-index: 4; top: 0; grid-template-columns: minmax(0, calc(52vh * .789)); gap: 10px; margin-top: 24px; padding: 10px 0 12px; background: var(--sp-cream); }
+  .lp-jr-pin { z-index: 4; top: 0; grid-template-columns: minmax(0, calc(64svh * .789)); gap: 10px; margin: 24px calc(8px - var(--lp-gutter)) 0; padding: 10px 0 12px; background: var(--sp-cream); }
   .lp-jr-run { height: 1000px; }
   .lp-jr-map { border-radius: 32px; }
-  .lp-jr-card { order: 1; padding: 12px 14px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--sp-black); }
+  .lp-jr-card { order: 1; display: block; padding: 12px 14px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--sp-black); }
   .lp-jr-card-terr { display: none; }
   .lp-jr-card-stop { display: grid; min-height: 0; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; padding-top: 0; }
   .lp-jr-card-art { grid-row: span 2; width: 48px; margin: 0; }
+  .lp-jr-card .lp-jr-bar { margin-top: 10px; }
   .lp-jr-card h3 { font-size: 17px; }
   .lp-jr-card p { display: none; }
   .lp-jr-card small { margin-top: 2px; padding-top: 0; font-size: 12px; }
-  .lp-jr-card .lp-jr-bar { margin-top: 10px; }
   .lp-jr-stage { padding: 4px 8px; font-size: 9px; }
   .lp-jr-pill { padding: 3px 8px; font-size: 9px; }
   .lp-jr-label { padding: 4px 7px; font-size: 10px; }
