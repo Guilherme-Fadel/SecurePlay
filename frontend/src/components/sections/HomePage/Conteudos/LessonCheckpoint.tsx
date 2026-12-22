@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { formatXp } from './lessonContext';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 const COUNT_DURATION_MS = 900;
 
 /** Conta de 0 até o XP informado pelo servidor; com movimento reduzido, mostra o valor direto. */
 function useCountUp(target: number) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMovimentoReduzido();
   const [shown, setShown] = useState(reduceMotion ? target : 0);
   useEffect(() => {
     if (reduceMotion || target <= 0) {

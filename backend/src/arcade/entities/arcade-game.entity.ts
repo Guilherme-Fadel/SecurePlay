@@ -9,6 +9,13 @@ export enum ArcadeGameType {
   PHISHING = 'phishing',
   DATA_CLASSIFY = 'data_classify',
   CLIENT_ONLY = 'client_only',
+  /** Palavra Secreta: partida diária conferida no servidor, sem ficha. */
+  PALAVRA = 'palavra',
+}
+
+/** Jogos que debitam ficha por partida. A Palavra Secreta é diária e gratuita. */
+export function spendsToken(type: ArcadeGameType): boolean {
+  return type !== ArcadeGameType.CLIENT_ONLY && type !== ArcadeGameType.PALAVRA;
 }
 @Entity()
 export class ArcadeGame {

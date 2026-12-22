@@ -7,6 +7,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { Roles } from '../../auth/roles.decorator';
+import { papeisCom } from '../../auth/permissoes';
 import { Role } from '../../auth/roles.enum';
 import { UsuarioAtividadeService } from './usuario-atividade.service';
 
@@ -42,7 +43,7 @@ export class AdminUsuarioAtividadeController {
 
 /** Mesma leitura para a plataforma, na instituição escolhida. */
 @Controller('platform/admin/empresas/:empresaId')
-@Roles(Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('plataforma.ler'))
 export class PlatformUsuarioAtividadeController {
   constructor(private readonly service: UsuarioAtividadeService) {}
 
@@ -60,5 +61,17 @@ export class PlatformUsuarioAtividadeController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     return this.service.resumoDoUsuario(empresaId, id);
+  }
+}
+
+/** Último acesso dos usuários listados na visão de todas as instituições (só plataforma). */
+@Controller('platform/admin')
+@Roles(...papeisCom('plataforma.ler'))
+export class PlatformAcessosGlobaisController {
+  constructor(private readonly service: UsuarioAtividadeService) {}
+
+  @Get('acessos-usuarios')
+  acessos(@Query('ids') ids?: string) {
+    return this.service.acessosDosUsuarios(null, idsDaQuery(ids));
   }
 }

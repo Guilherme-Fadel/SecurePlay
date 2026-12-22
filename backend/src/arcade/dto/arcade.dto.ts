@@ -1,5 +1,6 @@
 import {
   IsArray,
+  Max,
   IsInt,
   IsOptional,
   IsString,
@@ -10,7 +11,12 @@ import {
   ValidateNested,
   ArrayMaxSize,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import {
+  PALAVRA_MAX_ATTEMPTS,
+  PALAVRA_WORD_LENGTH,
+  normalizePalavraWord,
+} from '../games/palavra-words';
 export class StartRunParamsDto {
   @IsString()
   @MaxLength(40)
@@ -63,4 +69,24 @@ export class SubmitRunDto {
   @ValidateNested({ each: true })
   @Type(() => DataAnswerDto)
   dataAnswers?: DataAnswerDto[];
+}
+/** Normaliza acentos e caixa antes de validar; textos longos nem chegam a ser normalizados. */
+function normalizeGuess({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' && value.length <= 32
+    ? normalizePalavraWord(value)
+    : value;
+}
+export class PalavraGuessDto {
+  @Transform(normalizeGuess)
+  @IsString()
+  @MaxLength(PALAVRA_WORD_LENGTH)
+  @Matches(new RegExp(`^[A-Z]{${PALAVRA_WORD_LENGTH}}$`), {
+    message: `guess deve ter ${PALAVRA_WORD_LENGTH} letras, sem números ou símbolos.`,
+  })
+  guess: string;
+  /** Índice da tentativa (0 a 5) que o aluno está enviando; protege reenvio e ordem. */
+  @IsInt()
+  @Min(0)
+  @Max(PALAVRA_MAX_ATTEMPTS - 1)
+  attempt: number;
 }

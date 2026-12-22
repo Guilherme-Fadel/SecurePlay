@@ -22,6 +22,7 @@ import {
   withSeasonXpTransaction,
 } from './credit-season-xp';
 import { createDailyCheckinDraft } from './daily-checkin';
+import { isDuplicateKeyError } from './duplicate-key';
 
 export interface CompletionDraft<T> {
   result: T;
@@ -97,19 +98,62 @@ export class ActivityCompletionService
       context: { createdAt: Date; seasonId: string },
     ) => Promise<CompletionDraft<T>>,
   ): Promise<T> {
-    const { record, checkin } = await withSeasonXpTransaction(
+    let outcome: {
+      record: ActivityCompletion;
+      checkin: ActivityCompletion | null;
+    };
+    try {
+      outcome = await this.completeInTransaction(
+        usuarioId,
+        type,
+        activityId,
+        action,
+      );
+    } catch (error) {
+      // Se um envio concorrente gravou primeiro, devolve o resultado dele (sem XP em dobro).
+      if (!isDuplicateKeyError(error) || typeof activityId === 'function')
+        throw error;
+      const replayed = await this.replay<T>(usuarioId, type, activityId);
+      if (!replayed) throw error;
+      return replayed;
+    }
+    const { record, checkin } = outcome;
+    // O SQL já confirmou o resultado; indisponibilidade posterior fica na outbox.
+    await Promise.all([
+      this.deliverWithinBudget(record.id),
+      ...(checkin ? [this.deliverWithinBudget(checkin.id)] : []),
+    ]);
+    return record.result as T;
+  }
+
+  private completeInTransaction<T extends object>(
+    usuarioId: number,
+    type: ActivityType,
+    activityId: number | ((createdAt: Date) => number),
+    action: (
+      manager: EntityManager,
+      context: { createdAt: Date; seasonId: string },
+    ) => Promise<CompletionDraft<T>>,
+  ): Promise<{
+    record: ActivityCompletion;
+    checkin: ActivityCompletion | null;
+  }> {
+    return withSeasonXpTransaction(
       this.source.getRepository(UsuarioStats),
       usuarioId,
       async (manager, seasonId, createdAt) => {
         const resolvedActivityId =
           typeof activityId === 'function' ? activityId(createdAt) : activityId;
         const repository = manager.getRepository(ActivityCompletion);
+        // FOR UPDATE: no TiDB a leitura simples usa o snapshot do início da transação
+        // e não veria a conclusão de um envio concorrente (clique duplo, reenvio).
         const existing = await repository.findOne({
           where: {
             usuario_id: usuarioId,
             activity_type: type,
             activity_id: resolvedActivityId,
           },
+          lock: { mode: 'pessimistic_write' },
         });
         if (existing) return { record: existing, checkin: null };
         const draft = await action(manager, { createdAt, seasonId });
@@ -145,6 +189,7 @@ export class ActivityCompletionService
               activity_type: 'checkin',
               activity_id: checkinId,
             },
+            lock: { mode: 'pessimistic_write' },
           });
           if (!checkin) {
             const draft = await createDailyCheckinDraft(
@@ -176,12 +221,6 @@ export class ActivityCompletionService
         return { record, checkin };
       },
     );
-    // O SQL já confirmou o resultado; indisponibilidade posterior fica na outbox.
-    await Promise.all([
-      this.deliverWithinBudget(record.id),
-      ...(checkin ? [this.deliverWithinBudget(checkin.id)] : []),
-    ]);
-    return record.result as T;
   }
 
   async flushPending(): Promise<void> {

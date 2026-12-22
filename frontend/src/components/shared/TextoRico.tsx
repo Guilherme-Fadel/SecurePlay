@@ -18,10 +18,11 @@ function Trechos({ trechos }: { trechos: TrechoTexto[] }) {
   );
 }
 
-export function TextoRico({ texto, className }: { texto: string; className?: string }) {
+/** `ouvir`: marca o texto para o botão "Ouvir" (lido por parágrafo e item de lista). */
+export function TextoRico({ texto, className, ouvir }: { texto: string; className?: string; ouvir?: boolean }) {
   const blocos = lerTextoRico(texto);
   return (
-    <div className={className}>
+    <div className={className} data-ouvir={ouvir ? '' : undefined}>
       {blocos.map((bloco, i) =>
         bloco.tipo === 'paragrafo' ? (
           <p key={i}><Trechos trechos={bloco.trechos} /></p>

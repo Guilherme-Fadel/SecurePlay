@@ -21,6 +21,13 @@ import { S3Service } from '../s3/s3.service';
 import { PublicarDto, SalvarRascunhoDto } from './admin-aulas.dto';
 import { AuditoriaAulas, aulaTravada, rascunhoDa } from './admin-aulas.suporte';
 import { conferirArquivos, sincronizarQuiz } from './publicacao-apoio';
+import { idsDeHabilidades } from '../bncc/bncc.regras';
+import {
+  conferirHabilidades,
+  copiarMarcas,
+  gravarMarcas,
+  marcasDaVersao,
+} from '../bncc/bncc-marcas';
 
 const CONFLITO =
   'Esta aula foi alterada em outra aba ou por outra pessoa. Recarregue para ver a versão mais recente.';
@@ -48,13 +55,21 @@ export class AdminAulasPublicacaoService {
 
   async salvarRascunho(atorId: number, aulaId: number, dto: SalvarRascunhoDto) {
     const documento = this.validar(aulaId, dto.documento);
+    const bncc =
+      dto.bncc === undefined ? undefined : idsDeHabilidades(dto.bncc);
     const salvo = await this.dataSource.transaction(async (manager) => {
-      await aulaTravada(manager, aulaId);
+      const aula = await aulaTravada(manager, aulaId);
       const repo = manager.getRepository(AulaVersao);
       const rascunho = await rascunhoDa(manager, aulaId, true);
       if (!rascunho) {
         if (dto.revisao !== 0) throw new ConflictException(CONFLITO);
-        return repo.save(
+        // O rascunho novo parte da versão no ar: herda as habilidades dela,
+        // inclusive as já desativadas no catálogo.
+        const doAr = aula.versao_publicada_id
+          ? await marcasDaVersao(manager, aula.versao_publicada_id)
+          : [];
+        if (bncc) await conferirHabilidades(manager, bncc, doAr);
+        const novo = await repo.save(
           repo.create({
             aula_id: aulaId,
             status: StatusVersao.RASCUNHO,
@@ -63,12 +78,22 @@ export class AdminAulasPublicacaoService {
             criado_por_id: atorId,
           }),
         );
+        await gravarMarcas(manager, novo.id, bncc ?? doAr);
+        return novo;
       }
       if (rascunho.revisao !== dto.revisao) {
         throw new ConflictException({
           message: CONFLITO,
           revisao: rascunho.revisao,
         });
+      }
+      if (bncc) {
+        await conferirHabilidades(
+          manager,
+          bncc,
+          await marcasDaVersao(manager, rascunho.id),
+        );
+        await gravarMarcas(manager, rascunho.id, bncc);
       }
       rascunho.conteudo = documento;
       rascunho.revisao += 1;
@@ -236,6 +261,8 @@ export class AdminAulasPublicacaoService {
               criado_por_id: atorId,
             }),
           );
+      // As habilidades da BNCC são da versão: voltam junto com o conteúdo.
+      await copiarMarcas(manager, origem.id, salvo.id);
       await this.auditoria.registrar(
         manager,
         atorId,

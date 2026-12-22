@@ -18,6 +18,7 @@ import { UploadController } from './s3/upload.controller';
 import { UiAssetsController } from './s3/ui-assets.controller';
 import { GamificationModule } from '../common/gamification/gamification.module';
 import { TurmaModule } from '../turma/turma.module';
+import { CertificadoModule } from '../certificado/certificado.module';
 import { aulaVersaoProviders } from './aula-versao/aula-versao.providers';
 import { AdminAulasController } from './admin-aulas/admin-aulas.controller';
 import { AdminAulasService } from './admin-aulas/admin-aulas.service';
@@ -25,6 +26,16 @@ import { AdminAulasPublicacaoService } from './admin-aulas/admin-aulas-publicaca
 import { AuditoriaAulas } from './admin-aulas/admin-aulas.suporte';
 import { AdminModulosService } from './admin-aulas/admin-modulos.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
+import { AdminBnccController } from './bncc/admin-bncc.controller';
+import { BnccTurmaController } from './bncc/bncc-turma.controller';
+import { BnccService } from './bncc/bncc.service';
+import { BnccTurmaService } from './bncc/bncc-turma.service';
+import {
+  PlanosController,
+  PlanosDaTurmaController,
+} from './plano-aula/planos.controller';
+import { PlanosService } from './plano-aula/planos.service';
+import { PlanosVinculosService } from './plano-aula/planos-vinculos.service';
 
 @Module({
   imports: [
@@ -34,6 +45,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     NotificationModule,
     GamificationModule,
     TurmaModule,
+    CertificadoModule,
   ],
   controllers: [
     ModuloController,
@@ -42,6 +54,10 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     UploadController,
     UiAssetsController,
     AdminAulasController,
+    AdminBnccController,
+    BnccTurmaController,
+    PlanosController,
+    PlanosDaTurmaController,
   ],
   providers: [
     ...moduloProviders,
@@ -58,6 +74,10 @@ import { AdminAuditService } from '../admin/admin-audit.service';
     AdminAulasService,
     AdminAulasPublicacaoService,
     AdminModulosService,
+    BnccService,
+    BnccTurmaService,
+    PlanosService,
+    PlanosVinculosService,
   ],
   exports: [ModuloService, AulaService, S3Service],
 })

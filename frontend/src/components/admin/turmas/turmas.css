@@ -30,21 +30,10 @@
 .turma-detalhe-titulo h1 { margin: 0; font-size: var(--admin-title-size); overflow-wrap: anywhere; }
 .turma-detalhe-titulo > span:not(.turma-status) { color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
 
-.turma-abas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--admin-console-border); }
-.turma-abas a {
-  flex: 0 0 auto;
-  padding: 10px 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--admin-console-muted);
-  font-size: var(--font-label);
-  font-weight: 700;
-  text-decoration: none;
-}
-.turma-abas a.is-active { border-bottom-color: var(--primary); color: var(--admin-console-text); }
-.turma-abas a:focus-visible { outline: var(--app-focus-ring); outline-offset: -2px; }
 
 .turma-form { display: grid; gap: 16px; max-width: 900px; }
-.turma-archive {
+.turma-archive,
+.turma-jogos {
   display: grid;
   gap: 8px;
   max-width: 900px;
@@ -53,8 +42,8 @@
   border-radius: 10px;
   background: var(--admin-console-surface);
 }
-.turma-archive h2 { margin: 0; font-size: 15px; }
-.turma-archive p { margin: 0; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.turma-archive h2, .turma-jogos h2 { margin: 0; font-size: 15px; }
+.turma-archive p, .turma-jogos > p { margin: 0; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
 .turma-archive .app-button { justify-self: start; }
 
 /* Jornada: usada pelo professor em sala, no celular ou tablet. */
@@ -159,7 +148,7 @@
 .turma-aula-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .turma-item-error { display: flex; align-items: center; gap: 6px; flex-basis: 100%; margin: 0; color: var(--danger); font-size: var(--admin-copy-size); }
 
-/* Vence .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap (160px), que corta o nome do professor. */
+/* Vence .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap: largura estável para o nome do professor. */
 .admin-data-grid-toolbar .admin-list-toolbar.turma-professores-toolbar > .app-select-wrap { flex: 0 1 280px; min-width: min(240px, 100%); }
 
 .turma-catalogo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -193,4 +182,75 @@
 .turma-aviso-field { max-width: none; }
 .turma-aviso-field small { color: var(--admin-console-muted); }
 .turma-aviso-field small.turma-aviso-erro { color: var(--danger); font-weight: 600; }
+.turma-exportar-datas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
+.turma-exportar-datas > small { grid-column: 1 / -1; }
 .turma-aviso-texto { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.4; }
+
+/* Tarefas da turma: mesma grade do console; progresso com a barra do painel. */
+.turma-tarefa-info { display: grid; gap: 2px; min-width: 0; }
+.turma-tarefa-info .turma-link { overflow-wrap: anywhere; }
+.turma-tarefa-info small, .turma-tarefa-progresso small { color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.turma-tarefa-progresso { display: grid; gap: 4px; min-width: 120px; }
+.turma-tarefa-detalhe { display: grid; gap: 14px; }
+.turma-tarefa-detalhe p { margin: 0; }
+.turma-tarefa-instrucao { padding: 10px 12px; border-radius: 8px; background: var(--admin-console-soft); font-size: var(--admin-copy-size); white-space: pre-line; overflow-wrap: anywhere; }
+.turma-tarefa-alunos { max-height: min(46vh, 420px); overflow-y: auto; }
+.turma-tarefa-alunos li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.turma-tarefa-alunos li strong { font-size: 13px; overflow-wrap: anywhere; }
+.turma-tarefa-alunos li small { grid-column: 1 / -1; color: var(--admin-console-muted); font-size: 12px; }
+.turma-status.turma-tarefa-status.is-no_prazo { background: var(--success-soft); color: var(--success); }
+.turma-status.turma-tarefa-status.is-atrasada { background: var(--warning-soft); color: var(--warning); }
+.turma-status.turma-tarefa-status.is-pendente { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }
+
+/* Desafio da semana: cartão do atual/próximos com a barra do painel; anteriores em lista. */
+.turma-desafio { display: grid; gap: 16px; }
+.turma-desafio-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.turma-desafio-topo .turma-hint { flex: 1 1 280px; max-width: 640px; }
+.turma-desafio-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.turma-desafio-card { display: grid; gap: 12px; align-content: start; padding: 16px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); }
+.turma-desafio-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.turma-desafio-card-topo strong { font-size: 15px; overflow-wrap: anywhere; }
+.turma-desafio-historico { display: grid; gap: 8px; }
+.turma-desafio-subtitulo { margin: 0; font-size: 15px; font-weight: 700; }
+.turma-desafio-item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.turma-status.turma-desafio-status { white-space: nowrap; }
+.turma-status.turma-desafio-status.is-concluido { background: var(--success-soft); color: var(--success); }
+.turma-status.turma-desafio-status.is-nao_batido, .turma-status.turma-desafio-status.is-cancelado { background: rgba(148, 163, 184, .16); color: var(--admin-console-muted); }
+
+/* Responsáveis do aluno: blocos espaçados, botão de cadastro ao lado do e-mail e rodapé separado. */
+.responsaveis-dialog { display: grid; gap: 14px; }
+.responsaveis-dialog > p { margin: 0; }
+.responsaveis-detalhe { display: block; margin-top: 4px; color: var(--admin-console-muted); font-size: var(--admin-copy-size); }
+.responsaveis-form { display: grid; gap: 7px; font-size: 12px; }
+.responsaveis-form-rotulo { color: var(--admin-console-text); font-weight: 600; }
+.responsaveis-form-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.responsaveis-form-linha > .app-text-input { flex: 1 1 260px; min-width: 0; }
+.responsaveis-form small { color: var(--admin-console-muted); }
+.responsaveis-rodape { padding-top: 14px; border-top: 1px solid var(--admin-console-border); }
+@media (max-width: 600px) {
+  .responsaveis-form-linha > .admin-console-setting-actions { width: 100%; }
+}
+
+/* Ao vivo (J5): campos lado a lado no diálogo e lista de acerto por pergunta. */
+.turma-ao-vivo-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.turma-ao-vivo-perguntas { max-height: min(40vh, 360px); overflow-y: auto; }
+.turma-ao-vivo-perguntas li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 4px; }
+.turma-ao-vivo-perguntas li strong { font-size: 13px; overflow-wrap: anywhere; }
+.turma-ao-vivo-perguntas li > .turma-painel-barra, .turma-ao-vivo-perguntas li small { grid-column: 1 / -1; }
+.turma-ao-vivo-perguntas li small { color: var(--admin-console-muted); font-size: 12px; overflow-wrap: anywhere; }
+
+/* Celular: as ações do módulo (plano de aula, abrir, remover) descem para a linha de baixo e o título fica inteiro. */
+@media (max-width: 560px) {
+  .turma-modulo-header { flex-wrap: wrap; }
+  .turma-modulo-header h3 { flex-basis: calc(100% - 80px); }
+  .turma-modulo-header > .turma-modulo-acoes { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
+}
+
+/* Abas Tarefas, Alunos e Professores são lista: a grade ocupa o resto da tela (mesmo com poucos
+   registros) e rola por dentro, como Turmas. No celular a lista cresce com a página. */
+.admin-console-content.is-list-page > .turma-detalhe { gap: 16px; }
+.admin-console-content.is-list-page > .turma-detalhe > section { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; gap: 8px; }
+@media (max-width: 720px) {
+  .admin-console-content.is-list-page > .turma-detalhe > section { flex: none; }
+  .admin-data-grid-toolbar .admin-list-toolbar.turma-professores-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; max-width: none; }
+}

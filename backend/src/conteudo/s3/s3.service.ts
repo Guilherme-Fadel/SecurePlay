@@ -9,7 +9,12 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
-import { extensionForUpload, isCompanyLogoKey } from './upload-policy';
+import {
+  extensionForUpload,
+  isCompanyLogoKey,
+  isForbiddenGetKey,
+  isMediaKey,
+} from './upload-policy';
 
 @Injectable()
 export class S3Service {
@@ -59,13 +64,19 @@ export class S3Service {
     });
   }
 
+  /**
+   * `s3://<bucket>/<chave>` vira URL assinada só para chaves de mídia
+   * (`MEDIA_KEY_PREFIXES`): uma referência gravada no banco nunca assina `backups/`
+   * nem qualquer outro prefixo do bucket.
+   */
   async resolveImageUrl(source: string | null): Promise<string | null> {
     if (!source?.startsWith('s3://')) return source;
     const prefix = `s3://${this.bucketName}/`;
-    if (!source.startsWith(prefix) || source.length === prefix.length) {
+    const key = source.slice(prefix.length);
+    if (!source.startsWith(prefix) || !isMediaKey(key)) {
       throw new BadRequestException('Referência de imagem S3 inválida');
     }
-    return this.generatePresignedGetUrl(source.slice(prefix.length));
+    return this.generatePresignedGetUrl(key);
   }
 
   async resolveCompanyLogoUrl(
@@ -190,10 +201,13 @@ export class S3Service {
     );
   }
 
+  /** URL de leitura assinada; `backups/` e caminhos com `.`/`..` são recusados sempre. */
   async generatePresignedGetUrl(
     key: string,
     expiresIn = 3600,
   ): Promise<string> {
+    if (isForbiddenGetKey(key))
+      throw new BadRequestException('Chave S3 não permitida');
     const cacheKey = `${key}\u0000${expiresIn}`;
     const cached = this.signedGetUrlCache.get(cacheKey);
     if (cached && cached.refreshAt > Date.now()) return cached.url;

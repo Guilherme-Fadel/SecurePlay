@@ -1,4 +1,4 @@
-import { PhishingHandler } from './phishing.handler';
+import { PhishingHandler, parametrosPhishing } from './phishing.handler';
 import {
   PhishingSample,
   PhishingKind,
@@ -71,6 +71,7 @@ describe('PhishingHandler', () => {
     persisted.explanation = 'Explicação persistida pela escola.';
     const query = {
       where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([persisted]),
@@ -205,5 +206,125 @@ describe('PhishingHandler', () => {
     const run = await handler.buildRun();
     const result = handler.correct(run.answerKey, { phishingAnswers: [] });
     expect(result.score).toBe(0);
+  });
+});
+
+describe('PhishingHandler.difficultiesFor', () => {
+  it('abre os níveis difíceis conforme o aluno avança', () => {
+    expect(PhishingHandler.difficultiesFor(0)).toEqual(['iniciante']);
+    expect(PhishingHandler.difficultiesFor(4)).toEqual([
+      'iniciante',
+      'intermediario',
+    ]);
+    expect(PhishingHandler.difficultiesFor(9)).toContain('avancado');
+  });
+
+  describe('pickSamples', () => {
+    class Exposto extends PhishingHandler {
+      escolher(count: number) {
+        return this.pickSamples(count);
+      }
+    }
+    /** Repositório falso: cada chamada a getMany devolve o próximo lote e guarda os filtros usados. */
+    function repositorio(lotes: PhishingSample[][]) {
+      const chamadas: Array<{
+        filtros: Record<string, unknown>;
+        limite?: number;
+      }> = [];
+      const createQueryBuilder = () => {
+        const atual: { filtros: Record<string, unknown>; limite?: number } = {
+          filtros: {},
+        };
+        const builder = {
+          where: () => builder,
+          andWhere: (_sql: string, params: Record<string, unknown>) => {
+            Object.assign(atual.filtros, params);
+            return builder;
+          },
+          orderBy: () => builder,
+          limit: (n: number) => {
+            atual.limite = n;
+            return builder;
+          },
+          getMany: () => {
+            chamadas.push(atual);
+            return Promise.resolve(lotes.shift() ?? []);
+          },
+        };
+        return builder;
+      };
+      return {
+        repo: { createQueryBuilder } as unknown as Repository<PhishingSample>,
+        chamadas,
+      };
+    }
+    it('usa só o nível liberado quando há amostras suficientes', async () => {
+      const { repo, chamadas } = repositorio([
+        [sample(1, true, []), sample(2, false, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(2);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 2]);
+      expect(chamadas).toHaveLength(1);
+    });
+    it('completa com o restante do banco sem repetir as já escolhidas', async () => {
+      const { repo, chamadas } = repositorio([
+        [sample(1, true, [])],
+        [sample(5, false, []), sample(6, true, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(3);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 5, 6]);
+      expect(chamadas[1]).toEqual({
+        filtros: { excluir: [1] },
+        limite: 2,
+      });
+    });
+    it('devolve o que houver quando o banco tem menos que o pedido', async () => {
+      const { repo } = repositorio([
+        [sample(1, true, [])],
+        [sample(2, false, [])],
+      ]);
+      const escolhidas = await new Exposto(repo).escolher(10);
+      expect(escolhidas.map((s) => s.id)).toEqual([1, 2]);
+    });
+  });
+});
+
+describe('PhishingHandler — parâmetros por nível (J8)', () => {
+  const d = (nivel: 1 | 2 | 3, faixa: '6-8' | '9-10' = '9-10') => ({
+    nivel,
+    faixa,
+    travado: false,
+  });
+  it('quantidade e dificuldades do banco por nível e faixa', () => {
+    expect(parametrosPhishing(d(1))).toEqual({
+      amostras: 4,
+      dificuldades: ['iniciante'],
+    });
+    expect(parametrosPhishing(d(2))).toEqual({
+      amostras: 5,
+      dificuldades: ['iniciante', 'intermediario'],
+    });
+    expect(parametrosPhishing(d(3))).toEqual({
+      amostras: 6,
+      dificuldades: ['intermediario', 'avancado'],
+    });
+    expect(parametrosPhishing(d(1, '6-8'))).toEqual({
+      amostras: 3,
+      dificuldades: ['iniciante'],
+    });
+    expect(parametrosPhishing(d(2, '6-8')).amostras).toBe(4);
+  });
+  it('sorteia no nível do servidor, sem consultar o nível de XP do aluno', async () => {
+    class Exposto extends PhishingHandler {
+      chamadas: unknown[][] = [];
+      protected pickSamples(...args: unknown[]): Promise<PhishingSample[]> {
+        this.chamadas.push(args);
+        return Promise.resolve([]);
+      }
+    }
+    const handler = new Exposto({} as Repository<PhishingSample>);
+    await handler.buildRun(9, d(1, '6-8'));
+    expect(handler.chamadas[0]).toEqual([3, 9, ['iniciante']]);
+    expect(handler.roundSizeFor(d(3))).toBe(6);
   });
 });

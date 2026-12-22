@@ -21,11 +21,11 @@ import { BadRequestException } from '@nestjs/common';
 export class CompanyRegistrationService {
   constructor(@Inject('DATA_SOURCE') private readonly source: DataSource) {}
 
-  private async actor(userId: number, role: Role) {
+  private async actor(userId: number, ...roles: Role[]) {
     const user = await this.source
       .getRepository(Usuario)
       .findOne({ where: { id: userId } });
-    if (!user?.active || user.role !== role)
+    if (!user?.active || !roles.includes(user.role))
       throw new ForbiddenException('Acesso não permitido');
     return user;
   }
@@ -36,8 +36,9 @@ export class CompanyRegistrationService {
     return this.view(actor.empresa_id);
   }
 
+  /** Leitura: plataforma e suporte (só leitura). */
   async platform(userId: number, empresaId: number) {
-    await this.actor(userId, Role.PLATFORM_ADMIN);
+    await this.actor(userId, Role.PLATFORM_ADMIN, Role.SUPPORT);
     return this.view(empresaId);
   }
 

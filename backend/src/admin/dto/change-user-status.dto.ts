@@ -1,4 +1,9 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
   IsNotEmpty,
   IsString,
   Matches,
@@ -13,4 +18,15 @@ export class ChangeUserStatusDto {
   @MinLength(5)
   @MaxLength(300)
   motivo: string;
+}
+
+export class ChangeUsersStatusBatchDto extends ChangeUserStatusDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsInt({ each: true })
+  ids: number[];
+
+  @IsBoolean()
+  ativar: boolean;
 }

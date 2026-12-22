@@ -165,6 +165,31 @@ describe('AlunoNotificationListener', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it('certificado: conquista uma vez por módulo, link para o certificado; só aluno ativo', async () => {
+    const payload = {
+      usuarioId: 7,
+      certificadoId: 21,
+      moduloId: 8,
+      modulo: 'Privacidade',
+    };
+    const { listener, enviados } = montar();
+    await listener.aoEmitirCertificado(payload);
+    expect(enviados()).toEqual([
+      expect.objectContaining({
+        type: 'conquista',
+        groupKey: 'certificado:8',
+        mode: 'once',
+        link: '/perfil/certificados/21',
+      }),
+    ]);
+    expect(enviados()[0].message).toBe(
+      'Você ganhou o certificado do módulo "Privacidade"!',
+    );
+    const inativo = montar({ ativos: [] });
+    await inativo.listener.aoEmitirCertificado(payload);
+    expect(inativo.notify).not.toHaveBeenCalled();
+  });
+
   it('apelido recusado: texto acolhedor, modo replace e link para o perfil', async () => {
     const { listener, enviados } = montar();
 

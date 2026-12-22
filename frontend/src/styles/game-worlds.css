@@ -106,6 +106,7 @@
 }
 .gw .gw-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 3px #000000, 0 2px 0 3px #000000; }
 .gw .gw-btn:disabled { background: #A39A8C; color: #FFFFFF; }
+.gw .gw-btn[aria-busy='true'] { cursor: progress; }
 .gw .gw-btn.play { background: #FED501; color: #000000; }
 .gw .gw-btn.play:hover:not(:disabled) { background: #FFE14D; }
 .gw .gw-btn.play:disabled { background: #E9E0CF; color: #5A534A; }
@@ -126,10 +127,10 @@
 
 /* ---------- Gema de XP e ficha (as mesmas do deck) ---------- */
 .gw .gw-gem {
-  flex: 0 0 auto; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  flex: 0 0 auto; display: grid; place-items: center; align-content: center; gap: 2px; width: 52px; height: 52px; border-radius: 50%;
   background: #FED501; color: #000000;
   box-shadow: inset 0 0 0 2px #B89400, inset 0 0 0 5px #FED501, inset 0 0 0 6px rgba(92, 74, 0, .3);
-  font-size: 15px; font-weight: 800; line-height: .9; text-align: center;
+  font-size: 15px; font-weight: 800; line-height: 1; text-align: center;
 }
 .gw .gw-gem small { display: block; font-size: 9px; letter-spacing: .06em; }
 .gw .gw-gem.lg { width: 84px; height: 84px; font-size: 24px; box-shadow: inset 0 0 0 3px #B89400, inset 0 0 0 8px #FED501, inset 0 0 0 9px rgba(92, 74, 0, .3); }
@@ -231,6 +232,8 @@
   position: relative; display: grid; place-items: center; width: 230px; height: 230px; border-radius: 50%;
   background: var(--gb); color: var(--gi);
   box-shadow: 0 0 0 4px #000000, 0 0 0 16px #FED501, 0 0 0 20px #000000, 0 12px 0 20px #000000;
+  /* O anel é box-shadow e não ocupa espaço: reserva embaixo o que ele avança (20px + 12px) para o selo não encostar. */
+  margin-bottom: 32px;
   animation: gw-pop .6s cubic-bezier(.3, 1.5, .5, 1) backwards;
 }
 .gw .gw-disc b { display: block; font-family: 'Bricolage Grotesque', sans-serif; font-size: 104px; font-weight: 800; font-stretch: 75%; font-variation-settings: 'wdth' 75; line-height: .8; }
@@ -353,7 +356,7 @@
   .gw .gw-res .gw-rv { max-height: none; overflow: visible; padding: 0; }
   .gw .gw-sign .gw-disp { font-size: 17px; }
   .gw .gw-paper { padding: 18px 16px; }
-  .gw .gw-disc { width: 150px; height: 150px; box-shadow: 0 0 0 3px #000000, 0 0 0 12px #FED501, 0 0 0 15px #000000, 0 9px 0 15px #000000; }
+  .gw .gw-disc { width: 150px; height: 150px; margin-bottom: 24px; box-shadow: 0 0 0 3px #000000, 0 0 0 12px #FED501, 0 0 0 15px #000000, 0 9px 0 15px #000000; }
   .gw .gw-disc b { font-size: 68px; }
   .gw .gw-res .gw-paper .gw-disp { font-size: 28px; }
   .gw .gw-medal { gap: 22px; }

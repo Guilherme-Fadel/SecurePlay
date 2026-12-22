@@ -16,6 +16,7 @@ import { LoginAttemptsService, loginSubject } from './login-attempts.service';
 import { MfaService } from './mfa/mfa.service';
 import type { Usuario } from '../usuario/usuario.entity';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
+import { senhaUtilizavel } from './senha-inutilizavel';
 
 /** Hash bcrypt (custo 10, igual ao das contas) de um texto aleatório descartado. */
 export const TIMING_DUMMY_HASH =
@@ -85,8 +86,9 @@ export class AuthService {
     const attemptSubject = loginSubject(identifier, user?.id);
     await this.loginAttempts.reserveAttempt(attemptSubject);
 
-    // Conta inexistente ou inativa também paga um bcrypt, para o tempo não revelar qual é o caso.
-    const usable = !!user?.active;
+    // Conta inexistente, inativa ou ainda sem senha (`senhaInutilizavel`) também paga
+    // um bcrypt, contra o hash fictício, para o tempo não revelar qual é o caso.
+    const usable = !!user?.active && senhaUtilizavel(user.password);
     const matches = await bcrypt.compare(
       password,
       usable ? user.password : TIMING_DUMMY_HASH,
@@ -109,7 +111,15 @@ export class AuthService {
       identifier,
       password,
     );
+    return this.completeSignIn(user, attemptSubject);
+  }
 
+  /**
+   * Etapas depois da identidade confirmada (senha ou login pela escola): e-mail a
+   * confirmar, senha a definir, MFA redefinido, desafio de MFA ou sessão. Sem
+   * `attemptSubject` (login externo) o contador de tentativas não é tocado.
+   */
+  async completeSignIn(user: Usuario, attemptSubject?: string) {
     if (this.pendingEmailVerification(user)) {
       await this.registrationService.startPlatformAdminVerification(user);
       return {
@@ -131,7 +141,7 @@ export class AuthService {
     if (user.mfa_reset_required) {
       // MFA redefinido pela gestão: a senha sozinha não abre sessão nem o cadastro do
       // app autenticador. O recadastro só começa pelo link de recuperação do e-mail.
-      await this.loginAttempts.refund(attemptSubject);
+      if (attemptSubject) await this.loginAttempts.refund(attemptSubject);
       return {
         requiresMfaRecovery: true,
         message: MFA_RECOVERY_LOGIN_MESSAGE,
@@ -143,7 +153,7 @@ export class AuthService {
     if (this.mfa?.appliesTo(user)) {
       // A senha certa não deve gastar tentativa: o que conta é o código do MFA, que
       // continua reservando no mesmo contador. Não zera nada (nem o bloqueio).
-      await this.loginAttempts.refund(attemptSubject);
+      if (attemptSubject) await this.loginAttempts.refund(attemptSubject);
       const challenge = this.mfa.issueChallenge(user);
       return {
         requiresMfa: true,
@@ -157,7 +167,7 @@ export class AuthService {
     }
 
     const token = this.createSessionToken(user);
-    await this.loginAttempts.reset(attemptSubject);
+    if (attemptSubject) await this.loginAttempts.reset(attemptSubject);
 
     return {
       token,
@@ -165,6 +175,18 @@ export class AuthService {
       nome: user.name,
       message: 'Login realizado com sucesso',
     };
+  }
+
+  /**
+   * Sessão logo depois da senha inicial definida pelo link do e-mail (cadastro ou
+   * convite). Quem usa MFA (gestão) não recebe sessão nem desafio aqui: entra pelo
+   * login normal, com senha e app autenticador. Devolve `null` nesses casos.
+   */
+  async signInAfterPasswordSetup(userId: number) {
+    const user = await this.usuarioService.getUsuarioById(userId);
+    if (!user?.active || this.mfa?.appliesTo(user)) return null;
+    const result = await this.completeSignIn(user);
+    return result.token ? result : null;
   }
 
   /** Conta de platform_admin que ainda precisa confirmar o e-mail. */

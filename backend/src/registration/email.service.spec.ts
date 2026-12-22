@@ -128,6 +128,26 @@ describe('E-mails de cadastro e orientação', () => {
     expect(html).toContain('<title>Assunto &lt;teste&gt;</title>');
   });
 
+  it('layout de serviço, sem elementos de campanha', () => {
+    const html = renderEmailHtml(
+      'Assunto',
+      {
+        preheader: 'Prévia curta',
+        title: 'Confirme seu e-mail',
+        highlight: 'para ativar o acesso.',
+        paragraphs: ['Texto'],
+        action: { label: 'Confirmar meu e-mail', url: 'https://example.test/' },
+        safety: 'Dica',
+      },
+      { home: 'https://example.test/', logo: 'https://example.test/logo.png' },
+    );
+    expect(html).toContain('Confirme seu e-mail para ativar o acesso.');
+    expect(html.match(/<img /g)).toHaveLength(1);
+    expect(html).not.toMatch(
+      /fonts\.googleapis|Aprenda|&#8199;|text-transform/,
+    );
+  });
+
   it('configuração inválida vira indisponibilidade sem enviar ou divulgar detalhes', async () => {
     process.env.PUBLIC_SITE_URL = 'invalid-site';
     await expect(

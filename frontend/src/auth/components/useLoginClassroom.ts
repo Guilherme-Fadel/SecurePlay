@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { initialAuthenticatedPath } from '@/components/admin/console/consoleNavigation';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { loginService } from '@/services/login/login';
+import { completeGoogleLogin, outcomeFromGoogleResult, readGoogleReturn } from '@/services/login/google';
 import { startMfaRecovery } from '@/services/login/mfaRecovery';
 import type { LoginFailureReason, LoginOutcome } from '@/services/login/types';
 import { useMfaActions, type MfaStage } from './useLoginMfa';
@@ -152,31 +153,54 @@ function useLoginSubmit(
     return !errors.identifier && !errors.password;
   }, [identifier, password, setFieldErrors, setPendingFocus]);
 
-  const handleSubmit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (inFlight.current || feedback?.kind === 'success') return;
-    setFeedback(null);
-    if (!validate()) return;
+  /** Um envio por vez: senha, recuperação do MFA ou volta do Google. */
+  const run = useCallback(async (attempt: () => Promise<LoginOutcome>) => {
     inFlight.current = true;
     setSubmitting(true);
     try {
-      applyOutcome(await (recoveryToken
-        ? startMfaRecovery(recoveryToken, identifier, password)
-        : loginService(identifier, password)));
+      applyOutcome(await attempt());
     } catch {
       showError('server', UNEXPECTED_FAILURE);
     } finally {
       inFlight.current = false;
       setSubmitting(false);
     }
-  }, [applyOutcome, showError, validate, feedback, identifier, password, recoveryToken]);
+  }, [applyOutcome, showError]);
 
-  return { feedback, submitting, handleSubmit, finishSuccess, showError };
+  const handleSubmit = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (inFlight.current || feedback?.kind === 'success') return;
+    setFeedback(null);
+    if (!validate()) return;
+    await run(() => (recoveryToken
+      ? startMfaRecovery(recoveryToken, identifier, password)
+      : loginService(identifier, password)));
+  }, [run, validate, feedback, identifier, password, recoveryToken]);
+
+  return { feedback, submitting, handleSubmit, finishSuccess, showError, run };
+}
+
+/**
+ * Volta do Google em /login/google: lê `code` e `state` (ou o resultado da volta
+ * direta) uma única vez, apaga-os da barra de endereço e conclui como no login.
+ */
+function useGoogleReturn(enabled: boolean, run: (attempt: () => Promise<LoginOutcome>) => Promise<void>) {
+  const started = useRef(false);
+  useEffect(() => {
+    if (!enabled || started.current) return;
+    started.current = true;
+    const received = readGoogleReturn(window.location.search);
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    if (received.kind === 'code') void run(() => completeGoogleLogin(received.code, received.state));
+    else if (received.kind === 'result') void run(() => outcomeFromGoogleResult(received.result));
+    else if (received.kind === 'cancelled') void run(() => outcomeFromGoogleResult('cancelado'));
+  }, [enabled, run]);
 }
 
 /** Estado completo da tela de login "Sala da turma". */
 /** `recoveryToken`: tela aberta pelo link de recuperação do MFA (entra pelo link, não pelo login). */
-export function useLoginClassroom(recoveryToken?: string) {
+/** `googleReturn`: tela aberta na volta do Google (/login/google). */
+export function useLoginClassroom(recoveryToken?: string, googleReturn = false) {
   const fields = useLoginFields();
   const [startled, setStartled] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -185,6 +209,7 @@ export function useLoginClassroom(recoveryToken?: string) {
   const submit = useLoginSubmit(fields, startle, setMfa, recoveryToken);
   const { changeIdentifier, changePassword, setPendingFocus } = fields;
   const { finishSuccess, showError } = submit;
+  useGoogleReturn(googleReturn, submit.run);
   const focusPassword = useCallback(() => setPendingFocus({ field: 'password' }), [setPendingFocus]);
   const mfaActions = useMfaActions(setMfa, { finishSuccess, showError, focusPassword });
 

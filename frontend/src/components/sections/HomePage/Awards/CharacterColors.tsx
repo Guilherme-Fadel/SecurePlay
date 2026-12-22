@@ -31,6 +31,7 @@ export function CharacterColors({ color, changing, locked, onChoose }: ColorsPro
                 id={characterColorId(option.color)}
                 className={cn('chr-base-btn', selected && 'is-selected')}
                 aria-pressed={selected}
+                title={characterColorLabel(option.color)}
                 disabled={locked && !selected}
                 onClick={() => { if (!selected) onChoose(option.color); }}
               >

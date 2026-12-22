@@ -19,12 +19,14 @@ import { resolveCharacterColor } from '../achievements/character-color';
 import { rankKey } from '../dashboard/rank-key';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { activeAccountSession } from '../auth/session';
+import { senhaUtilizavel } from '../auth/senha-inutilizavel';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
 import {
   noCompanyParameters,
   platformAdminParameters,
   resolveCompanyParameters,
 } from '../config/features';
+import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 @Injectable()
 export class UsuarioService {
   constructor(
@@ -51,7 +53,7 @@ export class UsuarioService {
       name: usuario.name,
       email: usuario.email,
       username: usuario.username,
-      phone: usuario.phone,
+      phone: usuario.role === Role.USER ? null : usuario.phone,
       login_code: usuario.login_code,
       birth_date: usuario.birth_date,
       email_verified_at: usuario.email_verified_at,
@@ -68,19 +70,18 @@ export class UsuarioService {
           )
         : null,
       empresa_nome: usuario.empresa?.nome || null,
-      empresa_parametros:
-        usuario.role === Role.PLATFORM_ADMIN
-          ? platformAdminParameters()
-          : usuario.empresa
-            ? {
-                ...resolveCompanyParameters(
-                  usuario.empresa.parametros_funcionalidades,
-                ),
-                ...(usuario.trial_started_at
-                  ? { globalRankingEnabled: false }
-                  : {}),
-              }
-            : noCompanyParameters(),
+      empresa_parametros: ehDaPlataforma(usuario.role)
+        ? platformAdminParameters()
+        : usuario.empresa
+          ? {
+              ...resolveCompanyParameters(
+                usuario.empresa.parametros_funcionalidades,
+              ),
+              ...(usuario.trial_started_at
+                ? { globalRankingEnabled: false }
+                : {}),
+            }
+          : noCompanyParameters(),
       nickname: usuario.nickname,
       nickname_pending: usuario.nickname_pending,
       nickname_request_status: usuario.nickname_request_status,
@@ -158,10 +159,9 @@ export class UsuarioService {
     if (!activeAccountSession(usuario, expectedVersion))
       throw new UnauthorizedException('Sessão inválida');
 
-    const senhaAtualValida = await bcrypt.compare(
-      data.currentPassword,
-      usuario.password,
-    );
+    const senhaAtualValida =
+      senhaUtilizavel(usuario.password) &&
+      (await bcrypt.compare(data.currentPassword, usuario.password));
     if (!senhaAtualValida) {
       throw new BadRequestException('Senha atual inválida');
     }
@@ -192,7 +192,7 @@ export class UsuarioService {
   }
   async requestNickname(userId: number, requestedNickname: string) {
     const usuario = await this.getUsuarioById(userId);
-    if (usuario?.role === Role.ADMIN || usuario?.role === Role.PLATFORM_ADMIN) {
+    if (ehGestao(usuario?.role) && usuario?.role !== Role.TEACHER) {
       throw new BadRequestException(
         'Usuários de gerência não utilizam apelidos no ranking',
       );

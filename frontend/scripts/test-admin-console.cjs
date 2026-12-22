@@ -16,9 +16,11 @@ function load(relative) {
     if (name === 'react') return {};
     if (name === '@/services/api' || name === './api') return { api };
     if (name === '@/lib/adminCache') return load('src/lib/adminCache.ts');
-    if (name === './queryCache') return load('src/lib/queryCache.ts');
+    if (name === './queryCache' || name === '@/lib/queryCache') return load('src/lib/queryCache.ts');
     if (name === '@/lib/appPaths') return load('src/lib/appPaths.ts');
     if (name === './consoleNavigation') return load('src/components/admin/console/consoleNavigation.ts');
+    // Download de CSV usa DOM e blob: fora do escopo deste teste.
+    if (name === './exportacao') return { baixarCsv: async () => undefined };
     if (name === './api') return { api };
     throw new Error(`Import inesperado: ${name}`);
   } });
@@ -80,10 +82,32 @@ async function main() {
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'teacher' }), '/admin/turmas');
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'admin' }), '/admin/inicio');
   assert.equal(navegacao.initialAuthenticatedPath({ role: 'user' }), '/inicio');
+  // A7: coordenação abre as turmas da escola; suporte abre o console da plataforma, só leitura.
+  const escopoCoordenacao = resolveAdminConsoleScope({ role: 'coordinator', empresa_id: 4 });
+  assert.equal(escopoCoordenacao.kind, 'company');
+  assert.equal(escopoCoordenacao.empresaId, 4);
+  assert.equal(escopoCoordenacao.coordenacao, true);
+  assert.equal(resolveAdminConsoleScope({ role: 'coordinator', empresa_id: null }), null);
+  assert.equal(resolveAdminConsoleScope({ role: 'admin', empresa_id: 4 }).coordenacao, undefined);
+  const escopoSuporte = resolveAdminConsoleScope({ role: 'support', empresa_id: null });
+  assert.equal(escopoSuporte.kind, 'platform');
+  assert.equal(escopoSuporte.somenteLeitura, true);
+  assert.equal(resolveAdminConsoleScope({ role: 'platform_admin', empresa_id: null }).somenteLeitura, undefined);
+  assert.equal(hasAdminConsoleAccess({ role: 'coordinator' }), true);
+  assert.equal(hasAdminConsoleAccess({ role: 'support' }), true);
+  assert.equal(navegacao.initialAuthenticatedPath({ role: 'coordinator' }), '/admin/turmas');
+  assert.equal(navegacao.initialAuthenticatedPath({ role: 'support' }), '/admin/inicio');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude').id, 'system-health');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude/').title, 'Saúde do sistema');
+  assert.equal(resolveConsolePage('/admin/plataforma/saude/123').id, 'unavailable');
+  assert.equal(adminBreadcrumbs('/admin/plataforma/saude', true).at(-1).label, 'Saúde do sistema');
   assert.equal(resolveConsolePage('/admin/turmas').id, 'classes');
   assert.equal(resolveConsolePage('/admin/turmas/nova').id, 'new-class');
   assert.equal(resolveConsolePage('/admin/turmas/7').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/turmas/7/jornada').id, 'class-detail');
+  assert.equal(resolveConsolePage('/admin/turmas/7/tarefas').id, 'class-detail');
+  assert.equal(resolveConsolePage('/admin/turmas/7/desafio').id, 'class-detail');
+  assert.equal(resolveConsolePage('/admin/turmas/7/ao-vivo').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/empresas/2/turmas/7/alunos').id, 'class-detail');
   assert.equal(resolveConsolePage('/admin/turmas/7/notas').id, 'unavailable');
   const { collectiblesKindFromPath, collectiblesPath } = load('src/components/admin/console/consoleNavigation.ts');
@@ -99,6 +123,11 @@ async function main() {
   assert.equal(navegacao.turmaTabFromPath('/admin/empresas/2/turmas/7/alunos'), 'alunos');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/professores'), 'professores');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/dados'), 'dados');
+  assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/tarefas'), 'tarefas');
+  assert.equal(navegacao.turmaTabFromPath('/admin/empresas/2/turmas/7/tarefas'), 'tarefas');
+  assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/desafio'), 'desafio');
+  assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7/ao-vivo'), 'ao-vivo');
+  assert.equal(navegacao.turmaTabFromPath('/admin/empresas/2/turmas/7/ao-vivo'), 'ao-vivo');
   assert.equal(navegacao.turmaTabFromPath('/admin/turmas/7'), 'jornada');
   assert.equal(navegacao.turmaIdFromPath('/admin/empresas/2/turmas/7/alunos'), 7);
   assert.equal(navegacao.turmaIdFromPath('/admin/turmas/nova'), null);
@@ -116,7 +145,7 @@ async function main() {
   }
   assert.equal(resolveConsolePage('/admin/empresas/10/qualquer/configuracoes').id, 'unavailable');
   assert.equal(resolveConsolePage('/admin/pessoas/usuarios').list, true);
-  assert.equal(resolveConsolePage('/admin/empresas').title, 'Cadastro');
+  assert.equal(resolveConsolePage('/admin/empresas').title, 'Cadastro de empresas');
   assert.equal(resolveConsolePage('/admin/empresas/7/editar').id, 'edit-company');
   assert.equal(resolveConsolePage('/admin/empresas/10/pessoas/usuarios/7/editar').id, 'edit-user');
   assert.equal(resolveConsolePage('/admin/pessoas/usuarios/7/editar').list, undefined);

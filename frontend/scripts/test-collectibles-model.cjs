@@ -52,23 +52,6 @@ test('setas das abas são circulares e Home/End vão às pontas', () => {
   assert.equal(model.tabIndexAfterKey('Enter', 0, 5), null);
 });
 
-test('como ganhar chaves: só em progresso, com recompensa e não secretas; mais adiantadas primeiro', () => {
-  const trail = { nodes: [
-    node(1, { progressPercent: 40, progress: 4 }),
-    node(2, { progressPercent: 80, progress: 8 }),
-    node(3, { status: 'unlocked', progressPercent: 100 }),
-    node(4, { status: 'locked', progressPercent: 0 }),
-    node(5, { rewardPrestige: null, target: null, progressPercent: 0 }),
-    node(6, { progressPercent: 40, rewardPrestige: 5 }),
-  ] };
-  const near = model.nearKeyAchievements(trail, 2);
-  assert.equal(near.total, 3);
-  assert.deepEqual(plain(near.items.map((entry) => entry.node.id)), [2, 6]);
-  assert.equal(near.items[0].progressLabel, '8 de 10');
-  assert.equal(near.items[0].reward, 2);
-  assert.deepEqual(plain(model.nearKeyAchievements(null)), { items: [], total: 0 });
-});
-
 test('mensagem de erro do backend com string ou lista; formatos estranhos caem no texto padrão', () => {
   assert.equal(model.extractErrorMessage({ response: { data: { message: 'Chaves Digitais insuficientes' } } }), 'Chaves Digitais insuficientes');
   assert.equal(model.extractErrorMessage({ response: { data: { message: ['', 'Primeira'] } } }), 'Primeira');

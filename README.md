@@ -45,7 +45,7 @@ Este repositório apresenta o produto e sua implementação técnica como projet
 - **Escudos dos Segredos:** classificação e proteção de informações.
 - **Palavra Secreta:** descoberta de palavras a partir de tentativas e pistas.
 
-Os três primeiros jogos integram correção e recompensas pela API. Palavra Secreta mantém a partida no navegador. Essa distinção acompanha as necessidades de cada experiência.
+Todos os jogos são corrigidos e recompensados pela API. Os três primeiros usam uma ficha por partida; a Palavra Secreta é diária e não usa ficha: o servidor sorteia a palavra, confere cada tentativa e só revela a resposta no fim.
 
 ## Interface
 
@@ -167,6 +167,7 @@ npm --prefix frontend run build
 npm --prefix frontend run test:api-proxy
 npm --prefix frontend run test:company-parameters
 npm --prefix frontend run test:palavra-dictionary
+npm --prefix frontend run test:palavra-server
 
 # Backend: build e testes unitários
 npm --prefix backend run build

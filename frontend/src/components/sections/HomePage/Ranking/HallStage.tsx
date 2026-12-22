@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { useReducedMotion } from 'motion/react';
 import '@/styles/character-fitting.css';
 import type { RankingCategory, RankingData, RankingEntry, RankingMode, RankingUnit } from '@/services/dashboard';
 import { bodyColorOrFallback } from '@/components/shared/Character/characterColor';
@@ -11,6 +10,7 @@ import {
 } from './hallModel';
 import { useHallSteps } from './useHallSteps';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 export interface HallStageProps {
   /** Quem pode subir ao palco, na ordem da classificação (top 50 e, abaixo dele, o próprio aluno). */
@@ -42,7 +42,7 @@ export interface HallStageProps {
 export function HallStage(props: HallStageProps) {
   const { entries, selectedId, onSelect, viewerKey, scope, mode, category, unit, seasonLabel, showCompany, pending } = props;
   const uid = `hall${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
-  const reduceMotion = useReducedMotion() === true;
+  const reduceMotion = useMovimentoReduzido();
   const entry = selectedEntry(entries, selectedId);
   const { prev, next, onKeyDown } = useHallSteps(entries, entry?.rankKey ?? null, true, onSelect);
   if (!entry) return null;

@@ -1,16 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const mysql = require('mysql2/promise');
+const { createDbConnection } = require('./lib/db-connection.cjs');
 
 async function run() {
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    multipleStatements: true,
-  });
+  const connection = await createDbConnection({ multipleStatements: true });
 
   try {
     const sql = fs.readFileSync(

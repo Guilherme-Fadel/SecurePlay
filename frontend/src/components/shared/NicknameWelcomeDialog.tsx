@@ -73,7 +73,7 @@ export function NicknameWelcomeDialog() {
       <small id={`${inputId}-hint`}>Seu usuário e sua senha continuam os mesmos. Você também pode escolher depois no Perfil.</small>
       {error && <p role="alert" className="nickname-welcome-error">{error}</p>}
       <div className="nickname-welcome-actions">
-        <AppButton variant="ghost" disabled={busy} onClick={() => void chooseLater()}>Escolher depois</AppButton>
+        <AppButton variant="ghost" disabled={busy} onClick={() => chooseLater()}>Escolher depois</AppButton>
         <AppButton type="submit" disabled={busy}>{busy ? 'Aguarde…' : 'Enviar apelido'}</AppButton>
       </div>
     </form>

@@ -26,7 +26,7 @@ export function PrivateRoute({ children }: { children: React.ReactNode }) {
     return (
       <div className="app-page flex flex-col items-center justify-center gap-4 min-h-64">
         <p role="alert">{error}</p>
-        <AppButton onClick={() => void refreshSession()}>Tentar novamente</AppButton>
+        <AppButton onClick={() => refreshSession()}>Tentar novamente</AppButton>
       </div>
     );
   }

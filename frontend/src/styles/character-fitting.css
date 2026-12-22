@@ -22,8 +22,22 @@
 
 .chr-side { display: flex; min-width: 0; flex: 999 1 420px; flex-direction: column; gap: 20px; }
 
-/* Só fixa a coluna quando ela cabe inteira (prévia, painel e feedback): em janela baixa ela esconderia Equipar/Adquirir. */
-@media (min-width: 760px) and (max-width: 1099px) and (min-height: 820px) {
+/* Abas dos encaixes fixas no topo: só a lista (e os kits, logo abaixo) rola. Fora do desktop a
+   página rola (em .sp-shell-main), então as abas grudam na borda de cima dela, por cima do
+   respiro superior, com o fundo da página por trás. */
+.chr-side .cole-tabs {
+  position: sticky;
+  z-index: 2;
+  top: calc(-1 * var(--sp-main-pad-y, 0px));
+  margin: -10px -6px 0;
+  padding: 10px 6px 8px;
+  background: var(--dashboard-bg);
+}
+.chr-shop-body { display: flex; min-width: 0; flex-direction: column; gap: 20px; }
+
+/* Só fixa a coluna quando ela cabe inteira (prévia, painel e feedback): em janela baixa ela esconderia Equipar/Adquirir.
+   Abaixo de 1000 px as colunas se empilham e a prévia fixa cobriria a lista. */
+@media (min-width: 1000px) and (max-width: 1099px) and (min-height: 820px) {
   .chr-work { position: sticky; top: 16px; }
 }
 
@@ -31,6 +45,10 @@
   .chr-work { max-width: none; flex-basis: 100%; }
   .chr-side { flex-basis: 100%; }
   .chr-title { font-size: 26px; }
+  /* No celular as abas ficam numa linha só, que rola na horizontal, para a faixa fixa ocupar pouco. */
+  .chr-side .cole-tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .chr-side .cole-tabs::-webkit-scrollbar { display: none; }
+  .chr-side .cole-tab { flex: none; }
 }
 
 /* ---------- Prévia: palco e placar ---------- */
@@ -341,5 +359,23 @@
     overscroll-behavior: contain;
   }
 
-  .chr-side { min-height: 0; margin: -6px; padding: 6px 6px 10px; overflow-y: auto; overscroll-behavior: contain; }
+  /* A coluna não rola: as abas ficam no topo e só .chr-shop-body rola por dentro. */
+  .chr-side { min-height: 0; }
+  .chr-side .cole-shop { min-height: 0; flex: 1 1 auto; gap: clamp(8px, 1.4vh, 14px); }
+  .chr-side .cole-tabs { position: static; flex: none; margin: 0; padding: 0; background: none; }
+  .chr-shop-body { min-height: 0; flex: 1 1 auto; margin: -6px; padding: 6px 6px 10px; overflow-y: auto; overscroll-behavior: contain; }
+}
+
+/* Prévia estreita (celular): as 6 cores viram uma fileira de bonequinhos, em vez de uma lista que
+   ocupava meia tela antes das peças. O nome da cor continua para leitor de tela e no title. */
+@container (max-width: 399px) {
+  .chr-base-list { flex-direction: row; gap: 6px; }
+  .chr-base-list > li { display: flex; flex: 1 1 0; min-width: 0; }
+  .chr-base-btn { position: relative; min-height: 48px; justify-content: center; padding: 6px 0; gap: 0; border-radius: 12px; }
+  .chr-base-pet { width: 30px; }
+  .chr-base-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Escolhida = fundo escuro; o check sai. O ícone de carregando fica no canto enquanto troca. */
+  .chr-base-mark { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; }
+  .chr-base-mark > svg { width: 14px; height: 14px; }
+  .chr-base-btn.is-selected .chr-base-mark { display: none; }
 }

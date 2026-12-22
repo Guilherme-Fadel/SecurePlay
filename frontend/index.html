@@ -20,6 +20,19 @@
         }
     }
     catch (e) { }
+    // Acessibilidade (P10): mesmo espelho e mesmos atributos de src/lib/acessibilidade.ts.
+    try {
+        var a = JSON.parse(localStorage.getItem('secureplay-a11y') || 'null');
+        if (a && typeof a === 'object') {
+            var r = document.documentElement;
+            if (a.texto === 1 || a.texto === 2) r.setAttribute('data-a11y-texto', String(a.texto));
+            if (a.alto_contraste === true) r.setAttribute('data-a11y-contraste', 'alto');
+            if (a.menos_animacoes === true) r.setAttribute('data-a11y-movimento', 'reduzido');
+            if (a.fonte_leitura === true) r.setAttribute('data-a11y-fonte', 'leitura');
+            if (a.leitura_voz === true) r.setAttribute('data-a11y-voz', 'ligada');
+        }
+    }
+    catch (e) { }
 })();
 </script>
     </head>

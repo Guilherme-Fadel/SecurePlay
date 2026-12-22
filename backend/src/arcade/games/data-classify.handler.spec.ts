@@ -1,4 +1,7 @@
-import { DataClassifyHandler } from './data-classify.handler';
+import {
+  DataClassifyHandler,
+  parametrosClassificacao,
+} from './data-classify.handler';
 import { DataItem, DataLevel } from '../entities/data-item.entity';
 import { Repository } from 'typeorm';
 class TestDataHandler extends DataClassifyHandler {
@@ -125,5 +128,57 @@ describe('DataClassifyHandler', () => {
     const run = await handler.buildRun();
     const result = handler.correct(run.answerKey, { dataAnswers: [] });
     expect(result.score).toBe(0);
+  });
+});
+
+describe('DataClassifyHandler — parâmetros por nível (J8)', () => {
+  const d = (nivel: 1 | 2 | 3, faixa: '6-8' | '9-10' = '9-10') => ({
+    nivel,
+    faixa,
+    travado: false,
+  });
+  it('menos escudos e itens no fácil e para 6 a 8 anos', () => {
+    expect(parametrosClassificacao(d(2))).toEqual({
+      itens: 6,
+      escudos: Object.values(DataLevel),
+    });
+    expect(parametrosClassificacao(d(3)).itens).toBe(8);
+    expect(parametrosClassificacao(d(1)).escudos).toHaveLength(3);
+    expect(parametrosClassificacao(d(1, '6-8'))).toEqual({
+      itens: 4,
+      escudos: [DataLevel.PUBLICO, DataLevel.SECRETO],
+    });
+    expect(parametrosClassificacao(d(2, '6-8')).escudos).toHaveLength(3);
+  });
+  it('rodada só traz itens dos escudos da mesa e manda os escudos no enunciado', async () => {
+    const query = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      getMany: jest
+        .fn()
+        .mockResolvedValue([
+          item(1, DataLevel.PUBLICO),
+          item(2, DataLevel.SECRETO),
+        ]),
+    };
+    const handler = new DataClassifyHandler({
+      createQueryBuilder: () => query,
+    } as unknown as Repository<DataItem>);
+    const run = await handler.buildRun(5, d(1, '6-8'));
+    expect(query.andWhere).toHaveBeenCalledWith(
+      'd.correct_level IN (:...levels)',
+      { levels: ['publico', 'secreto'] },
+    );
+    expect(query.limit).toHaveBeenCalledWith(4);
+    expect((run.payload as { levels: string[] }).levels).toEqual([
+      'publico',
+      'secreto',
+    ]);
+    // Nível médio (todos os escudos) não filtra.
+    query.andWhere.mockClear();
+    await handler.buildRun(5, d(2));
+    expect(query.andWhere).not.toHaveBeenCalled();
   });
 });

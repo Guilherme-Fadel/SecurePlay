@@ -2,6 +2,16 @@ import { creditSeasonXp } from './credit-season-xp';
 import { UsuarioStats } from '../../usuario-stats/usuario-stats.entity';
 
 describe('creditSeasonXp', () => {
+  // O mock começa o ranking em 03/10/2026: com a data real, temporadas seguintes
+  // fechariam e chamariam um fechamento que o mock não cobre. Fixa o mês de outubro.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    jest.setSystemTime(new Date('2026-10-20T15:00:00Z'));
+  });
+  afterAll(() => jest.useRealTimers());
+
   it('locks the season before choosing it and writes total and monthly XP in one transaction', async () => {
     const calls: string[] = [];
     const stats = { usuario_id: 7, total_points: 20 };
@@ -23,7 +33,9 @@ describe('creditSeasonXp', () => {
     const manager = {
       query: jest.fn((sql: string) => {
         calls.push(
-          sql.includes('LOCK IN SHARE MODE') ? 'season-lock' : 'season-points',
+          sql.includes('ranking_tracking WHERE id = 1 FOR UPDATE')
+            ? 'season-lock'
+            : 'season-points',
         );
         return Promise.resolve([]);
       }),

@@ -278,24 +278,10 @@ function emLotes(lista, tamanho = TAMANHO_LOTE) {
 // Banco (só via CLI)
 // ---------------------------------------------------------------------------
 
-function envFlag(name) {
-  return ['true', '1', 'yes'].includes(String(process.env[name] || '').trim().toLowerCase());
-}
+const { createDbConnection } = require('./lib/db-connection.cjs');
 
 async function conectar(mysql) {
-  const encodedCa = process.env.DB_CA_CERT_BASE64?.trim();
-  const ca = encodedCa ? Buffer.from(encodedCa, 'base64').toString('utf8') : undefined;
-  const ssl = envFlag('DB_SSL')
-    ? { rejectUnauthorized: envFlag('DB_SSL_REJECT_UNAUTHORIZED'), ...(ca ? { ca } : {}) }
-    : undefined;
-  return mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    ssl,
-  });
+  return createDbConnection({}, mysql);
 }
 
 const log = (msg) => process.stdout.write(`${msg}\n`);

@@ -16,8 +16,11 @@ export interface InviteForm {
 
 const EMPTY_FORM: InviteForm = { name: '', email: '', username: '', phone: '', birthDate: '', password: '', confirmPassword: '' };
 
-function invitePayload(mode: ConvitePublico['registration_mode'] | undefined, form: InviteForm, schoolWithoutEmail: boolean) {
-  const base = { name: form.name, username: form.username.trim() || undefined, phone: form.phone.trim() || undefined };
+function invitePayload(convite: ConvitePublico | null, form: InviteForm, schoolWithoutEmail: boolean) {
+  const mode = convite?.registration_mode;
+  // Aluno não informa telefone: só convites de professor e administrador enviam o campo.
+  const phone = convite && convite.role !== 'user' ? form.phone.trim() || undefined : undefined;
+  const base = { name: form.name, username: form.username.trim() || undefined, phone };
   if (schoolWithoutEmail) return { ...base, password: form.password };
   if (mode === 'school_student') return { ...base, email: form.email.trim() };
   return { ...base, email: form.email, birth_date: form.birthDate };
@@ -68,7 +71,7 @@ export function useInviteRegister() {
     setFeedback(null);
     setSubmitting(true);
     try {
-      const result = await concluirCadastroConvite(token, invitePayload(convite?.registration_mode, form, schoolWithoutEmail));
+      const result = await concluirCadastroConvite(token, invitePayload(convite, form, schoolWithoutEmail));
       setFeedback({ tone: 'success', title: 'Tudo certo!', message: result.mensagem });
       window.history.replaceState(null, '', window.location.pathname);
       if (schoolWithoutEmail && result.username) setCreatedUsername(result.username);

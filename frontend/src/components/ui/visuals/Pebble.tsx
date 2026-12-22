@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Check, Lock } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import '@/styles/app-ui.css';
 
@@ -40,7 +40,7 @@ export function Pebble({ src, alt = '', state = 'next', size, stateLabel, childr
       {src && <img src={src} alt={alt} decoding="async" draggable={false} />}
       {children !== undefined && children !== null && <span className="app-pebble-content">{children}</span>}
       {state === 'done' && <span className="app-pebble-badge" aria-hidden="true"><Check size={14} strokeWidth={3.6} /></span>}
-      {state === 'locked' && <span className="app-pebble-badge is-locked" aria-hidden="true"><Lock size={13} strokeWidth={3} /></span>}
+      {state === 'locked' && <span className="app-pebble-badge is-locked" aria-hidden="true"><svg className="app-pebble-lock" viewBox="0 0 16 16" focusable="false"><rect x="3.5" y="7.2" width="9" height="6.3" rx="1.6" /><path d="M5.6 7.4V5.7a2.4 2.4 0 0 1 4.8 0v1.7" /></svg></span>}
       {stateLabel && <span className="app-pebble-sr">{stateLabel}</span>}
     </span>
   );

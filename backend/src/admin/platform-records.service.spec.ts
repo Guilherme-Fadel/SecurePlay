@@ -39,9 +39,10 @@ describe('Platform paginated records', () => {
     };
   }
 
-  it('allows only the platform role on the global endpoint', () => {
+  it('allows only the platform roles (support reads) on the global endpoint', () => {
     expect(Reflect.getMetadata(ROLES_KEY, PlatformRecordsController)).toEqual([
       Role.PLATFORM_ADMIN,
+      Role.SUPPORT,
     ]);
   });
 

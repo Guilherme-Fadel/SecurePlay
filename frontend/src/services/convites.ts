@@ -1,3 +1,5 @@
+import type { Papel as PapelDeConta } from '@/lib/papeis';
+import { invalidatePrefix } from '@/lib/queryCache';
 import { invalidateAdminResources } from '@/lib/adminCache';
 import { api } from './api';
 
@@ -7,7 +9,7 @@ export interface Convite {
   expires_at: string;
   max_uses: number;
   uses: number;
-  role: 'user' | 'admin' | 'teacher';
+  role: PapelDeConta;
   registration_mode: 'legacy_email' | 'school_student';
   status: 'ativo' | 'utilizado' | 'expirado' | 'revogado';
   created_at: string;
@@ -32,13 +34,15 @@ export interface UsuarioEmpresa {
   mfa_recuperacao_pendente?: boolean;
   /** Turma do aluno (listagem paginada); `null` sem turma. */
   turma?: { id: number; nome: string } | null;
+  /** Empresa (instituição) à qual o usuário está vinculado; vem só na ficha. */
+  empresa?: { id: number; nome: string } | null;
 }
 
 export interface ConvitePublico {
   empresa_nome: string;
   email: string | null;
   expires_at: string;
-  role: 'user' | 'admin' | 'teacher';
+  role: PapelDeConta;
   registration_mode: 'legacy_email' | 'school_student';
 }
 
@@ -52,7 +56,7 @@ export interface ApelidosPendentesPaginados {
 
 export type UsuariosPaginados = ApelidosPendentesPaginados;
 
-export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level'>> & { role?: 'user' | 'admin' | 'teacher' };
+export type UpdateAdminUser = Partial<Pick<UsuarioEmpresa, 'name' | 'email' | 'nickname' | 'level' | 'username' | 'phone'>> & { role?: 'user' | 'admin' | 'teacher' | 'coordinator' };
 export async function obterPropriosDadosPlataforma(id: number): Promise<UsuarioEmpresa> {
   return (await api.get(`/platform/admin/usuarios/${id}`)).data;
 }
@@ -84,7 +88,7 @@ function empresaPath(empresaId?: number) {
 }
 
 export async function listarUsuarios(
-  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; papel?: 'user' | 'teacher' | 'admin'; turma?: number | 'nenhuma' },
+  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma?: number | 'nenhuma' },
   empresaId?: number,
 ): Promise<UsuariosPaginados> {
   const params = new URLSearchParams({
@@ -147,7 +151,7 @@ export async function listarConvites(
 }
 
 export async function criarConvite(
-  data: { email?: string; validade_dias: number; max_uses: number; administrador?: boolean; registration_mode?: 'legacy_email' | 'school_student'; papel?: 'user' | 'teacher' | 'admin'; turma_id?: number },
+  data: { email?: string; validade_dias: number; max_uses: number; administrador?: boolean; registration_mode?: 'legacy_email' | 'school_student'; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma_id?: number },
   empresaId?: number,
 ) {
   const response = await api.post(`${empresaPath(empresaId)}/convites`, data);
@@ -192,6 +196,20 @@ export async function inativarUsuario(usuarioId: number, motivo: string, empresa
 export async function reativarUsuario(usuarioId: number, motivo: string, empresaId?: number): Promise<UsuarioEmpresa> {
   const response = await api.post(`${empresaPath(empresaId)}/usuarios/${usuarioId}/reativar`, { motivo });
   invalidateAdminResources(empresaId, 'users', 'nicknames', 'summary', 'audit-events');
+  return response.data;
+}
+
+export interface ResultadoLote {
+  alterados: number[];
+  falhas: { id: number; motivo: string }[];
+}
+
+/** Inativa ou reativa vários usuários da própria instituição de uma vez (até 100). */
+export async function alterarStatusEmLote(ids: number[], ativar: boolean, motivo: string, plataforma = false): Promise<ResultadoLote> {
+  const response = await api.post(plataforma ? '/platform/admin/usuarios-lote/status' : '/admin/empresa/usuarios-lote/status', { ids, ativar, motivo });
+  invalidateAdminResources(undefined, 'users', 'nicknames', 'summary', 'audit-events');
+  // Na plataforma o lote pode tocar várias escolas: as telas abertas por empresa também recarregam.
+  if (plataforma) invalidatePrefix('admin:company');
   return response.data;
 }
 

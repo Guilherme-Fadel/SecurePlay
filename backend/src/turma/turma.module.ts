@@ -12,12 +12,30 @@ import {
   TurmaPlatformGlobalController,
 } from './turma-platform.controller';
 import { JornadaController } from './jornada.controller';
+import { TurmaJogosController } from './turma-jogos.controller';
+import { TurmaJogosService } from './turma-jogos.service';
+import { ImportacaoAlunosController } from './importacao-alunos.controller';
+import { ImportacaoAlunosService } from './importacao-alunos.service';
 import { JornadaEdicaoService } from './jornada-edicao.service';
 import { TurmaAvisosService } from './turma-avisos.service';
 import {
   TurmaAvisosAdminController,
   TurmaAvisosPlatformController,
 } from './turma-avisos.controller';
+import {
+  MinhasTarefasController,
+  TarefasController,
+} from './tarefas/tarefas.controller';
+import { TarefasService } from './tarefas/tarefas.service';
+import { TarefasAvisosService } from './tarefas/tarefas-avisos.service';
+import { MinhasTarefasService } from './tarefas/minhas-tarefas.service';
+import {
+  DesafiosController,
+  MeuDesafioController,
+} from './desafios/desafios.controller';
+import { DesafiosService } from './desafios/desafios.service';
+import { DesafiosAvaliacaoService } from './desafios/desafios-avaliacao.service';
+import { MeuDesafioService } from './desafios/meu-desafio.service';
 
 @Module({
   imports: [DatabaseModule, NotificationModule],
@@ -26,8 +44,14 @@ import {
     TurmaPlatformController,
     TurmaPlatformGlobalController,
     JornadaController,
+    TurmaJogosController,
     TurmaAvisosAdminController,
     TurmaAvisosPlatformController,
+    ImportacaoAlunosController,
+    TarefasController,
+    MinhasTarefasController,
+    DesafiosController,
+    MeuDesafioController,
   ],
   providers: [
     ...turmaProviders,
@@ -38,6 +62,14 @@ import {
     TurmaService,
     TurmaAvisosService,
     JornadaEdicaoService,
+    TurmaJogosService,
+    ImportacaoAlunosService,
+    TarefasService,
+    TarefasAvisosService,
+    MinhasTarefasService,
+    DesafiosService,
+    DesafiosAvaliacaoService,
+    MeuDesafioService,
   ],
   exports: [...turmaProviders, JornadaTurmaService, TurmaAcessoService],
 })

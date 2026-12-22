@@ -9,6 +9,8 @@ import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileAccount } from './ProfileAccount';
 import { ProfileSecurity } from './ProfileSecurity';
 import { ProfileNextStep, ProfileProgress } from './ProfileProgress';
+import { ProfileCertificates } from './ProfileCertificates';
+import { ProfileAcessibilidade } from './ProfileAcessibilidade';
 import { isManagementRole, profileDisplayName } from './profileModel';
 import '@/styles/profile-ui.css';
 
@@ -27,7 +29,7 @@ export function Perfil() {
         <header className="pv-page-head">
           <p className="pv-eyebrow">Conta</p>
           <h1 className="pv-display pv-page-title">Meu perfil</h1>
-          <p className="pv-page-lead">Veja sua identidade, progresso e informações de acesso na plataforma.</p>
+          <p className="pv-page-lead">Veja sua identidade, progresso, informações de acesso e opções de leitura na plataforma.</p>
         </header>
 
         {!user && userLoading ? (
@@ -35,7 +37,7 @@ export function Perfil() {
         ) : !user && status === 'unavailable' ? (
           <ProfileError message={userError} onRetry={() => { void refreshSession(); }} />
         ) : (
-          // As colunas só agrupam no desktop que cabe na janela (rolam por dentro); fora dele usam display: contents.
+          // As colunas só agrupam no desktop largo (a página rola inteira); fora dele usam display: contents.
           <div className="pv-grid is-columns">
             <div className="pv-col">
               <ProfileIdentity user={user} displayName={displayName} isManagementUser={isManagementUser} />
@@ -48,10 +50,12 @@ export function Perfil() {
                 showAchievements={features.achievements}
                 onOpenAchievements={() => navigateToSection('conquistas')}
               />
+              {!isManagementUser && <ProfileCertificates onOpenLearn={() => navigateToSection('conteudos')} />}
             </div>
             <div className="pv-col">
               <ProfileAccount user={user} userLoading={userLoading} />
               <ProfileSecurity />
+              <ProfileAcessibilidade />
               <ProfileNextStep onOpenLearn={() => navigateToSection('conteudos')} />
             </div>
           </div>

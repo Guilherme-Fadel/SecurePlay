@@ -43,7 +43,7 @@ export function BatchImportDialog({ fileName, entries, onClose, onFinished }: Ba
           ? <AppButton variant="primary" onClick={onClose}>Fechar</AppButton>
           : <>
             <AppButton variant="ghost" disabled={phase === 'running'} onClick={close}>Cancelar</AppButton>
-            <AppButton variant="primary" disabled={phase === 'running' || batch.checking || chosen.length === 0} onClick={() => void batch.run()}>
+            <AppButton variant="primary" disabled={phase === 'running' || batch.checking || chosen.length === 0} onClick={() => batch.run()}>
               {phase === 'running' ? 'Criando…' : `Criar ${count(chosen.length, 'rascunho', 'rascunhos')}`}
             </AppButton>
           </>}

@@ -321,9 +321,17 @@
 
   .rk-notice { margin-bottom: 10px; padding: 8px 14px; }
 
-  .rk-grid { gap: 16px 20px; }
-  /* O palco cresce com a coluna (grade 1fr / 1fr, como o canvas) e é limitado pela altura útil junto da faixa; o placar compacto fica com altura parecida. */
-  .rank-v .hall, .rank-v .content-loading-rank-stage { max-width: min(780px, calc((var(--sp-fit-h) - 110px) * 0.9375)); }
+  /*
+   * O palco é limitado pela altura útil junto da faixa (proporção 600 × 640) e nunca passa da metade da grade.
+   * A coluna dele tem exatamente essa largura e o placar fica com o resto: assim o palco começa na mesma borda
+   * da faixa em qualquer largura e zoom, em vez de ficar centralizado numa coluna 1fr mais larga que ele.
+   */
+  .rk-grid {
+    --rk-stage-w: min(780px, calc((var(--sp-fit-h) - 110px) * 0.9375), calc(50% - 10px));
+    gap: 16px 20px;
+  }
+  .rk-grid.has-board, .rk-grid.is-loading { grid-template-columns: minmax(0, var(--rk-stage-w)) minmax(0, 1fr); }
+  .rank-v .hall, .rank-v .content-loading-rank-stage { max-width: none; margin-inline: 0; }
   .rk-card { padding: 16px 18px; }
   .rk-card-head { margin-bottom: 10px; }
   .rk-card-title { font-size: 20px; }

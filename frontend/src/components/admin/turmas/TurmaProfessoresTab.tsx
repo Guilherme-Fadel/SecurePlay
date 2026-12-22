@@ -9,13 +9,18 @@ import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { listarUsuarios } from '@/services/convites';
 import { desvincularProfessorTurma, listarProfessoresTurma, vincularProfessorTurma, type ProfessorDaTurma } from '@/services/turmas';
-import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
+import { mensagemDeErro, podeEstrutura, type EscopoTurmas } from './turmaUi';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 
-/** Professores vinculados (gestão): vincular contas `teacher` da escola e desvincular com confirmação. */
-export function TurmaProfessoresTab({ escopo, turmaId, ativa }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+/**
+ * Professores vinculados (gestão): vincular contas `teacher` da escola e desvincular com confirmação.
+ * Coordenação e suporte só veem a lista (A7).
+ */
+export function TurmaProfessoresTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo: EscopoTurmas; turmaId: number; ativa: boolean }) {
+  const edita = podeEstrutura(escopo);
+  const ativa = turmaAtiva && edita;
   const vinculados = useCachedQuery(adminQueryKey('classes', escopo.empresaId, { turmaId, professores: true }), () => listarProfessoresTurma(turmaId, escopo.empresaId));
-  const contas = useCachedQuery(adminQueryKey('users', escopo.empresaId, { papel: 'teacher', pageSize: 100 }), () => listarUsuarios({ page: 1, pageSize: 100, papel: 'teacher', status: 'active' }, escopo.empresaId));
+  const contas = useCachedQuery(adminQueryKey('users', escopo.empresaId, { papel: 'teacher', pageSize: 100 }), () => listarUsuarios({ page: 1, pageSize: 100, papel: 'teacher', status: 'active' }, escopo.empresaId), { enabled: ativa });
   const [selecionado, setSelecionado] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -43,20 +48,20 @@ export function TurmaProfessoresTab({ escopo, turmaId, ativa }: { escopo: Escopo
         columns={[
           { key: 'nome', label: 'Professor', render: (professor) => professor.name },
           { key: 'email', label: 'E-mail', render: (professor) => professor.email },
-          { key: 'acoes', label: 'Ações', render: (professor) => <AppButton variant="ghost" size="sm" icon={<UserMinus size={14} aria-hidden="true" />} disabled={!ativa || ocupado} onClick={() => setRemover(professor)}>Desvincular</AppButton> },
+          ...(edita ? [{ key: 'acoes', label: 'Desvincular', className: 'admin-grid-icon-column', render: (professor: ProfessorDaTurma) => <button type="button" className="admin-grid-icon-action" aria-label={`Desvincular ${professor.name}`} title="Desvincular" disabled={!ativa || ocupado} onClick={() => setRemover(professor)}><UserMinus size={16} aria-hidden="true" /></button> }] : []),
         ]}
         rows={vinculados.data ?? []}
         rowKey={(professor) => professor.id}
         loading={vinculados.loading}
         error={vinculados.error ? 'Não foi possível carregar os professores.' : undefined}
         onRetry={vinculados.refetch}
-        empty="Nenhum professor vinculado. Convide professores em Pessoas › Convites."
+        empty={edita ? 'Nenhum professor vinculado. Convide professores em Pessoas › Convites.' : 'Nenhum professor vinculado.'}
         toolbar={ativa ? <AdminListToolbar className="turma-professores-toolbar">
           <AppSelect aria-label="Professor para vincular" value={selecionado} disabled={ocupado || contas.loading} onChange={(event) => setSelecionado(event.target.value)}>
             <option value="">{disponiveis.length ? 'Escolha um professor' : 'Nenhum professor disponível'}</option>
             {disponiveis.map((conta) => <option key={conta.id} value={String(conta.id)}>{conta.name}</option>)}
           </AppSelect>
-          <AppButton size="control" disabled={!selecionado || ocupado} onClick={() => void executar(async () => { await vincularProfessorTurma(turmaId, Number(selecionado), escopo.empresaId); setSelecionado(''); }, 'Não foi possível vincular o professor.')}>Vincular</AppButton>
+          <AppButton size="control" disabled={!selecionado || ocupado} onClick={() => executar(async () => { await vincularProfessorTurma(turmaId, Number(selecionado), escopo.empresaId); setSelecionado(''); }, 'Não foi possível vincular o professor.')}>Vincular</AppButton>
         </AdminListToolbar> : undefined}
       />
       <Modal open={remover !== null} onClose={() => setRemover(null)} title="Desvincular professor?" maxWidth="440px">

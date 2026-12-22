@@ -17,14 +17,21 @@ export interface AtividadeUsuario extends AcessoUsuario {
 
 const base = (empresaId?: number) => (empresaId ? `/platform/admin/empresas/${empresaId}` : '/admin/empresa');
 
-/** Último login, último uso e última atividade dos usuários listados (só da instituição). */
-export async function obterAcessosUsuarios(ids: number[], empresaId?: number): Promise<Record<string, AcessoUsuario>> {
+/** Último login, último uso e última atividade dos usuários listados: da instituição, ou de todas quando `plataforma` sem `empresaId`. */
+export async function obterAcessosUsuarios(ids: number[], empresaId?: number, plataforma = false): Promise<Record<string, AcessoUsuario>> {
   if (!ids.length) return {};
-  const response = await api.get<Record<string, AcessoUsuario>>(`${base(empresaId)}/acessos-usuarios?ids=${ids.join(',')}`);
+  const caminho = plataforma && !empresaId ? '/platform/admin' : base(empresaId);
+  const response = await api.get<Record<string, AcessoUsuario>>(`${caminho}/acessos-usuarios?ids=${ids.join(',')}`);
   return response.data;
 }
 
 export async function obterAtividadeUsuario(usuarioId: number, empresaId?: number): Promise<AtividadeUsuario> {
   const response = await api.get<AtividadeUsuario>(`${base(empresaId)}/usuarios/${usuarioId}/atividade`);
+  return response.data;
+}
+
+/** Mesma ficha, para o professor, pela turma do aluno. */
+export async function obterAtividadeAlunoDaTurma(turmaId: number, alunoId: number): Promise<AtividadeUsuario> {
+  const response = await api.get<AtividadeUsuario>(`/turmas/${turmaId}/alunos/${alunoId}/atividade`);
   return response.data;
 }

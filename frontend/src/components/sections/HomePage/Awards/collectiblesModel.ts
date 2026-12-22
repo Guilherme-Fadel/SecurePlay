@@ -1,5 +1,5 @@
 import { RARITY_LABELS } from './albumModel';
-import type { AchievementNode, AchievementTrail, CosmeticItem, CosmeticRarity, CosmeticType } from '@/services/achievements';
+import type { AchievementTrail, CosmeticItem, CosmeticRarity, CosmeticType } from '@/services/achievements';
 
 /**
  * Regras puras de Colecionáveis. O backend é a autoridade: o estado do item
@@ -63,31 +63,6 @@ export function tabIndexAfterKey(key: string, current: number, total: number): n
   if (key === 'Home') return 0;
   if (key === 'End') return total - 1;
   return null;
-}
-
-export interface NearAchievement {
-  node: AchievementNode;
-  reward: number;
-  progressLabel: string;
-}
-
-/**
- * Conquistas que podem render chaves: liberadas (em progresso), não secretas
- * e com recompensa informada. Mais adiantadas primeiro.
- */
-export function nearKeyAchievements(trail: Pick<AchievementTrail, 'nodes'> | null, limit = 3): { items: NearAchievement[]; total: number } {
-  if (!trail) return { items: [], total: 0 };
-  const candidates = trail.nodes
-    .filter((node) => node.status === 'in_progress' && typeof node.rewardPrestige === 'number' && node.rewardPrestige > 0)
-    .sort((a, b) => b.progressPercent - a.progressPercent || (b.rewardPrestige ?? 0) - (a.rewardPrestige ?? 0) || a.id - b.id);
-  return {
-    total: candidates.length,
-    items: candidates.slice(0, Math.max(0, limit)).map((node) => ({
-      node,
-      reward: node.rewardPrestige ?? 0,
-      progressLabel: node.target === null ? 'em andamento' : `${node.progress} de ${node.target}`,
-    })),
-  };
 }
 
 /** Mensagem do backend (Nest: `message` string ou lista) sem `any`. */

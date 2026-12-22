@@ -1,4 +1,6 @@
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
+import { useTelaPequena } from '@/hooks/useTelaPequena';
 import type { EmpresaAdministravel } from '@/services/admin';
 import type { RankingCategory, RankingMode, RankingSeasonOption, RankingUnit } from '@/services/dashboard';
 import { CATEGORY_TABS, UNIT_TABS } from './boardModel';
@@ -55,36 +57,59 @@ export function ScoreboardFilters(props: ScoreboardFiltersProps) {
   const { scopes, scope, mode, closedSeasons, selectedSeasonId, companies, companyId } = props;
   const scopeOptions = scopes.map((value) => ({ value, label: SCOPE_LABEL[value], disabled: value === 'company' && props.companyBlocked && scope !== 'company' }));
   const modes = MODES.map((option) => ({ ...option, disabled: option.value === 'season' && closedSeasons.length === 0 && mode !== 'season' }));
+  const pequena = useTelaPequena();
+  const escolhaDeEscopo = scopes.length > 1
+    ? <Group label="Abrangência do placar" className="sb-seg" options={scopeOptions} value={scope} onChange={props.onScopeChange} />
+    : <p className="sb-scope-fixed">{SCOPE_LABEL.company}</p>;
+  const escolhaDeEmpresa = scope === 'company' && companies.length > 0 && (
+    <label className="sb-company">
+      <span>Empresa</span>
+      <AppSelect aria-label="Empresa do ranking" value={companyId ?? ''} onChange={(event) => props.onCompanyChange(Number(event.target.value))}>
+        {companies.map((company) => <option key={company.id} value={company.id}>{company.nome}</option>)}
+      </AppSelect>
+    </label>
+  );
+  const temporadas = mode === 'season' && closedSeasons.length > 0 && (
+    <div className="sb-seasons" role="group" aria-label="Temporada encerrada">
+      <span>Temporada:</span>
+      {closedSeasons.map((option) => (
+        <button key={option.id} type="button" aria-pressed={selectedSeasonId === option.id} onClick={() => props.onSeasonChange(option.id)}>
+          {option.name}{option.completeness === 'complete' ? '' : ` · ${completenessLabel(option.completeness)}`}
+        </button>
+      ))}
+    </div>
+  );
+  // Celular: só as abas da categoria ficam à vista; escola, alunos/turmas e período vão para o botão Filtros.
+  if (pequena) {
+    const padraoEscopo: RankingScope = scopes.includes('company') ? 'company' : scopes[0];
+    const ativos = (scope !== padraoEscopo ? 1 : 0) + (props.unit !== 'students' ? 1 : 0) + (mode !== 'current' ? 1 : 0);
+    return (
+      <div className="sb-filters is-compacto">
+        <div className="sb-row2">
+          <Group label="Categoria do placar" className="sb-tabs" options={CATEGORY_TABS} value={props.category} onChange={props.onCategoryChange} />
+          <AppFiltrosCompactos className="sb-filtros-botao" ativos={ativos} onLimpar={() => { props.onScopeChange(padraoEscopo); props.onUnitChange('students'); props.onModeChange('current'); }}>
+            <div className="sb-filtro-campo"><span>Placar de</span>{escolhaDeEscopo}</div>
+            {escolhaDeEmpresa}
+            <div className="sb-filtro-campo"><span>Mostrar</span><Group label="Quem aparece no placar" className="sb-seg" options={UNIT_TABS} value={props.unit} onChange={props.onUnitChange} /></div>
+            <div className="sb-filtro-campo"><span>Período</span><Group label="Período do placar" className="sb-per" options={modes} value={mode} onChange={props.onModeChange} /></div>
+            {temporadas}
+          </AppFiltrosCompactos>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="sb-filters">
       <div className="sb-row1">
-        {scopes.length > 1
-          ? <Group label="Abrangência do placar" className="sb-seg" options={scopeOptions} value={scope} onChange={props.onScopeChange} />
-          : <p className="sb-scope-fixed">{SCOPE_LABEL.company}</p>}
+        {escolhaDeEscopo}
         <Group label="Quem aparece no placar" className="sb-seg" options={UNIT_TABS} value={props.unit} onChange={props.onUnitChange} />
       </div>
-      {scope === 'company' && companies.length > 0 && (
-        <label className="sb-company">
-          <span>Empresa</span>
-          <AppSelect aria-label="Empresa do ranking" value={companyId ?? ''} onChange={(event) => props.onCompanyChange(Number(event.target.value))}>
-            {companies.map((company) => <option key={company.id} value={company.id}>{company.nome}</option>)}
-          </AppSelect>
-        </label>
-      )}
+      {escolhaDeEmpresa}
       <div className="sb-row2">
         <Group label="Categoria do placar" className="sb-tabs" options={CATEGORY_TABS} value={props.category} onChange={props.onCategoryChange} />
         <Group label="Período do placar" className="sb-per" options={modes} value={mode} onChange={props.onModeChange} />
       </div>
-      {mode === 'season' && closedSeasons.length > 0 && (
-        <div className="sb-seasons" role="group" aria-label="Temporada encerrada">
-          <span>Temporada:</span>
-          {closedSeasons.map((option) => (
-            <button key={option.id} type="button" aria-pressed={selectedSeasonId === option.id} onClick={() => props.onSeasonChange(option.id)}>
-              {option.name}{option.completeness === 'complete' ? '' : ` · ${completenessLabel(option.completeness)}`}
-            </button>
-          ))}
-        </div>
-      )}
+      {temporadas}
     </div>
   );
 }

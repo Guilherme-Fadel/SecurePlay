@@ -8,6 +8,7 @@ import {
 import { NOTIFICATION_EVENTS } from '../notification-events';
 import type {
   ApelidoDecididoPayload,
+  CertificadoEmitidoPayload,
   ConquistaDesbloqueadaPayload,
   ModuloPublicadoPayload,
   NivelAlcancadoPayload,
@@ -143,6 +144,25 @@ export class AlunoNotificationListener {
         mode: 'once',
       }));
       if (inputs.length) await this.notifications.notify(inputs);
+    });
+  }
+
+  @OnEvent(NOTIFICATION_EVENTS.certificadoEmitido)
+  async aoEmitirCertificado(payload: CertificadoEmitidoPayload): Promise<void> {
+    await this.executar('certificado', async () => {
+      const [aluno] = await this.alunosAtivos([payload.usuarioId]);
+      if (!aluno) return;
+      await this.notifications.notify([
+        {
+          usuarioId: aluno,
+          type: 'conquista',
+          title: 'Certificado disponível!',
+          message: `Você ganhou o certificado do módulo "${recortar(payload.modulo, 120)}"!`,
+          link: `/perfil/certificados/${Number(payload.certificadoId)}`,
+          groupKey: `certificado:${payload.moduloId}`,
+          mode: 'once',
+        },
+      ]);
     });
   }
 

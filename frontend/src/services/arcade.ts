@@ -1,5 +1,6 @@
 import { api } from '@/services/api';
 import { invalidateProgress } from '@/lib/progressCache';
+import type { NivelVisivel } from '@/lib/nivelJogo';
 
 export interface ArcadeGameDto {
   slug: string;
@@ -11,9 +12,13 @@ export interface ArcadeGameDto {
   color: string;
   colorDark: string;
   image: string | null;
-  gameType: 'quiz' | 'phishing' | 'data_classify' | 'client_only';
-  /** Itens por rodada; ausente em jogos client_only. */
+  gameType: 'quiz' | 'phishing' | 'data_classify' | 'client_only' | 'palavra';
+  /** Itens por rodada no nível do aluno; ausente em jogos client_only e na Palavra Secreta. */
   roundSize?: number;
+  /** Segundos da rodada no nível do aluno (Quiz Relâmpago). */
+  roundSeconds?: number;
+  /** Nível do aluno neste jogo, decidido no servidor (J8). */
+  nivel?: NivelVisivel;
 }
 
 export interface TokenState {
@@ -32,8 +37,10 @@ export interface QuizQuestion {
 export interface StartRunResponse {
   runId: string;
   game: { slug: string; title: string; gameType: string };
-  payload: { questions?: QuizQuestion[] } & Record<string, unknown>;
+  payload: { questions?: QuizQuestion[]; tempoSegundos?: number } & Record<string, unknown>;
   tokens: TokenState;
+  /** Nível com que a partida foi sorteada no servidor. */
+  nivel?: NivelVisivel;
 }
 
 export interface SubmitRunResponse {
@@ -44,6 +51,8 @@ export interface SubmitRunResponse {
   playsToday: number;
   feedback: unknown;
   tokens: TokenState;
+  /** Nível do aluno depois da partida; `subiu` mostra a mensagem positiva. */
+  nivel?: { nivel: number; anterior: number; subiu: boolean };
 }
 
 export interface QuizAnswer {
@@ -78,6 +87,33 @@ export interface DataAnswer {
   level: string;
 }
 
+export type PalavraLetterState = 'correct' | 'present' | 'absent';
+
+export interface PalavraGuessView {
+  word: string;
+  states: PalavraLetterState[];
+}
+
+/**
+ * Partida do dia conferida no servidor; `hint` só vem depois de `hintAfterWrong`
+ * tentativas erradas e `answer` só quando ela termina.
+ */
+export interface PalavraRunView {
+  wordLength: number;
+  maxAttempts: number;
+  hintAfterWrong?: number;
+  hint?: string;
+  guesses: PalavraGuessView[];
+  status: 'playing' | 'won' | 'lost';
+  answer?: string;
+}
+
+export interface PalavraGuessResponse {
+  payload: PalavraRunView;
+  /** Recompensa ao terminar; nula durante a partida ou se a confirmação ficou pendente. */
+  result: SubmitRunResponse | null;
+}
+
 export const getArcadeGames = () =>
   api.get<ArcadeGameDto[]>('/arcade/games').then((r) => r.data);
 
@@ -97,5 +133,15 @@ export const submitRun = async (
 ) => {
   const { data } = await api.post<SubmitRunResponse>(`/arcade/runs/${runId}/submit`, body);
   invalidateProgress();
+  return data;
+};
+
+/** Uma tentativa da Palavra Secreta; `attempt` é o índice (0 a 5) da linha enviada. */
+export const guessPalavra = async (runId: string, guess: string, attempt: number) => {
+  const { data } = await api.post<PalavraGuessResponse>(`/arcade/runs/${runId}/guess`, {
+    guess,
+    attempt,
+  });
+  if (data.payload.status !== 'playing') invalidateProgress();
   return data;
 };

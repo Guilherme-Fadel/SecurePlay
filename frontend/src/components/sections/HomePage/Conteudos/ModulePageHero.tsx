@@ -5,6 +5,7 @@ import { Pebble } from '@/components/ui/visuals/Pebble';
 import { getModuleArtwork } from '@/lib/staticArtwork';
 import type { ModuloDetalhes } from '@/services/conteudo';
 import { formatModuleNumber, type ModulePageData } from './ModulePageModel';
+import { ModuleCertificateAction } from './ModuleCertificateAction';
 
 /** Volta um nível na hierarquia: módulo → lista do Aprender. */
 export function ModuleBackLink({ onBack }: { onBack: () => void }) {
@@ -55,19 +56,22 @@ export function ModulePageHero({ modulo, page, number, onSelectAula }: ModulePag
           <span className="mv-track-fill" style={{ width: `${percent}%` }} />
           <i aria-hidden="true" />
         </div>
-        <HeroAction page={page} onSelectAula={onSelectAula} />
+        <HeroAction moduloId={modulo.id} page={page} onSelectAula={onSelectAula} />
       </div>
     </section>
   );
 }
 
-function HeroAction({ page, onSelectAula }: Pick<ModulePageHeroProps, 'page' | 'onSelectAula'>) {
+function HeroAction({ moduloId, page, onSelectAula }: Pick<ModulePageHeroProps, 'page' | 'onSelectAula'> & { moduloId: number }) {
   const { next } = page;
   if (next) return (
     <AppButton variant="chunky" tone="yellow" size="md" icon={<Play size={18} fill="currentColor" aria-hidden="true" />} onClick={() => onSelectAula(next.aula.id)}>
       {page.started ? `Continuar aula ${next.number}` : `Começar aula ${next.number}`}
     </AppButton>
   );
-  if (page.finished) return <p className="mv-hero-done"><Check size={18} strokeWidth={3} aria-hidden="true" />Módulo concluído</p>;
+  if (page.finished) return <>
+    <p className="mv-hero-done"><Check size={18} strokeWidth={3} aria-hidden="true" />Módulo concluído</p>
+    <ModuleCertificateAction moduloId={moduloId} />
+  </>;
   return page.total > 0 ? <p className="mv-hero-note">Nenhuma aula liberada agora.</p> : null;
 }

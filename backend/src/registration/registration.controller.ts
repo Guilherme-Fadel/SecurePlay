@@ -22,7 +22,8 @@ class ConfirmEmailDto extends RegistrationUsernameDto {
   token: string;
 }
 
-class SetPasswordDto {
+/** Rota `registration/set-password` fica no AuthModule: ao definir a senha, ela já abre a sessão. */
+export class SetPasswordDto {
   @IsString()
   @Matches(/^[A-Za-z0-9_-]{43}$/)
   token: string;
@@ -77,13 +78,6 @@ export class RegistrationController {
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   confirm(@Body() dto: ConfirmEmailDto) {
     return this.registrationService.confirm(dto.token, dto.username);
-  }
-
-  @Public()
-  @Post('set-password')
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
-  setPassword(@Body() dto: SetPasswordDto) {
-    return this.registrationService.setPassword(dto.token, dto.password);
   }
 
   @Public()

@@ -96,7 +96,7 @@ export function CompanyParametersTab({
   );
 }
 
-function ParameterToggle({
+export function ParameterToggle({
   title,
   description,
   checked,

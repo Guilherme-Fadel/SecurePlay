@@ -341,6 +341,9 @@
   transition: background 150ms ease;
 }
 .settings-toggle-row:last-child { border-bottom: 0; }
+/* Linha com seleção no lugar do interruptor (Minha conta: tamanho do texto). */
+.settings-toggle-row.settings-select-row { grid-template-columns: minmax(0, 1fr) minmax(140px, 200px); cursor: default; }
+@media (max-width: 600px) { .settings-toggle-row.settings-select-row { grid-template-columns: minmax(0, 1fr); } }
 .settings-toggle-row:hover:not(:has(input:disabled)) { background: var(--dashboard-surface-soft); }
 .settings-toggle-row:has(input:disabled) { cursor: not-allowed; opacity: .55; }
 .settings-toggle-copy { display: grid; min-width: 0; gap: 3px; }
@@ -434,3 +437,33 @@
 .admin-feedback span {
   font-size: inherit;
 }
+
+/* Filtros da auditoria: uma linha que quebra no celular. */
+.audit-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.audit-filtros label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--admin-console-muted, var(--dashboard-muted)); }
+
+/* Janelas de exportação (listas e plataforma). */
+.exportar-plataforma { display: grid; gap: 14px; font-size: 13px; }
+.exportar-plataforma p { margin: 0; }
+.exportar-plataforma label { display: flex; align-items: center; gap: 8px; }
+.exportar-plataforma small { color: var(--admin-console-muted, var(--dashboard-muted)); font-size: 12px; }
+.exportar-plataforma small[role='alert'] { color: var(--danger); }
+.exportar-plataforma-empresas { display: grid; gap: 8px; }
+.exportar-plataforma-lista { display: flex; max-height: 240px; flex-direction: column; gap: 2px; overflow-y: auto; padding: 4px; border: 1px solid var(--admin-console-border, var(--border)); border-radius: 8px; scrollbar-width: thin; }
+.exportar-plataforma-lista > button { flex-shrink: 0; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; font-size: 13px; cursor: pointer; }
+.exportar-plataforma-lista > button:hover, .exportar-plataforma-lista > button.is-active { color: var(--primary); background: rgba(var(--primary-rgb), .14); }
+.exportar-plataforma-lista > .exportar-plataforma-mais { color: var(--primary); font-weight: 600; }
+
+/* Escolha CSV ou PDF nas janelas de exportação: dois cartões com rádio nativo. */
+.exportar-formato { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.exportar-formato legend { margin-bottom: 6px; padding: 0; font-size: 12px; font-weight: 700; color: var(--admin-console-muted, var(--dashboard-muted)); }
+.exportar-formato > label { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--admin-console-border, var(--border)); border-radius: 10px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.exportar-formato > label:hover { border-color: rgba(var(--primary-rgb), .55); }
+.exportar-formato > label.is-active { border-color: var(--primary); background: rgba(var(--primary-rgb), .08); }
+.exportar-formato > label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.exportar-formato input { margin: 2px 0 0; accent-color: var(--primary); }
+.exportar-formato span { display: grid; gap: 2px; min-width: 0; }
+.exportar-formato strong { font-size: 13px; font-weight: 700; }
+.exportar-formato small { font-size: 12px; line-height: 1.35; color: var(--admin-console-muted, var(--dashboard-muted)); }
+.exportar-formato:disabled > label { cursor: default; opacity: .7; }
+@media (max-width: 520px) { .exportar-formato { grid-template-columns: minmax(0, 1fr); } }

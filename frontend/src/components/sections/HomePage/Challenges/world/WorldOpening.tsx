@@ -1,4 +1,5 @@
-import { Fragment, useId, type ReactNode } from 'react';
+import { Fragment, useId, useRef, type ReactNode } from 'react';
+import { LinhaOuvir } from '@/components/shared/OuvirButton';
 import { WorldButton, WorldFact, WorldGuide, WorldPaper } from './WorldParts';
 
 export interface WorldOpeningProps {
@@ -50,8 +51,10 @@ export function WorldOpening({
   children,
 }: WorldOpeningProps) {
   const titleId = useId();
+  // O "Ouvir" lê o título "Como jogar", os passos e a fala do guia.
+  const regrasRef = useRef<HTMLElement>(null);
   return (
-    <section className="gw-open" aria-labelledby={titleId}>
+    <section ref={regrasRef} className="gw-open" aria-labelledby={titleId}>
       <div className="gw-gate">
         <div className="gw-big">
           <h1 id={titleId} className="gw-disp">{title}</h1>
@@ -61,10 +64,12 @@ export function WorldOpening({
 
       <WorldPaper>
         <p className="gw-k">{kicker}</p>
-        <h2 className="gw-disp h">Como jogar</h2>
+        <LinhaOuvir alvo={regrasRef} descricao="como jogar" sobre="papel">
+          <h2 className="gw-disp h" data-ouvir="">Como jogar</h2>
+        </LinhaOuvir>
         <ol className="gw-steps">
           {steps.map((step, index) => (
-            <li key={index}><b aria-hidden="true">{index + 1}</b><span>{step}</span></li>
+            <li key={index}><b aria-hidden="true">{index + 1}</b><span data-ouvir="" data-ouvir-antes={`${index + 1}.`}>{step}</span></li>
           ))}
         </ol>
         {facts.length > 0 && (
@@ -75,7 +80,7 @@ export function WorldOpening({
           </div>
         )}
         {children}
-        <WorldGuide text={guide} />
+        <WorldGuide text={guide} ouvir />
         <div className="gw-cta">
           <WorldButton variant="play" onClick={onStart} disabled={busy || disabled} aria-busy={busy || undefined} suffix={busy ? undefined : startSuffix}>
             {busy ? busyLabel : startLabel}

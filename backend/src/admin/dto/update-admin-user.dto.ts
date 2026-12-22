@@ -40,7 +40,18 @@ export class UpdateAdminUserDto {
   @Max(100000)
   level?: number;
 
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(24)
+  username?: string | null;
+
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(20)
+  phone?: string | null;
+
   @ValidateIf((_object, value) => value !== undefined)
-  @IsIn(['user', 'admin', 'teacher'])
-  role?: 'user' | 'admin' | 'teacher';
+  /** Suporte não entra aqui: só por convite da plataforma. */
+  @IsIn(['user', 'admin', 'teacher', 'coordinator'])
+  role?: 'user' | 'admin' | 'teacher' | 'coordinator';
 }

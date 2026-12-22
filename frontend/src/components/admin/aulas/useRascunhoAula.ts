@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import type { AulaDocumento } from '@/lib/aulaDocumento/contrato';
 import { detalheAula, salvarRascunho, type AulaDetalheAdmin, type ErroDocumento } from '@/services/adminAulas';
 import { mensagemDeErro } from '@/components/admin/turmas/turmaUi';
+import type { HabilidadeBncc } from '@/services/bncc';
 
 export type EstadoSalvamento = 'salvo' | 'pendente' | 'salvando' | 'erro' | 'conflito';
 
@@ -27,7 +28,10 @@ export function useRascunhoAula(aulaId: number) {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [erros, setErros] = useState<ErroDocumento[]>([]);
   const [pendencias, setPendencias] = useState<ErroDocumento[]>([]);
+  const [bncc, setBncc] = useState<HabilidadeBncc[]>([]);
   const revisao = useRef(0);
+  /** Habilidades da BNCC do rascunho: salvas junto com o documento. */
+  const bnccAtual = useRef<HabilidadeBncc[]>([]);
   const atual = useRef<AulaDocumento | null>(null);
   const sujo = useRef(false);
   const emVoo = useRef<Promise<void> | null>(null);
@@ -41,8 +45,10 @@ export function useRascunhoAula(aulaId: number) {
       setDetalhe(dados);
       revisao.current = dados.rascunho?.revisao ?? 0;
       atual.current = dados.rascunho?.documento ?? null;
+      bnccAtual.current = dados.rascunho?.bncc ?? [];
       sujo.current = false;
       setDocumento(atual.current);
+      setBncc(bnccAtual.current);
       setPendencias(dados.pendencias);
       setErros([]);
       setEstado('salvo');
@@ -61,12 +67,13 @@ export function useRascunhoAula(aulaId: number) {
     if (emVoo.current) await emVoo.current;
     if (!sujo.current || !atual.current) return !sujo.current;
     const enviado = atual.current;
+    const habilidades = bnccAtual.current.map((h) => h.id);
     sujo.current = false;
     setEstado('salvando');
     let ok = false;
     emVoo.current = (async () => {
       try {
-        const salvo = await salvarRascunho(aulaId, revisao.current, enviado);
+        const salvo = await salvarRascunho(aulaId, revisao.current, enviado, habilidades);
         revisao.current = salvo.revisao;
         setPendencias(salvo.pendencias);
         setErros([]);
@@ -96,12 +103,18 @@ export function useRascunhoAula(aulaId: number) {
     timer.current = window.setTimeout(() => { void salvarAgora(); }, ESPERA_MS);
   }, [salvarAgora]);
 
+  const editarBncc = useCallback((lista: HabilidadeBncc[]) => {
+    bnccAtual.current = lista;
+    setBncc(lista);
+    if (atual.current) editar(atual.current);
+  }, [editar]);
+
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return {
-    detalhe, carregando, erroCarga, documento, estado, mensagem, erros, pendencias,
+    detalhe, carregando, erroCarga, documento, estado, mensagem, erros, pendencias, bncc,
     revisao: () => revisao.current,
-    editar, salvarAgora, recarregar: carregar,
+    editar, editarBncc, salvarAgora, recarregar: carregar,
     atualizarAula: (aula: AulaDetalheAdmin['aula']) => setDetalhe((d) => (d ? { ...d, aula } : d)),
   };
 }

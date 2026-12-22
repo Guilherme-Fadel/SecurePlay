@@ -15,6 +15,9 @@ import { AdminAulasPublicacaoService } from './admin-aulas-publicacao.service';
 import { AdminModulosService } from './admin-modulos.service';
 import { TurmaModulo } from '../../turma/entities/turma-modulo.entity';
 import { AuditoriaAulas } from './admin-aulas.suporte';
+import { AulaBncc } from '../bncc/aula-bncc.entity';
+import { BnccHabilidade } from '../bncc/bncc-habilidade.entity';
+import { BnccService } from '../bncc/bncc.service';
 
 /**
  * Integração com MySQL descartável e migrations já aplicadas:
@@ -29,6 +32,7 @@ export interface Construtor {
   catalogo: AdminAulasService;
   publicacao: AdminAulasPublicacaoService;
   modulos: AdminModulosService;
+  bncc: BnccService;
   noS3: (chave: string) => void;
   admin: Usuario;
   modulo: Modulo;
@@ -78,6 +82,8 @@ export function construtorFixture(): Construtor {
         UsuarioAula,
         AulaVersao,
         TurmaModulo,
+        BnccHabilidade,
+        AulaBncc,
       ],
       timezone: '-03:00',
       synchronize: false,
@@ -92,6 +98,7 @@ export function construtorFixture(): Construtor {
       s3 as never,
       auditoria,
     );
+    ctx.bncc = new BnccService(source, auditoria);
     const empresa = await source
       .getRepository(Empresa)
       .save({ nome: `Plataforma ${Date.now()}` });

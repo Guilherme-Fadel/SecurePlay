@@ -36,6 +36,7 @@ import {
   CompletionNotification,
 } from '../../common/gamification/activity-completion.entity';
 import { validateAnswers } from '../../common/gamification/validate-answers';
+import { CertificadoService } from '../../certificado/certificado.service';
 
 export interface LessonResult {
   sucesso: boolean;
@@ -77,6 +78,7 @@ export class AulaService {
     @Optional()
     @Inject('AULA_VERSAO_REPOSITORY')
     private readonly versaoRepository?: Repository<AulaVersao>,
+    @Optional() private readonly certificados?: CertificadoService,
   ) {}
 
   /** Documento no ar de uma aula em blocos; `null` para aulas legadas ou sem versão. */
@@ -345,7 +347,7 @@ export class AulaService {
     if (quizCount > 0)
       throw new BadRequestException('Responda ao quiz para concluir esta aula');
     const doc = await this.documentoPublicado(aula);
-    return this.completions.complete(
+    const resultado = await this.completions.complete(
       usuario_id,
       'lesson',
       aulaId,
@@ -368,6 +370,9 @@ export class AulaService {
         };
       },
     );
+    // Depois do commit e best-effort: a última aula do módulo emite o certificado.
+    await this.certificados?.emitirAoConcluir(usuario_id, aula.modulo_id);
+    return resultado;
   }
 
   async submitQuiz(
@@ -409,7 +414,7 @@ export class AulaService {
     const score = Math.round((correctCount / questions.length) * 100);
     const doc = await this.documentoPublicado(aula);
     const xpEarned = Math.round((aula.xp * score) / 100);
-    return this.completions.complete(
+    const resultado = await this.completions.complete(
       usuario_id,
       'lesson_quiz',
       aulaId,
@@ -434,6 +439,9 @@ export class AulaService {
         };
       },
     );
+    // Depois do commit e best-effort: a última aula do módulo emite o certificado.
+    await this.certificados?.emitirAoConcluir(usuario_id, aula.modulo_id);
+    return resultado;
   }
 
   private async markCompleted(

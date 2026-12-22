@@ -16,6 +16,7 @@ export function adminBreadcrumbs(pathname: string, platform: boolean, returnTo?:
     'lesson-editor': { label: 'Módulos', path: '/admin/modulos' },
     'new-module': { label: 'Módulos', path: '/admin/modulos' },
     'module-detail': { label: 'Módulos', path: '/admin/modulos' },
+    'plan-detail': { label: 'Planos', path: '/admin/planos' },
   };
   const parent = parents[page.id];
   if (platform && ['data', 'summary', 'appearance', 'features'].includes(page.id)) items.push({ label: 'Cadastro de empresas', to: '/admin/empresas' });

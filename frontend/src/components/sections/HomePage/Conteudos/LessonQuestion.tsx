@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { LinhaOuvir } from '@/components/shared/OuvirButton';
 
 /** Forma mínima da pergunta: compatível com o quiz da aula e com o da missão do dia. */
 export interface LessonQuestionData {
@@ -48,7 +49,9 @@ export function LessonQuestion({ question, index, total, label, selectedIndex, o
   return (
     <>
       <div className="lesson-quiz-top"><span>Pergunta {index + 1} de {total}</span>{label && <span>{label}</span>}</div>
-      <h2 ref={headingRef} tabIndex={-1} id={`lesson-question-${question.id}`}>{question.text}</h2>
+      <LinhaOuvir alvo={[headingRef, optionsRef]} descricao="a pergunta e as alternativas" chave={question.id} className="lesson-question-head">
+        <h2 ref={headingRef} tabIndex={-1} id={`lesson-question-${question.id}`} data-ouvir="">{question.text}</h2>
+      </LinhaOuvir>
       <div
         ref={optionsRef}
         className="lesson-options"
@@ -68,7 +71,7 @@ export function LessonQuestion({ question, index, total, label, selectedIndex, o
             onClick={() => { if (!disabled) onSelect(optionIndex); }}
             onKeyDown={(event) => handleOptionKey(event, optionIndex, question.options.length)}
           >
-            <b aria-hidden="true">{String.fromCharCode(65 + optionIndex)}</b><span>{option}</span>
+            <b aria-hidden="true">{String.fromCharCode(65 + optionIndex)}</b><span data-ouvir="" data-ouvir-antes={`Alternativa ${String.fromCharCode(65 + optionIndex)}.`}>{option}</span>
           </button>
         ))}
       </div>

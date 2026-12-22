@@ -77,7 +77,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-breadcrumb a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
 .admin-console-breadcrumb-title { color: var(--admin-console-text); font-size: 12px; font-weight: 600; }
 .admin-console-account { display: flex; align-items: center; gap: 12px; }
-.admin-console-account-name { max-width: 220px; overflow: hidden; color: var(--admin-console-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-console-account-name { max-width: 220px; overflow: hidden; color: var(--admin-console-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.admin-console-account-name:hover { text-decoration: underline; }
+.admin-console-account-name:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 .admin-console-icon-button, .admin-console-signout { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 36px; height: 36px; padding: 0 9px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 8px; background: transparent; cursor: pointer; }
 .admin-console-icon-button:focus-visible, .admin-console-signout:focus-visible, .admin-console-nav-link:focus-visible { outline: 2px solid var(--primary, #818cf8); outline-offset: 2px; }
 .admin-console-signout { color: var(--admin-console-muted); font-size: 12px; }
@@ -85,7 +87,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-bell[aria-expanded='true'] { background: var(--admin-console-soft); }
 .admin-console-bell-badge { position: absolute; top: -6px; right: -6px; display: grid; min-width: 18px; height: 18px; padding: 0 4px; place-items: center; border: 2px solid var(--dashboard-bg, #0b1220); border-radius: 999px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; line-height: 1; }
 /* Painel das notificações no console: ancorado sob a barra do topo, à direita (o portal fica fora de .admin-console). */
-.sp-rail-popover.notification-popover.is-console { position: fixed; z-index: 81; top: 60px; right: 12px; bottom: auto; left: auto; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 72px); overflow: auto; border: 1px solid var(--dashboard-border); border-radius: 12px; background: var(--dashboard-surface); box-shadow: 0 18px 40px rgba(5, 12, 27, .35); color: var(--dashboard-text); }
+.sp-rail-popover.notification-popover.is-console { position: fixed; z-index: 81; top: 60px; right: 12px; bottom: auto; left: auto; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 72px); overflow: auto; border: 1px solid var(--dashboard-border); border-radius: 12px; background: var(--dashboard-surface); box-shadow: 0 18px 40px rgba(5, 12, 27, .35); color: var(--dashboard-text); }
 .sp-rail-popover.notification-popover.is-console:focus-visible { outline: 2px solid var(--primary, #818cf8); outline-offset: 2px; }
 .sp-rail-popover.notification-popover.is-console .notification-list { max-height: none; }
 .sp-rail-backdrop { position: fixed; inset: 0; z-index: 80; }
@@ -128,8 +130,10 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-scope-card strong { margin-bottom: 6px; font-size: 13px; }
 .admin-console-scope-card span { color: var(--admin-console-muted); font-size: 12px; line-height: 1.55; }
 .admin-console-unavailable a, .admin-console-grid-preview a { display: inline-block; margin-top: 18px; color: var(--primary, #a5b4fc); font-size: 13px; }
-.admin-console-primary-link, .admin-console-back-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 8px; background: var(--admin-console-surface); font-size: 12px; text-decoration: none; }
-.admin-console-primary-link { color: #fff; border-color: transparent; background: var(--primary, #5b5ce2); }
+/* Links com cara de botão: mesma fonte, peso e raio do AppButton, para "Novo" e "Voltar" baterem com os botões da tela. */
+.admin-console-primary-link, .admin-console-back-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--app-control-height, 40px); padding: 0 14px; color: var(--admin-console-text); border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); font-family: var(--font-family-ui); font-size: 13px; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.admin-console-primary-link { color: #fff; border-color: var(--primary, #5b5ce2); background: var(--primary, #5b5ce2); }
+.admin-console-primary-link:hover { border-color: var(--primary-hover, var(--primary)); background: var(--primary-hover, var(--primary)); transform: translateY(-1px); }
 .admin-console-back-link { margin: 0; }
 .admin-console .admin-invites-workspace.is-new-only { display: block; }
 .admin-console .admin-invites-workspace.is-list-only { display: flex; flex: 1; flex-direction: column; align-items: stretch; min-height: 0; margin: 0; }
@@ -186,7 +190,8 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-data-grid-toolbar:empty { display: none; }
 .admin-data-grid-toolbar .admin-list-toolbar { width: 100%; padding: 0; border: 0; align-items: center; }
 .admin-data-grid-toolbar .admin-list-toolbar > .app-search-control { flex: 1 1 220px; }
-.admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 0 1 160px; min-width: 120px; }
+/* Filtros do tamanho do texto escolhido (160px cortava "Todos os desafios"), com teto para títulos longos. */
+.admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 0 1 auto; min-width: 160px; max-width: 320px; }
 .admin-data-grid-toolbar .admin-users-card-heading { width: 100%; padding: 0; border: 0; }
 .admin-data-grid:not(:has(.admin-data-grid-toolbar > *)) { grid-template-rows: minmax(0, 1fr) auto; }
 .admin-data-grid-body { min-height: 0; overflow: auto; }
@@ -220,7 +225,11 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
   .admin-console-signout > span { display: none; }
   .admin-console-content { padding: 16px 12px; }
   .admin-console-breadcrumb { min-width: 0; }
-  .admin-console-breadcrumb-title { font-size: 12px; overflow-wrap: anywhere; }
+  .admin-console-breadcrumb-title { display: block; overflow: hidden; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+  /* No celular fica só a página atual; o caminho completo some para não cortar o título. */
+  .admin-console-breadcrumb li:not(:last-child) { display: none; }
+  .admin-console-breadcrumb li:last-child { flex-shrink: 1; min-width: 0; }
+  .admin-console-breadcrumb li:last-child > svg { display: none; }
   .admin-console-account { flex-shrink: 0; }
   .admin-console-content.is-list-page { gap: 12px; }
   .admin-console .admin-list-header { gap: 10px; }
@@ -231,7 +240,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
   .admin-console-setting-actions > .app-button { flex: 1 1 auto; }
   .admin-data-grid-toolbar .admin-list-toolbar { gap: 8px; }
   .admin-data-grid-toolbar .admin-list-toolbar > .app-search-control,
-  .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; }
+  .admin-data-grid-toolbar .admin-list-toolbar > .app-select-wrap { flex: 1 1 100%; width: 100%; max-width: none; }
   .admin-console-grid-preview { padding: 18px 14px; }
   .admin-grid-fixture-controls { flex-wrap: wrap; }
   .admin-data-grid-table-wrap { overflow: visible; }
@@ -287,7 +296,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console .admin-list-header .admin-heading-title { flex: 0 1 auto; }
 .admin-console .admin-page-header-actions > .app-button,
 .admin-console .admin-page-header-actions > a,
-.admin-console .admin-console-setting-actions > .app-button { flex-shrink: 0; min-height: 36px; height: 36px; padding: 0 12px; font-size: 12px; }
+.admin-console .admin-console-setting-actions > .app-button { flex-shrink: 0; min-height: var(--app-control-height, 40px); height: var(--app-control-height, 40px); padding: 0 14px; font-size: 13px; }
 .admin-console .admin-invite-form-card { padding-top: 4px; }
 .admin-console .school-pilot-page-editor { width: 100%; max-width: none; margin: 0; }
 .admin-console .school-pilot-page-card { border: 1px solid var(--admin-console-border); border-radius: 11px; overflow: hidden; box-shadow: none; }
@@ -354,6 +363,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-platform-company-filter.is-compact { flex: 0 1 230px; min-width: 180px; }
 .admin-platform-company-filter.is-compact > summary { height: var(--app-control-height, 40px); min-height: 0; padding: 0 10px; }
 .admin-platform-company-filter.is-compact strong { font-weight: 500; }
+/* No cabeçalho, a largura de 230px precisa entrar na conta do grupo de ações; sem ela o grupo quebrava
+   em duas linhas (Relatório da escola) mesmo havendo espaço ao lado do título. */
+.admin-page-header-actions > .admin-platform-company-filter.is-compact { width: 230px; }
 .admin-platform-company-filter > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .admin-platform-company-options { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: flex; width: min(380px, calc(100vw - 48px)); max-height: min(380px, 65dvh); flex-direction: column; gap: 4px; overflow-y: auto; padding: 10px; border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); box-shadow: 0 8px 24px rgba(20,30,50,.18); }
 .admin-platform-company-options > button { flex-shrink: 0; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--admin-console-text); text-align: left; font-size: 13px; cursor: pointer; }
@@ -379,6 +391,20 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console .admin-data-grid-body { border: 1px solid var(--admin-console-border); border-radius: 10px; background: var(--admin-console-surface); scrollbar-width: thin; }
 .admin-console .admin-data-grid-table th { height: 36px; font-size: 11px; }
 .admin-console .admin-data-grid-table td { height: 46px; padding: 7px 14px; }
+/* Cartões do celular: a altura fixa da linha da tabela fazia um cartão invadir o outro. */
+@media (max-width: 720px) {
+  .admin-console .admin-data-grid-table td { height: auto; min-height: 0; padding: 0; }
+  .admin-console .admin-data-grid-table td > :is(.admin-user-status, .turma-status, .school-pilot-status) { justify-self: start; align-self: start; }
+  /* No celular a lista cresce com a página: os filtros ocupavam a tela e sobrava um cartão só, rolando por dentro. */
+  .admin-console-content.is-list-page { overflow-y: auto; }
+  .admin-console-content.is-list-page > .admin-users-content,
+  .admin-console-content.is-list-page > .admin-companies-content,
+  .is-list-page > .admin-platform-workspace,
+  .is-list-page > .admin-platform-workspace > .admin-users-content,
+  .admin-console .admin-data-grid { flex: none; min-height: auto; }
+  .admin-console .admin-data-grid { display: block; overflow: visible; }
+  .admin-console .admin-data-grid-body { overflow: visible; }
+}
 .admin-console .admin-data-grid-table tbody tr:hover { background: var(--admin-console-soft); }
 .admin-console .admin-data-grid-table tr.is-selectable { cursor: pointer; }
 .admin-console .admin-data-grid-table tbody tr.is-selected { background: rgba(var(--primary-rgb), .18); box-shadow: inset 3px 0 var(--primary); }
@@ -408,8 +434,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-grid-icon-action:disabled { opacity: .45; cursor: wait; }
 @media (min-width: 721px) {
   .admin-data-grid-body { overflow: hidden; }
-  .admin-data-grid-table-wrap { height: 100%; min-height: 0; }
-  .admin-data-grid-table { display: grid; height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  /* Colunas têm largura mínima: tabela larga rola na horizontal em vez de quebrar letra por letra. */
+  .admin-data-grid-table-wrap { height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .admin-data-grid-table { display: grid; height: 100%; min-width: min-content; grid-template-rows: auto minmax(0, 1fr); }
   .admin-data-grid-table > thead,
   .admin-data-grid-table > tbody,
   .admin-data-grid-table tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
@@ -417,7 +444,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
   .admin-data-grid-table th { position: static; }
   .admin-data-grid-table th,
   .admin-data-grid-table td { min-width: 0; width: auto !important; align-content: center; }
-  .admin-console .admin-data-grid-table td { height: auto; min-height: 52px; }
+  .admin-console .admin-data-grid-table td { height: auto; min-height: 52px; overflow-wrap: break-word; }
 }
 .admin-record-card { padding: 24px; border: 1px solid var(--admin-console-border); border-radius: 12px; background: var(--admin-console-surface); }
 .admin-record-card > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -453,7 +480,7 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-company-editor-heading h2 { margin: 0; color: var(--admin-console-text); font-size: 20px; }
 .admin-company-editor-heading small { color: var(--admin-console-muted); font-size: 12px; }
 .admin-company-editor-tabs { display: flex; flex-shrink: 0; gap: 4px; overflow-x: auto; padding: 4px 2px; border-bottom: 1px solid var(--admin-console-border); }
-.admin-company-editor-tabs a { flex-shrink: 0; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--admin-console-muted); font-size: 13px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; }
+.admin-company-editor-tabs a { flex-shrink: 0; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--admin-console-muted); font-size: 13px; font-weight: 700; text-decoration: none; border-bottom: 2px solid transparent; }
 .admin-company-editor-tabs a:hover { background: var(--admin-console-soft); color: var(--admin-console-text); }
 .admin-company-editor-tabs a[aria-current='page'] { color: var(--primary); border-bottom-color: var(--primary); background: rgba(var(--primary-rgb), .1); }
 .admin-company-editor-tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
@@ -465,10 +492,14 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-company-editor-heading h2 { font-size: 16px; line-height: 1.3; }
 .admin-company-editor-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .admin-company-editor-heading > h2 { flex: 1; min-width: 0; }
-.admin-list-toolbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin-left: auto; }
-.admin-console .admin-list-toolbar-actions > .admin-console-primary-link { min-height: var(--app-control-height, 40px); white-space: nowrap; }
+.admin-list-toolbar-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; max-width: 100%; margin-left: auto; }
+/* Ação principal da barra da lista ("Novo", "Nova turma"): altura igual à busca e aos filtros ao lado. */
+.admin-console .admin-list-toolbar-actions > .admin-console-primary-link,
+.admin-console .admin-list-toolbar-actions > .app-button { min-height: var(--app-control-height, 40px); height: var(--app-control-height, 40px); padding: 0 14px; white-space: nowrap; }
 @media (max-width: 720px) {
   .admin-list-toolbar-actions { width: 100%; justify-content: flex-end; }
+  /* Com o botão Filtros, as ações dividem a mesma linha com ele. */
+  .admin-list-toolbar > .app-filtros-botao + .admin-list-toolbar-actions { width: auto; flex: 1 1 auto; }
 }
 .admin-invite-company-field { display: grid; grid-column: 1 / -1; gap: 7px; min-width: 0; color: var(--admin-console-text); font-size: 13px; font-weight: 600; }
 .admin-console-color-fields input[type='color'] { padding: 0; overflow: hidden; appearance: none; -webkit-appearance: none; }
@@ -477,3 +508,33 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-console-color-fields input[type='color']::-moz-color-swatch { border: 0; border-radius: 4px; }
 .admin-user-edit-form fieldset { padding: 0; border: 0; }
 .admin-user-edit-form .admin-form-grid { margin-top: 24px; }
+
+/* A7: suporte da plataforma. Aviso discreto no topo e formulários travados sem mudar o layout. */
+.admin-console-readonly { flex-shrink: 0; color: var(--admin-console-muted); font-size: 12px; white-space: nowrap; }
+.admin-console-readonly-fieldset { display: contents; }
+
+/* Cabeçalho da página: título primeiro; as ações descem para a linha de baixo quando não cabem
+   (celular e tablet com o menu aberto). Vem por último para vencer as regras acima. */
+.admin-console .admin-list-header { flex-wrap: wrap; }
+.admin-console .admin-list-header .admin-heading-title { flex: 1 1 auto; min-width: min(100%, 180px); }
+.admin-console .admin-page-header-end, .admin-console .admin-page-header-actions { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; }
+/* Rodapé dos cartões de configuração (Minha conta, Dados da empresa): texto de apoio, não corpo. */
+.admin-console .sp-card-footer, .admin-console .sp-card-footer > span { color: var(--admin-console-muted); font-size: 12px; line-height: 1.5; }
+
+/* Coluna "Ações": um botão (ícone de menu) que abre as opções da linha (AdminAcoesMenu). */
+.admin-acoes-botao:not(.admin-acoes-botao-texto)[aria-expanded='true'] { color: var(--primary); background: rgba(var(--primary-rgb), .12); }
+.admin-acoes-menu { z-index: 120; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding: 6px; border: 1px solid var(--admin-console-border, var(--border)); border-radius: 10px; background: var(--admin-console-surface, var(--surface)); box-shadow: 0 8px 24px rgba(20, 30, 50, .18); }
+.admin-acoes-item { display: grid; gap: 2px; width: 100%; min-height: 36px; align-content: center; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--admin-console-text, var(--text-primary)); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
+.admin-acoes-item:hover, .admin-acoes-item:focus-visible { color: var(--primary); background: rgba(var(--primary-rgb), .12); outline: none; }
+.admin-acoes-item.is-perigo { color: var(--danger, #d92d20); }
+.admin-acoes-item.is-perigo:hover, .admin-acoes-item.is-perigo:focus-visible { color: var(--danger, #d92d20); background: color-mix(in srgb, transparent, var(--danger, #d92d20) 12%); }
+[data-theme='light'] .admin-acoes-item.is-perigo { color: #b42318; }
+.admin-acoes-item[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
+.admin-acoes-item small { color: var(--admin-console-muted, var(--text-secondary)); font-size: 11px; font-weight: 400; }
+.admin-acoes-separador { height: 1px; margin: 4px 6px; background: var(--admin-console-border, var(--border)); }
+.admin-list-table td.admin-acoes-celula { width: 1%; white-space: nowrap; text-align: right; }
+.admin-list-table:has(td.admin-acoes-celula) thead th:last-child { text-align: right; }
+/* "Mais ações" na barra de uma lista: mesmo menu das linhas, com texto. */
+.admin-console .admin-acoes-botao-texto { display: inline-flex; align-items: center; gap: 6px; }
+.admin-acoes-botao-texto > svg { transition: transform 150ms ease; }
+.admin-acoes-botao-texto[aria-expanded='true'] > svg { transform: rotate(180deg); }

@@ -54,7 +54,7 @@ function speechFor(ranking: RankingData | null, band: SeasonBand, management: bo
 function useRankingFilters() {
   const features = useCompanyFeatures();
   const { user } = useCurrentUser();
-  const isPlatformAdmin = user?.role === 'platform_admin';
+  const isPlatformAdmin = user?.role === 'platform_admin' || user?.role === 'support';
   const scopes = scopeOptions(features.globalRanking, !!user?.trial_ends_at);
   // platform_admin começa no Global (como antes): o escopo da instituição depende da empresa
   // escolhida no seletor, que só existe depois de listarEmpresas.

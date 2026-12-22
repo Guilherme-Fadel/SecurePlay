@@ -32,7 +32,7 @@ describe('UsuarioService.changePassword', () => {
     const users = repository();
     users.findOne.mockResolvedValue({
       id: 11,
-      password: '$2b$10$hash-atual',
+      password: `$2b$10$${'a'.repeat(53)}`,
       active: true,
       role: Role.USER,
       session_version: 0,
@@ -58,7 +58,7 @@ describe('UsuarioService.changePassword', () => {
     const users = repository();
     const user = {
       id: 11,
-      password: '$2b$10$hash-atual',
+      password: `$2b$10$${'a'.repeat(53)}`,
       active: true,
       role: Role.USER,
       session_version: 0,
@@ -180,4 +180,29 @@ describe('UsuarioService.requestNickname', () => {
       expect(users.save).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('UsuarioService.getUsuarioDados: telefone', () => {
+  const dados = (role: Role) =>
+    new UsuarioService(
+      {
+        findOne: jest.fn().mockResolvedValue({
+          id: 9,
+          name: 'Pessoa',
+          role,
+          phone: '11912345678',
+        }),
+      } as never,
+      {} as never,
+    ).getUsuarioDados(9);
+
+  it('aluno não recebe telefone, nem o gravado antes da regra', async () => {
+    await expect(dados(Role.USER)).resolves.toMatchObject({ phone: null });
+  });
+
+  it('professor continua vendo o próprio telefone', async () => {
+    await expect(dados(Role.TEACHER)).resolves.toMatchObject({
+      phone: '11912345678',
+    });
+  });
 });

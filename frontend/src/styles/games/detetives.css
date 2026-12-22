@@ -12,7 +12,7 @@
 
 /* Mural */
 .gw .bd-cork {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px); gap: 18px; align-items: start;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center;
   min-height: 500px; padding: 34px 24px 28px 30px; border-radius: 22px;
   background-color: #F9EEDC;
   background-image: radial-gradient(rgba(166, 63, 0, .2) 1.2px, transparent 1.6px), radial-gradient(rgba(166, 63, 0, .12) 1px, transparent 1.4px);
@@ -42,25 +42,7 @@
 .gw .bd-meta strong { font-weight: 800; overflow-wrap: anywhere; }
 .gw .bd-body { font-size: 18px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* Grifo da pista marcada */
-.gw .hl {
-  background-image: linear-gradient(#FED501, #FED501); background-repeat: no-repeat; background-position: 0 88%;
-  background-size: 100% 46%; animation: bd-mark .45s ease-out;
-}
-@keyframes bd-mark { from { background-size: 0 46%; } }
 
-/* Bilhetes */
-.gw .bd-notes { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
-.gw .bd-note {
-  position: relative; padding: 16px 12px 12px; background: #FED501; color: #000000; font-size: 14px; font-weight: 800; line-height: 1.25;
-  box-shadow: 0 0 0 2px #000000, 4px 6px 0 rgba(0, 0, 0, .22); animation: bd-stick .35s cubic-bezier(.3, 1.6, .5, 1) backwards;
-}
-.gw .bd-note::before {
-  content: ''; position: absolute; top: -8px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
-  background: #2662E7; box-shadow: 0 0 0 2px #000000;
-}
-@keyframes bd-stick { from { transform: scale(1.6) rotate(12deg); opacity: 0; } }
-.gw .bd-empty { padding: 14px 12px; border: 2px dashed rgba(0, 0, 0, .35); border-radius: 6px; font-size: 13px; font-weight: 700; color: #5A534A; text-align: center; }
 
 /* Carimbo grande sobre a carta */
 .gw .bd-stamp {
@@ -72,32 +54,17 @@
 .gw .bd-stamp.sus { color: #B30E00; }
 @keyframes bd-stamp { from { transform: translate(-50%, -50%) rotate(-26deg) scale(2.4); opacity: 0; } }
 
-/* Kit do detetive */
-.gw .bd-kit { display: flex; flex-direction: column; gap: 14px; }
-.gw .bd-kit .gw-paper { gap: 12px; padding: 20px 20px 22px; }
-.gw .bd-kit h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
-.gw .bd-clues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.gw .bd-clue {
-  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 12px;
-  background: #FFFFFF; color: #000000; text-align: left; font-size: 14px; font-weight: 700; line-height: 1.2; box-shadow: 0 0 0 2px #000000;
-}
-.gw .bd-clue i {
-  flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
-  box-shadow: inset 0 0 0 2px #000000; color: #000000;
-}
-.gw .bd-clue i svg { opacity: 0; }
-.gw .bd-clue.on { background: #FED501; }
-.gw .bd-clue.on i { background: #000000; color: #FED501; }
-.gw .bd-clue.on i svg { opacity: 1; }
-.gw .bd-ask { font-size: 20px; font-weight: 800; color: #FFFFFF; }
+/* Carimbos */
+.gw .bd-kit { display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.gw .bd-ask { font-size: 26px; line-height: 1.15; font-weight: 800; color: #FFFFFF; }
 
 .gw .bd-stamps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .gw .bd-st { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: transparent; transition: transform .15s; }
 .gw .bd-st .h { width: 46px; height: 44px; border-radius: 16px 16px 6px 6px; background: #2D2D34; box-shadow: 0 0 0 3px #000000; }
 .gw .bd-st .n { width: 22px; height: 12px; background: #2D2D34; box-shadow: 0 0 0 3px #000000; }
 .gw .bd-st .b {
-  width: 100%; padding: 14px 8px 12px; border-radius: 14px; background: #FFFFFF;
-  box-shadow: 0 0 0 3px #000000, 0 7px 0 3px #000000; font-size: 28px; text-align: center;
+  width: 100%; padding: 22px 8px 20px; border-radius: 14px; background: #FFFFFF;
+  box-shadow: 0 0 0 3px #000000, 0 7px 0 3px #000000; font-size: 34px; text-align: center;
 }
 .gw .bd-st.safe .b { color: #1D50C2; }
 .gw .bd-st.sus .b { color: #B30E00; }
@@ -109,8 +76,6 @@
 @container (max-width: 1000px) {
   .gw .bd-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
   .gw .bd-cork { grid-template-columns: minmax(0, 1fr); gap: 14px; min-height: 0; padding: 28px 20px 22px 22px; }
-  .gw .bd-notes { flex-direction: row; flex-wrap: wrap; }
-  .gw .bd-note { flex: 0 1 auto; }
   .gw .bd-body { font-size: 17px; }
   .gw .bd-meta > div { grid-template-columns: 74px minmax(0, 1fr); }
   .gw .bd-stamp { font-size: 46px; }
@@ -119,7 +84,6 @@
 @container (max-width: 700px) {
   .gw .bd-grid { grid-template-columns: minmax(0, 1fr); }
   .gw .bd-kit .gw-guide { display: none; }
-  .gw .bd-clues { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Celular: a carta rola; o kit de pistas vem depois e os carimbos ficam grudados no pé da tela. */
 @container (max-width: 560px) {
@@ -132,14 +96,8 @@
   .gw .bd-meta > div { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; padding: 4px 0; font-size: 15px; }
   .gw .bd-meta > div > span { font-size: 13px; }
   .gw .bd-body { font-size: 15px; line-height: 1.4; }
-  .gw .bd-notes { gap: 8px; padding-top: 2px; }
   .gw .bd-kind { font-size: 13px; }
   .gw .bd-stamp { font-size: 38px; border-width: 4px; }
-  .gw .bd-note { padding: 14px 10px 8px; font-size: 14px; }
-  .gw .bd-kit .gw-paper { gap: 8px; padding: 12px 12px 14px; }
-  .gw .bd-kit h2 { font-size: 17px; }
-  .gw .bd-clues { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .gw .bd-clue { min-height: 48px; padding: 6px 8px; gap: 8px; font-size: 14px; }
   .gw .bd-ask { font-size: 15px; text-align: center; }
   .gw .bd-stamps {
     position: sticky; bottom: 24px; z-index: 6; gap: 10px; padding: 8px 10px 12px;
@@ -168,10 +126,7 @@
   .gw .bd-body { font-size: calc(20px + var(--bd-h) * .012); line-height: 1.5; }
   .gw .bd-stamp { font-size: 50px; }
   .gw .bd-kit { gap: 10px; }
-  .gw .bd-kit .gw-paper { flex: 1 1 auto; padding: 16px 18px 18px; gap: 10px; }
-  .gw .bd-clues { flex: 1 1 auto; grid-auto-rows: 1fr; }
-  .gw .bd-clue { min-height: 44px; font-size: calc(14px + var(--bd-h) * .01); }
-  .gw .bd-st .b { padding: calc(10px + var(--bd-h) * .03) 8px; font-size: calc(26px + var(--bd-h) * .02); }
+  .gw .bd-st .b { padding: calc(22px + var(--bd-h) * .05) 8px; font-size: calc(34px + var(--bd-h) * .03); }
 }
 
 /* Desktop alto (acima de 860 px): mural e kit centrados na altura útil, em vez de presos no topo. */
@@ -180,8 +135,7 @@
 }
 @media (min-width: 700px) and (max-height: 740px) {
   .gw .bd-kit > .gw-guide { display: none; }
-  .gw .bd-ask { font-size: 17px; }
-  .gw .bd-kit h2 { font-size: 19px; }
+  .gw .bd-ask { font-size: 24px; }
   .gw .bd-st .h { height: 34px; }
   .gw .bd-st .n { height: 8px; }
 }

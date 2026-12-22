@@ -1,7 +1,11 @@
 import { Body, Controller, Get, Param, Post, Request } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ArcadeService } from './arcade.service';
-import { StartRunParamsDto, SubmitRunDto } from './dto/arcade.dto';
+import {
+  PalavraGuessDto,
+  StartRunParamsDto,
+  SubmitRunDto,
+} from './dto/arcade.dto';
 
 interface AuthenticatedRequest {
   user: {
@@ -40,5 +44,16 @@ export class ArcadeController {
     @Request() req: AuthenticatedRequest,
   ) {
     return this.arcadeService.submit(req.user.userId, runId, dto);
+  }
+
+  /** Palavra Secreta: cada tentativa é conferida no servidor. */
+  @Post('runs/:runId/guess')
+  @Throttle({ short: { limit: 30, ttl: 60000 } })
+  guess(
+    @Param('runId') runId: string,
+    @Body() dto: PalavraGuessDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.arcadeService.guess(req.user.userId, runId, dto);
   }
 }

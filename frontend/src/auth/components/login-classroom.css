@@ -161,6 +161,19 @@
 .lgc-side-title { color: var(--lgc-text); font-size: 32px; }
 .lgc-side-copy { max-width: 290px; color: var(--lgc-muted); font-size: 14px; font-weight: 600; line-height: 1.45; }
 
+/* Entrar com Google (equipe da escola): secundário ao formulário, com o "G" nas cores oficiais
+   sobre fundo neutro, como pede a marca do Google. */
+.lgc-google { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.lgc-google-or { display: flex; align-items: center; gap: 12px; color: var(--lgc-muted); font-size: 13px; font-weight: 800; }
+.lgc-google-or::before, .lgc-google-or::after { flex: 1; height: 1.5px; background: var(--lgc-rule); content: ''; }
+.lgc-google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 20px; border: 2px solid var(--lgc-border); border-radius: 18px; background: var(--lgc-surface); color: var(--lgc-text); font-size: 15px; font-weight: 800; transition: border-color .2s, background-color .2s; }
+.lgc-google-btn:hover { border-color: var(--lgc-accent); background: var(--lgc-surface-2); }
+.lgc-google-btn:focus-visible { outline: 3px solid var(--lgc-ring); outline-offset: 2px; }
+.lgc-google-btn:disabled { cursor: progress; opacity: .75; }
+.lgc-google-g { flex: none; padding: 3px; border-radius: 50%; background: #FFFFFF; box-sizing: content-box; }
+.lgc-google-hint { margin: 0; color: var(--lgc-muted); font-size: 13px; font-weight: 600; text-align: center; }
+.lgc-google-error { margin: 0; color: var(--lgc-error-ink); font-size: 13px; font-weight: 800; line-height: 1.4; }
+
 /* Tablet: as duas colunas continuam lado a lado, mais compactas. */
 @media (min-width: 761px) and (max-width: 900px) {
   .lgc-form-col { padding: 36px 28px 26px; }
@@ -180,6 +193,7 @@
   .lgc-input { height: 46px; }
   .lgc-submit { min-height: 54px; }
   .lgc-invite { padding-top: 12px; }
+  .lgc-google-btn { min-height: 48px; }
   .lgc-side { gap: 12px; padding-block: 28px; }
 }
 

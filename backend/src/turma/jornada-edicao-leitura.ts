@@ -3,6 +3,7 @@ import { Modulo } from '../conteudo/modulo/modulo.entity';
 import { Aula } from '../conteudo/aula/aula.entity';
 import { sortAulasByModuleSequence } from '../conteudo/aula/aula-order';
 import { Turma } from './entities/turma.entity';
+import { JogosDaTurma, jogosDaTurma } from './turma-jogos';
 import { TurmaModulo } from './entities/turma-modulo.entity';
 import { TurmaAulaAbertura } from './entities/turma-aula-abertura.entity';
 import { AulaRef } from './jornada-regras';
@@ -10,7 +11,12 @@ import { AulaRef } from './jornada-regras';
 export type EstadoEdicao = 'fechada' | 'agendada' | 'aberta';
 
 export interface JornadaEdicao {
-  turma: { id: number; nome: string; ano_letivo: number; ativa: boolean };
+  turma: {
+    id: number;
+    nome: string;
+    ano_letivo: number;
+    ativa: boolean;
+  } & JogosDaTurma;
   resumo: {
     aulasAbertas: number;
     proximaAbertura: {
@@ -141,6 +147,7 @@ export function montarEdicao(
       nome: turma.nome,
       ano_letivo: turma.ano_letivo,
       ativa: !!turma.ativa,
+      ...jogosDaTurma(turma),
     },
     resumo: {
       aulasAbertas,

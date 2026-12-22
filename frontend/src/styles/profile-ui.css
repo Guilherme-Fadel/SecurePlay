@@ -84,7 +84,7 @@
 .pv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "identity account" "identity security" "progress next";
+  grid-template-areas: "identity account" "identity security" "progress a11y" "next a11y" "certs certs";
   gap: 26px;
   align-items: start;
 }
@@ -97,6 +97,8 @@
 .pv-security { grid-area: security; }
 .pv-progress { grid-area: progress; align-self: stretch; }
 .pv-next { grid-area: next; align-self: stretch; }
+.pv-certs { grid-area: certs; }
+.pv-a11y { grid-area: a11y; }
 
 /* ---------- Cartões neutros ---------- */
 .pv-card {
@@ -220,6 +222,9 @@
 .pv-nickname-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .pv-nickname-head label { color: #FFFFFF; font-size: 16px; font-weight: 800; }
 .pv-nickname-head > span { max-width: 100%; color: #FFFFFF; font-size: 13px; font-weight: 700; }
+.pv-nickname-head > .pv-nickname-label { font-size: 15px; font-weight: 800; }
+.pv-nickname.is-recolhido { display: grid; gap: 10px; }
+.pv-nickname.is-recolhido > .app-button { width: 100%; }
 .pv-nickname-hint { color: var(--sp-paper); font-size: 13px; font-weight: 600; }
 
 .pv-nickname-row { display: flex; flex-wrap: wrap; gap: 10px 12px; }
@@ -297,6 +302,74 @@
 
 .pv-copy-status { min-height: 1.4em; margin-top: -6px; color: var(--success); font-size: 13px; font-weight: 700; }
 .pv-copy-status:empty { min-height: 0; margin: 0; }
+
+/* ---------- Acessibilidade ---------- */
+.pv-a11y-sizes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pv-a11y-sizes > legend { display: block; margin-bottom: 8px; padding: 0; }
+.pv-a11y-size-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pv-a11y-size {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--app-line-color);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.pv-a11y-size:hover { background: color-mix(in srgb, var(--app-line-color) 8%, transparent); }
+.pv-a11y-size input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pv-a11y-size:has(input:focus-visible) { outline: var(--app-focus-ring); outline-offset: 3px; }
+.pv-a11y-size.is-on { border-color: var(--sp-black); background: var(--sp-yellow); color: var(--sp-black); }
+.pv-a11y-size-sample { font-weight: 800; line-height: 1; }
+.pv-a11y-size-sample.is-0 { font-size: 15px; }
+.pv-a11y-size-sample.is-1 { font-size: 19px; }
+.pv-a11y-size-sample.is-2 { font-size: 23px; }
+
+.pv-a11y-options { display: flex; flex-direction: column; gap: 8px; }
+.pv-a11y-option {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 2px solid var(--pv-rule);
+  border-radius: 18px;
+  background: var(--pv-row);
+  color: var(--pv-text);
+  cursor: pointer;
+  text-align: left;
+}
+.pv-a11y-option:hover:not(.is-locked) { border-color: var(--app-line-color); }
+.pv-a11y-option:focus-visible { outline: var(--app-focus-ring); outline-offset: 3px; }
+.pv-a11y-option.is-locked { cursor: default; }
+.pv-a11y-option-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.pv-a11y-option-copy strong { font-size: 15px; font-weight: 800; }
+.pv-a11y-option-copy small { color: var(--pv-muted); font-size: 13px; font-weight: 600; line-height: 1.35; }
+/* Mesmo interruptor do menu da conta (Tema claro). */
+.pv-a11y-switch {
+  display: inline-flex;
+  width: 50px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  padding: 2px;
+  border: 2px solid var(--pv-text);
+  border-radius: 999px;
+}
+.pv-a11y-switch > span { width: 20px; height: 20px; border-radius: 50%; background: var(--pv-text); transition: transform .16s ease; }
+.pv-a11y-option.is-on .pv-a11y-switch { border-color: var(--sp-black); background: var(--sp-yellow); }
+.pv-a11y-option.is-on .pv-a11y-switch > span { background: var(--sp-black); transform: translateX(20px); }
+.pv-copy-status.is-error { color: var(--danger); }
 
 /* ---------- Segurança ---------- */
 .pv-security-body { align-items: flex-start; }
@@ -395,9 +468,20 @@
 .pv-error { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px; }
 .pv-error > p { font-size: 15px; font-weight: 600; }
 
+/* ---------- Meus certificados ---------- */
+.pv-certs-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.pv-certs-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 12px 0; border-top: 3px dashed var(--pv-rule); }
+.pv-certs-list li:first-child { padding-top: 0; border-top: 0; }
+.pv-certs-list li > div { display: grid; gap: 2px; min-width: 0; }
+.pv-certs-list strong { color: var(--pv-heading); font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.pv-certs-list .pv-muted { font-size: 13px; }
+.pv-certs-link { color: var(--pv-heading); font-size: 14px; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.pv-certs-vazio { padding-top: 0; border-top: 0; }
+.pv-certs-erro { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container profile-v (max-width: 900px) {
-  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "next" "account" "security"; gap: 22px; }
+  .pv-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "progress" "certs" "next" "account" "security" "a11y"; gap: 22px; }
   .pv-page-title { font-size: 52px; }
   .pv-identity-name { font-size: 46px; }
 }
@@ -431,17 +515,28 @@
   .pv-password-actions .app-button { flex: 1 1 100%; }
 }
 
-/* Desktop (>= 1100 x 700): o perfil cabe na altura útil do <main> (--sp-fit-h).
-   Duas colunas (identidade + progresso | conta + segurança + próximo passo);
-   se uma coluna não couber, ela rola por dentro, sem rolar a página.
+/* Celular: topo mais baixo e os números da evolução lado a lado (XP total, ranking, desafios),
+   em vez de três caixas empilhadas. Vem depois das regras acima para prevalecer. */
+@container profile-v (max-width: 560px) {
+  .pv-page-title { font-size: 34px; }
+  .pv-page-lead { display: none; }
+  .pv-page-head { margin-bottom: 14px; }
+  .pv-stats, .pv-stats.has-two { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pv-stats.has-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pv-stats li { gap: 2px; padding: 8px; border-radius: 12px; }
+  .pv-stats small { font-size: 9px; letter-spacing: 0.04em; white-space: normal; line-height: 1.2; }
+  .pv-stats b { font-size: 22px; }
+}
+
+/* Desktop (>= 1100 x 700): duas colunas (identidade + progresso + certificados |
+   conta + segurança + acessibilidade). A página rola inteira, num só scroll,
+   como o resto do sistema; as colunas não rolam por dentro.
    Fica depois das container queries para prevalecer sobre a coluna única. */
 @media (min-width: 1100px) and (min-height: 700px) {
   .profile-v {
     display: flex;
-    height: var(--sp-fit-h);
-    min-height: 0;
     flex-direction: column;
-    padding: 0;
+    padding: 0 0 32px;
     font-size: 14px;
   }
   .pv-page-head { flex: none; flex-flow: row wrap; align-items: baseline; gap: 4px 18px; margin-bottom: clamp(10px, 2vh, 20px); }
@@ -450,22 +545,15 @@
   .pv-page-lead { font-size: 14px; }
 
   .pv-grid {
-    min-height: 0;
-    flex: 1 1 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(12px, 1.8vw, 22px);
   }
-  .pv-grid.is-columns { grid-template-rows: minmax(0, 1fr); grid-template-areas: none; align-items: stretch; }
+  .pv-grid.is-columns { grid-template-areas: none; align-items: start; }
   .pv-grid.is-columns > .pv-col {
     display: flex;
-    min-height: 0;
+    min-width: 0;
     flex-direction: column;
     gap: clamp(10px, 1.6vh, 16px);
-    /* Respiro para a sombra dura e o anel de foco no limite da rolagem. */
-    margin: -6px;
-    padding: 6px 6px 12px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
   .pv-grid.is-columns > .pv-col > * { flex: none; }
   /* Carregando: os mesmos cartões em grade simples, sem áreas fixas. */
@@ -518,5 +606,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pv-skeleton { animation: none; }
-  .pv-track-fill, .pv-copy { transition: none; }
+  .pv-track-fill, .pv-copy, .pv-a11y-switch > span { transition: none; }
 }

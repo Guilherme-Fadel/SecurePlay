@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-const mysql = require('mysql2/promise');
+const { createDbConnection } = require('./lib/db-connection.cjs');
 const source = require('./data/pilot-lessons-2026.json');
 
 const MODULE = Object.freeze({
@@ -164,13 +164,7 @@ async function insertCatalog(connection) {
 
 async function main() {
   assertSource();
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-  });
+  const connection = await createDbConnection();
   let locked = false;
   try {
     await assertSchema(connection);

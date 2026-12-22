@@ -11,6 +11,7 @@ import { AdminRecordCard } from './AdminRecordCard';
 import { AdminFeedback } from './AdminFeedback';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { LoginGoogleEscola } from './LoginGoogleEscola';
 
 type Draft = { nome: string; cadastro: CompanyRegistrationDraft };
 export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
@@ -44,7 +45,7 @@ export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
   return <>{prompt}<section className="admin-console-settings">
     <AdminPageHeader title="Dados da empresa" description={canEdit ? 'Atualize a identificação, o contato institucional e o endereço.' : 'Consulte os dados da sua instituição. Para correções, fale com a administração da plataforma.'} action={canEdit ? <>
       <AppButton variant="ghost" disabled={!dirty || saving || query.loading} onClick={() => { setDraft(baseline); setMessage(null); }}>Restaurar</AppButton>
-      <AppButton disabled={!dirty || saving || query.loading || Boolean(query.error)} onClick={() => void save()}>{saving ? 'Salvando…' : 'Salvar'}</AppButton>
+      <AppButton disabled={!dirty || saving || query.loading || Boolean(query.error)} onClick={() => save()}>{saving ? 'Salvando…' : 'Salvar'}</AppButton>
     </> : undefined} />
     {message && <AdminFeedback variant={message.error ? 'error' : 'success'}>{message.text}</AdminFeedback>}
     {query.error && <AdminFeedback variant="error">Não foi possível carregar os dados. <AppButton variant="ghost" size="sm" onClick={query.refetch}>Tentar novamente</AppButton></AdminFeedback>}
@@ -54,5 +55,7 @@ export function CompanyDataPanel({ empresaId }: { empresaId?: number }) {
         <CompanyRegistrationFields nome={draft.nome} onNomeChange={nome => setDraft({ ...draft, nome })} value={draft.cadastro} onChange={cadastro => setDraft({ ...draft, cadastro })} readOnly={!canEdit} disabled={saving || Boolean(query.error)} empresaId={empresaId} />
       </form>
     </AdminRecordCard>}
+    {/* Login pela escola: a direção da própria escola define os domínios Google aceitos. */}
+    {user?.role === 'admin' && empresaId === undefined && <LoginGoogleEscola />}
   </section></>;
 }

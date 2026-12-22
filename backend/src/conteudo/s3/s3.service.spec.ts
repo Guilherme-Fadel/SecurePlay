@@ -1,5 +1,29 @@
 import { ConfigService } from '@nestjs/config';
 import { S3Service } from './s3.service';
+import { MEDIA_KEY_PREFIXES, isMediaKey } from './upload-policy';
+
+describe('S3 generatePresignedGetUrl', () => {
+  it('nunca assina backups/ nem caminhos com . ou ..', async () => {
+    const service = new S3Service(
+      new ConfigService({ S3_BUCKET_NAME: 'test-media' }),
+    );
+    const assinar = jest
+      .spyOn(service as never, 'signGetUrl')
+      .mockResolvedValue('https://signed.example/x');
+    for (const key of [
+      'backups/mysql/x.sql.gz.enc',
+      'modulos/1/../../backups/x',
+      './backups/x',
+      'modulos//a.png',
+      '',
+    ])
+      await expect(service.generatePresignedGetUrl(key)).rejects.toThrow();
+    expect(assinar).not.toHaveBeenCalled();
+    await expect(
+      service.generatePresignedGetUrl('modulos/1/aulas/2/pages/1.png'),
+    ).resolves.toBe('https://signed.example/x');
+  });
+});
 
 describe('S3 image references', () => {
   const service = new S3Service(
@@ -26,6 +50,21 @@ describe('S3 image references', () => {
     ).toBe('https://signed.example/image');
     expect(sign).toHaveBeenCalledWith('challenges/test.png');
   });
+  it('recusa backups/ e chaves fora dos prefixos de mídia', async () => {
+    for (const source of [
+      's3://test-media/backups/mysql/2026-12-05.sql.gz.enc',
+      's3://test-media/backups/mysql/2026-12-05.manifest.json',
+      's3://test-media/outro/arquivo.png',
+      's3://test-media/challenges/../backups/x.enc',
+      's3://test-media/challenges/',
+      's3://test-media//challenges/a.png',
+    ])
+      await expect(service.resolveImageUrl(source)).rejects.toThrow();
+    expect(sign).not.toHaveBeenCalled();
+    for (const prefixo of MEDIA_KEY_PREFIXES)
+      expect(isMediaKey(`${prefixo}a.png`)).toBe(true);
+  });
+
   it('rejects other buckets and empty keys', async () => {
     await expect(
       service.resolveImageUrl('s3://other/test.png'),

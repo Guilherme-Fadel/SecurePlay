@@ -240,13 +240,13 @@ function horizontalMinWidth(geometry: JourneyGeometry): number {
 function stageLabelPositions(geometry: JourneyGeometry, firstStage: number, bands: Array<{ stage: number; at: number }>) {
   const starts = [{ stage: firstStage, at: 0 }, ...bands];
   return starts.map((item, index) => geometry.orientation === 'horizontal'
-    ? { stage: item.stage, x: index === 0 ? geometry.width * 0.015 : item.at + 18, y: geometry.height * 0.04 }
+    ? { stage: item.stage, x: index === 0 ? geometry.width * 0.015 : item.at + 18, y: geometry.height * 0.035 }
     : { stage: item.stage, x: geometry.width / 2, y: index === 0 ? 34 : item.at });
 }
 
 function herePosition(geometry: JourneyGeometry, point: { x: number; y: number }): CSSProperties {
   if (geometry.orientation === 'horizontal') {
-    return { left: toPercent(point.x, geometry.width), top: toPercent(point.y - 44, geometry.height) };
+    return { left: toPercent(point.x, geometry.width), top: toPercent(point.y - 36, geometry.height) };
   }
   const x = point.x < geometry.width / 2 ? point.x + 118 : point.x - 118;
   return { left: toPercent(x, geometry.width), top: toPercent(point.y + 50, geometry.height) };

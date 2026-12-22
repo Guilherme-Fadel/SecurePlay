@@ -10,10 +10,43 @@ import { PhishingHunt } from './games/PhishingHunt';
 import { DataClassify } from './games/DataClassify';
 import { useArcadeGames, useTokens } from '@/hooks/useArcade';
 import { getChallengeArtwork } from '@/lib/challengeArtwork';
+import type { TokenState } from '@/services/arcade';
 import { useCompanyFeatures } from '@/hooks/useCompanyFeatures';
 import { useCurrentUserContext } from '@/contexts/CurrentUserContext';
+import { AppButton } from '@/components/ui/buttons/AppButton';
+import { AoVivoAluno } from '@/components/aoVivo/AoVivoAluno';
+import { codigoGuardado } from '@/components/aoVivo/useSalaAluno';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+/** Sala ao vivo aberta pelo cartão da Home (estado da navegação) ou pelo botão do cabeçalho. */
+function useSalaAoVivo() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const pedida = (location.state as { aoVivo?: boolean } | null)?.aoVivo === true;
+    // Recarregou a página no meio da sala: volta direto para ela.
+    const [aberta, setAberta] = useState(() => pedida || codigoGuardado() !== null);
+    useEffect(() => {
+      if (!pedida) return;
+      setAberta(true);
+      // Limpa o pedido: voltar e recarregar a página não reabre a sala.
+      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+    }, [pedida, navigate, location.pathname, location.search]);
+    return { aberta, abrir: () => setAberta(true), fechar: () => setAberta(false) };
+}
 
 export function Challenges() {
+    const aoVivo = useSalaAoVivo();
+    const [voltouDaSala, setVoltouDaSala] = useState(false);
+    if (aoVivo.aberta) {
+        return <AoVivoAluno onExit={() => {
+                setVoltouDaSala(true);
+                aoVivo.fechar();
+            }}/>;
+    }
+    return <GameCatalog onAoVivo={aoVivo.abrir} focusOnMount={voltouDaSala}/>;
+}
+
+function GameCatalog({ onAoVivo, focusOnMount }: { onAoVivo: () => void; focusOnMount: boolean }) {
     const features = useCompanyFeatures();
     const [active, setActive] = useState<string | null>(null);
     useEffect(() => {
@@ -35,6 +68,8 @@ export function Challenges() {
             tag: CHILD_GAME_COPY[g.slug]?.tag ?? g.tag,
             gameType: g.gameType,
             roundSize: g.roundSize,
+            roundSeconds: g.roundSeconds,
+            nivel: g.nivel,
           }));
     }, [apiGames, features.games]);
     // Estável: o GameDeck é memo e não re-renderiza a cada segundo do relógio de fichas.
@@ -42,41 +77,44 @@ export function Challenges() {
         setFocusedSlug(game.id);
         setActive(game.id);
     }, []);
-    const [returning, setReturning] = useState(false);
+    const [returning, setReturning] = useState(focusOnMount);
     const exit = () => {
         setReturning(true);
         setActive(null);
     };
+    // Fim da partida: fichas do servidor e catálogo de novo (nível e parâmetros podem ter mudado).
+    const finishRun = (t: TokenState | null) => {
+        if (t)
+            setFromServer(t);
+        refetch();
+    };
     const activeGame = features.games.some((slug) => slug === active) ? active : null;
     if (activeGame === 'termotech') {
-        return <PalavraSecretaSession onExit={exit} xp={xpOf(catalogGames, 'termotech')}/>;
+        return <PalavraSecretaSession onExit={() => {
+                refetch();
+                exit();
+            }} xp={xpOf(catalogGames, 'termotech')}/>;
     }
     if (activeGame === 'quiz-relampago') {
-        return (<QuizBlitz xp={xpOf(catalogGames, 'quiz-relampago')} roundSize={roundSizeOf(catalogGames, 'quiz-relampago')} onExit={() => {
+        return (<QuizBlitz xp={xpOf(catalogGames, 'quiz-relampago')} roundSize={roundSizeOf(catalogGames, 'quiz-relampago')} nivel={gameOf(catalogGames, 'quiz-relampago')?.nivel} roundSeconds={gameOf(catalogGames, 'quiz-relampago')?.roundSeconds} onExit={() => {
                 reload();
+                refetch();
                 exit();
-            }} onFinished={(t) => {
-                if (t)
-                    setFromServer(t);
-            }}/>);
+            }} onFinished={finishRun}/>);
     }
     if (activeGame === 'caca-phishing') {
-        return (<PhishingHunt xp={xpOf(catalogGames, 'caca-phishing')} roundSize={roundSizeOf(catalogGames, 'caca-phishing')} onExit={() => {
+        return (<PhishingHunt xp={xpOf(catalogGames, 'caca-phishing')} roundSize={roundSizeOf(catalogGames, 'caca-phishing')} nivel={gameOf(catalogGames, 'caca-phishing')?.nivel} onExit={() => {
                 reload();
+                refetch();
                 exit();
-            }} onFinished={(t) => {
-                if (t)
-                    setFromServer(t);
-            }}/>);
+            }} onFinished={finishRun}/>);
     }
     if (activeGame === 'classificacao-dados') {
-        return (<DataClassify xp={xpOf(catalogGames, 'classificacao-dados')} roundSize={roundSizeOf(catalogGames, 'classificacao-dados')} onExit={() => {
+        return (<DataClassify xp={xpOf(catalogGames, 'classificacao-dados')} roundSize={roundSizeOf(catalogGames, 'classificacao-dados')} nivel={gameOf(catalogGames, 'classificacao-dados')?.nivel} onExit={() => {
                 reload();
+                refetch();
                 exit();
-            }} onFinished={(t) => {
-                if (t)
-                    setFromServer(t);
-            }}/>);
+            }} onFinished={finishRun}/>);
     }
     return (<div className="deck-v">
       <header className="dk-head">
@@ -84,7 +122,10 @@ export function Challenges() {
           <h1 className="dk-display">Jogos</h1>
           <p className="dk-lead">Descubra pistas, proteja seus segredos e treine o que aprendeu nas aulas.</p>
         </div>
-        <TokenCoins tokens={tokens} secondsLeft={secondsLeft}/>
+        <div className="dk-head-side">
+          <AppButton variant="chunky" tone="blue" size="sm" onClick={onAoVivo}>Entrar na sala ao vivo</AppButton>
+          <TokenCoins tokens={tokens} secondsLeft={secondsLeft}/>
+        </div>
       </header>
 
       {gamesLoading && catalogGames.length === 0 ? (<GameDeckSkeleton />)
@@ -98,6 +139,10 @@ function PalavraSecretaSession({ onExit, xp }: { onExit: () => void; xp?: number
     const { user } = useCurrentUserContext();
     const userId = user?.userId ?? null;
     return <PalavraSecreta key={userId ?? 'anonymous'} userId={userId} xp={xp} onExit={onExit}/>;
+}
+
+function gameOf(games: GameCardData[], slug: string): GameCardData | undefined {
+    return games.find((game) => game.id === slug);
 }
 
 function roundSizeOf(games: GameCardData[], slug: string): number | undefined {

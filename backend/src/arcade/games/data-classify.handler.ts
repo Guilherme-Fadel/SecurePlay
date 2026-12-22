@@ -3,7 +3,32 @@ import { Repository } from 'typeorm';
 import { DataItem, DataLevel } from '../entities/data-item.entity';
 import { GameHandler, GameRun, GameCorrection } from './game-handler';
 import { SubmitRunDto } from '../dto/arcade.dto';
+import type { DificuldadePartida } from '../nivel/nivel-regras';
 const ITEM_COUNT = 6;
+
+/**
+ * Parâmetros dos Escudos dos Segredos por nível (J8): quantidade de informações e os
+ * escudos oferecidos. Menos escudos = menos alternativas; só entram informações cujo
+ * escudo certo está na mesa. Os itens não têm nível próprio no banco.
+ */
+export interface ParametrosClassificacao {
+  itens: number;
+  escudos: DataLevel[];
+}
+
+export function parametrosClassificacao(
+  d: DificuldadePartida,
+): ParametrosClassificacao {
+  const { PUBLICO, CONFIDENCIAL, SECRETO } = DataLevel;
+  if (d.faixa === '6-8')
+    return d.nivel === 1
+      ? { itens: 4, escudos: [PUBLICO, SECRETO] }
+      : { itens: 5, escudos: [PUBLICO, CONFIDENCIAL, SECRETO] };
+  if (d.nivel === 1)
+    return { itens: 5, escudos: [PUBLICO, CONFIDENCIAL, SECRETO] };
+  if (d.nivel === 3) return { itens: 8, escudos: Object.values(DataLevel) };
+  return { itens: ITEM_COUNT, escudos: Object.values(DataLevel) };
+}
 interface DataAnswerKey {
   items: Record<
     number,
@@ -100,16 +125,32 @@ export class DataClassifyHandler implements GameHandler {
     @Inject('DATA_ITEM_REPOSITORY')
     private readonly itemRepository: Repository<DataItem>,
   ) {}
-  protected async pickItems(count: number): Promise<DataItem[]> {
-    return this.itemRepository
-      .createQueryBuilder('d')
-      .where('d.active = :active', { active: true })
-      .orderBy('RAND()')
-      .limit(count)
-      .getMany();
+  roundSizeFor(dificuldade: DificuldadePartida): number {
+    return parametrosClassificacao(dificuldade).itens;
   }
-  async buildRun(): Promise<GameRun> {
-    const items = await this.pickItems(this.roundSize);
+  protected async pickItems(
+    count: number,
+    levels?: DataLevel[],
+  ): Promise<DataItem[]> {
+    const query = this.itemRepository
+      .createQueryBuilder('d')
+      .where('d.active = :active', { active: true });
+    if (levels && levels.length < Object.values(DataLevel).length)
+      query.andWhere('d.correct_level IN (:...levels)', { levels });
+    return query.orderBy('RAND()').limit(count).getMany();
+  }
+  async buildRun(
+    _usuarioId?: number,
+    dificuldade?: DificuldadePartida,
+  ): Promise<GameRun> {
+    const params = dificuldade
+      ? parametrosClassificacao(dificuldade)
+      : undefined;
+    const levels = params?.escudos ?? Object.values(DataLevel);
+    const items = await this.pickItems(
+      params?.itens ?? this.roundSize,
+      params?.escudos,
+    );
     const key: DataAnswerKey = { items: {}, order: [] };
     for (const it of items) {
       const presented = presentItem(it);
@@ -120,7 +161,7 @@ export class DataClassifyHandler implements GameHandler {
       key.order.push(it.id);
     }
     const payload = {
-      levels: Object.values(DataLevel),
+      levels,
       items: items.map((it) => ({
         id: it.id,
         label: presentItem(it).label,

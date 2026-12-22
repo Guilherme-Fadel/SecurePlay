@@ -54,7 +54,7 @@ export function QuizContent({ challengeId, onComplete, onClose }: Props) {
         title="Algo deu errado"
         message={s.error}
         actions={<>
-          <AppButton variant="chunky" tone="yellow" icon={<RotateCcw size={18} aria-hidden="true" />} onClick={() => { void start(); }}>Tentar novamente</AppButton>
+          <AppButton variant="chunky" tone="yellow" icon={<RotateCcw size={18} aria-hidden="true" />} onClick={() => start()}>Tentar novamente</AppButton>
           <AppButton variant="chunky" tone="ghost" onClick={onClose}>Fechar</AppButton>
         </>}
       />

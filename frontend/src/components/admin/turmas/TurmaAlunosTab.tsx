@@ -11,10 +11,18 @@ import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { listarUsuarios } from '@/services/convites';
 import { adicionarAlunosTurma, listarAlunosDaJornada, listarAlunosTurma, removerAlunoTurma, type AlunoDaTurma } from '@/services/turmas';
-import { mensagemDeErro, type EscopoTurmas } from './turmaUi';
+import { mensagemDeErro, podeEstrutura, podeExportar, podeGerirAlunos, podePedagogico, type EscopoTurmas } from './turmaUi';
 import { AvisoTurmaDialog } from './AvisoTurmaDialog';
+import { ExportarEscolaDialog } from './ExportarEscolaDialog';
+import { ExportarLista } from '../ExportarLista';
+import { AtividadeAlunoDialog, FolhaAcessoDialog, RedefinirAcessoDialog } from './TurmaAcessoDialogs';
+import { ImportarAlunosDialog } from './ImportarAlunosDialog';
+import { CertificadosAlunoDialog } from './CertificadosAlunoDialog';
+import { ResponsaveisAlunoDialog } from './ResponsaveisAlunoDialog';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
+import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
+import { useTelaPequena } from '@/hooks/useTelaPequena';
 
 function dataCurta(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -69,7 +77,7 @@ function AdicionarAlunos({ escopo, turmaId, onClose, onAdicionados }: { escopo: 
       </fieldset>
       <div className="admin-console-setting-actions">
         <AppButton variant="ghost" onClick={onClose}>Cancelar</AppButton>
-        <AppButton disabled={!marcados.size || salvando} onClick={() => void salvar()}>{salvando ? 'Adicionando…' : `Adicionar ${marcados.size || ''}`.trim()}</AppButton>
+        <AppButton disabled={!marcados.size || salvando} onClick={() => salvar()}>{salvando ? 'Adicionando…' : `Adicionar ${marcados.size || ''}`.trim()}</AppButton>
       </div>
     </Modal>
   );
@@ -84,9 +92,23 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
   const [adicionando, setAdicionando] = useState(false);
   const [avisando, setAvisando] = useState(false);
   const [retirar, setRetirar] = useState<AlunoDaTurma | null>(null);
+  const [atividade, setAtividade] = useState<AlunoDaTurma | null>(null);
+  const [redefinindo, setRedefinindo] = useState<AlunoDaTurma | null>(null);
+  const [certificados, setCertificados] = useState<AlunoDaTurma | null>(null);
+  const [responsaveis, setResponsaveis] = useState<AlunoDaTurma | null>(null);
+  const [folha, setFolha] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [exportandoLista, setExportandoLista] = useState(false);
+  // Ferramentas da turma num menu "Mais ações"; no celular o aviso também entra nele.
+  const pequena = useTelaPequena();
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const filtros = { page, pageSize, busca: buscaAdiada.trim() || undefined };
+  // A7: coordenação vê os alunos e avisa a turma, sem gerir acessos; suporte só consulta.
+  const estrutura = podeEstrutura(escopo);
+  const gerirAlunos = podeGerirAlunos(escopo);
+  const avisar = escopo.gestao && podePedagogico(escopo);
   const query = useCachedQuery(adminQueryKey('classes', escopo.empresaId, { turmaId, alunos: filtros, gestao: escopo.gestao }), () => (escopo.gestao ? listarAlunosTurma(turmaId, filtros, escopo.empresaId) : listarAlunosDaJornada(turmaId, filtros)));
   const resultado = query.data ?? { items: [], page: 1, pageSize, total: 0, totalPages: 0 };
   const confirmarRetirada = async () => {
@@ -111,7 +133,13 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
           { key: 'nome', label: 'Aluno', render: (aluno) => aluno.name },
           { key: 'apelido', label: 'Apelido', render: (aluno) => aluno.nickname ?? '—' },
           { key: 'entrada', label: 'Na turma desde', render: (aluno) => dataCurta(aluno.entrou_em) },
-          ...(escopo.gestao ? [{ key: 'acoes', label: 'Ações', render: (aluno: AlunoDaTurma) => <AppButton variant="ghost" size="sm" onClick={() => setRetirar(aluno)}>Retirar</AppButton> }] : []),
+          { key: 'acoes', label: 'Ações', className: 'admin-grid-icon-column', render: (aluno: AlunoDaTurma) => <AdminAcoesMenu rotulo={aluno.name} acoes={[
+            { chave: 'atividade', rotulo: 'Atividade', onSelect: () => setAtividade(aluno) },
+            { chave: 'certificados', rotulo: 'Certificados', onSelect: () => setCertificados(aluno) },
+            gerirAlunos && { chave: 'responsaveis', rotulo: 'Responsáveis', onSelect: () => setResponsaveis(aluno) },
+            gerirAlunos && { chave: 'redefinir', rotulo: 'Redefinir acesso', onSelect: () => setRedefinindo(aluno) },
+            estrutura && { chave: 'retirar', rotulo: 'Retirar da turma', perigo: true, onSelect: () => setRetirar(aluno) },
+          ]} /> },
         ]}
         rows={resultado.items}
         rowKey={(aluno) => aluno.id}
@@ -119,21 +147,36 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         error={query.error ? 'Não foi possível carregar os alunos.' : undefined}
         onRetry={query.refetch}
         empty={busca ? 'Nenhum aluno corresponde à busca.' : 'Nenhum aluno nesta turma ainda.'}
-        toolbar={<AdminListToolbar actions={escopo.gestao ? <>
-          <AppButton variant="secondary" size="control" icon={<Megaphone size={15} aria-hidden="true" />} disabled={!ativa} title={ativa ? undefined : 'Turma arquivada: reative para enviar avisos'} onClick={() => setAvisando(true)}>Enviar aviso</AppButton>
-          {ativa && <AppButton size="control" icon={<UserPlus size={15} aria-hidden="true" />} onClick={() => setAdicionando(true)}>Adicionar alunos</AppButton>}
-        </> : undefined}>
+        toolbar={<AdminListToolbar actions={<>
+          <AdminAcoesMenu texto="Mais ações" rotulo="alunos da turma" acoes={[
+            podeExportar(escopo) && { chave: 'exportar', rotulo: 'Exportar lista', onSelect: () => setExportandoLista(true) },
+            podeExportar(escopo) && { chave: 'exportar-escola', rotulo: 'Exportar para a escola', onSelect: () => setExportando(true) },
+            ativa && gerirAlunos && { chave: 'folha', rotulo: 'Folha de acesso', onSelect: () => setFolha(true) },
+            ativa && gerirAlunos && { chave: 'importar', rotulo: 'Importar planilha', onSelect: () => setImportando(true) },
+            avisar && pequena && { chave: 'aviso', rotulo: 'Enviar aviso', disabled: !ativa, motivo: ativa ? undefined : 'Turma arquivada: reative para enviar avisos', onSelect: () => setAvisando(true) },
+          ]} />
+          {avisar && !pequena && <AppButton variant="secondary" size="control" icon={<Megaphone size={15} aria-hidden="true" />} disabled={!ativa} title={ativa ? undefined : 'Turma arquivada: reative para enviar avisos'} onClick={() => setAvisando(true)}>Enviar aviso</AppButton>}
+          {ativa && estrutura && <AppButton size="control" icon={<UserPlus size={15} aria-hidden="true" />} onClick={() => setAdicionando(true)}>Adicionar alunos</AppButton>}
+        </>}>
           <AppSearchInput label="Buscar alunos da turma" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(1); }} placeholder="Buscar pelo nome ou apelido" />
         </AdminListToolbar>}
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de alunos da turma" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />
+      {atividade && <AtividadeAlunoDialog turmaId={turmaId} aluno={atividade} onClose={() => setAtividade(null)} />}
+      {certificados && <CertificadosAlunoDialog aluno={certificados} onClose={() => setCertificados(null)} />}
+      {responsaveis && <ResponsaveisAlunoDialog turmaId={turmaId} aluno={responsaveis} onClose={() => setResponsaveis(null)} />}
+      {redefinindo && <RedefinirAcessoDialog turmaId={turmaId} aluno={redefinindo} onClose={() => setRedefinindo(null)} />}
+      {folha && <FolhaAcessoDialog turmaId={turmaId} turmaNome={turmaNome} onClose={() => setFolha(false)} />}
+      {exportandoLista && <ExportarLista caminho={`/turmas/${turmaId}/exportar`} controle={{ aberto: true, onFechar: () => setExportandoLista(false) }} />}
+      {exportando && <ExportarEscolaDialog turmaId={turmaId} turmaNome={turmaNome} onClose={() => setExportando(false)} />}
+      {importando && <ImportarAlunosDialog turmaId={turmaId} turmaNome={turmaNome} empresaId={escopo.empresaId} onClose={() => setImportando(false)} onImportados={query.refetch} />}
       {avisando && <AvisoTurmaDialog escopo={escopo} turmaId={turmaId} turmaNome={turmaNome} onClose={() => setAvisando(false)} onEnviado={(resumo) => { setAvisando(false); setAviso(resumo); setErro(null); }} />}
       {adicionando && <AdicionarAlunos escopo={escopo} turmaId={turmaId} onClose={() => setAdicionando(false)} onAdicionados={(resumo) => { setAdicionando(false); setAviso(resumo); query.refetch(); }} />}
       <Modal open={retirar !== null} onClose={() => setRetirar(null)} title="Retirar aluno da turma?" maxWidth="440px">
         <p>{retirar?.name} volta à jornada geral da escola. O progresso, o XP e as conquistas continuam.</p>
         <div className="admin-console-setting-actions">
           <AppButton variant="ghost" onClick={() => setRetirar(null)}>Cancelar</AppButton>
-          <AppButton onClick={() => void confirmarRetirada()}>Retirar</AppButton>
+          <AppButton onClick={() => confirmarRetirada()}>Retirar</AppButton>
         </div>
       </Modal>
     </section>

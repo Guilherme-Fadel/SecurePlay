@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export async function startTrial(data: { name: string; email: string; birth_date: string; username?: string; phone?: string; turnstile_token?: string }) {
+export async function startTrial(data: { name: string; email: string; birth_date: string; username?: string; turnstile_token?: string }) {
   await api.post('/registration/trial', data);
 }
 
@@ -9,8 +9,13 @@ export async function confirmEmail(token: string, username?: string): Promise<st
   return response.data.password_setup_token as string;
 }
 
-export async function setPassword(token: string, password: string) {
-  await api.post('/registration/set-password', { token, password });
+/**
+ * Define a senha inicial. A resposta já traz a sessão (cookie) quando a conta pode entrar
+ * direto; `login_required` indica conta com verificação em duas etapas, que entra pelo login.
+ */
+export async function setPassword(token: string, password: string): Promise<Record<string, unknown>> {
+  const response = await api.post<unknown>('/registration/set-password', { token, password });
+  return typeof response.data === 'object' && response.data !== null ? (response.data as Record<string, unknown>) : {};
 }
 
 export async function resendEmail(email: string, turnstileToken?: string): Promise<string> {

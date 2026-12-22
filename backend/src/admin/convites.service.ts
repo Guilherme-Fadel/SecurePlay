@@ -2,8 +2,10 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
@@ -11,6 +13,11 @@ import { DataSource, Repository } from 'typeorm';
 import { Empresa } from '../empresa/empresa.entity';
 import { Role } from '../auth/roles.enum';
 import { Usuario } from '../usuario/usuario.entity';
+import {
+  normalizePhone,
+  normalizeUsername,
+  usernameTaken,
+} from '../usuario/login-identity';
 import { UsuarioAula } from '../conteudo/usuario-aula/usuario-aula.entity';
 import { CompleteCadastroConviteDto } from './dto/complete-cadastro-convite.dto';
 import { CreateConviteDto } from './dto/create-convite.dto';
@@ -22,14 +29,21 @@ import { removerVinculosAoMudarPapel } from '../turma/turma-vinculos';
 import { Turma } from '../turma/entities/turma.entity';
 import { ConviteTurma } from '../turma/entities/convite-turma.entity';
 import { papelDoConvite } from './convite-papel';
-import { filtrarPorTurma, turmasDosUsuarios } from '../turma/turma-usuarios';
+import {
+  filtrarPorTurma,
+  turmasDosUsuarios,
+  type PapelFiltro,
+} from '../turma/turma-usuarios';
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
+import { UsuarioLoginExterno } from '../auth/externo/usuario-login-externo.entity';
 import { getLocalDateKey } from '../common/utils/date.utils';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { ACCOUNT_CHANGED_EVENT } from '../auth/session';
 import { NOTIFICATION_EVENTS } from '../notification/notification-events';
+import { erroParaLog } from '../common/utils/erro-log';
+import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 
 type ConviteFiltros = {
   page?: number;
@@ -42,7 +56,7 @@ type UsuarioFiltros = {
   page?: number;
   pageSize?: number;
   search?: string;
-  papel?: 'user' | 'teacher' | 'admin';
+  papel?: PapelFiltro;
   /** Id da turma ou 'nenhuma' para quem ainda não tem turma. */
   turma?: number | 'nenhuma';
   status?: 'active' | 'inactive' | 'management';
@@ -51,6 +65,8 @@ type UsuarioFiltros = {
 
 @Injectable()
 export class ConvitesService {
+  private readonly logger = new Logger(ConvitesService.name);
+
   constructor(
     @Inject('CONVITE_REPOSITORY')
     private readonly conviteRepository: Repository<Convite>,
@@ -75,9 +91,11 @@ export class ConvitesService {
   }
 
   async obterUsuarioDaEmpresa(empresaId: number, usuarioId: number) {
-    return this.toUsuarioResumo(
-      await this.getUsuarioDaEmpresa(empresaId, usuarioId),
-    );
+    const usuario = await this.getUsuarioDaEmpresa(empresaId, usuarioId);
+    return {
+      ...this.toUsuarioResumo(usuario),
+      empresa: await this.empresaVinculada(usuario.empresa_id),
+    };
   }
 
   async obterPropriosDadosPlataforma(atorId: number, usuarioId: number) {
@@ -86,7 +104,10 @@ export class ConvitesService {
     });
     if (actor?.role !== Role.PLATFORM_ADMIN || atorId !== usuarioId)
       throw new ForbiddenException('Acesso indisponível');
-    return this.toUsuarioResumo(actor);
+    return {
+      ...this.toUsuarioResumo(actor),
+      empresa: await this.empresaVinculada(actor.empresa_id),
+    };
   }
 
   async atualizarUsuario(
@@ -141,7 +162,11 @@ export class ConvitesService {
           throw new ForbiddenException(
             'Esta conta só pode ser editada pelo próprio administrador da plataforma',
           );
-        if (dto.role && target.role === Role.PLATFORM_ADMIN)
+        if (target.role === Role.SUPPORT && !platform)
+          throw new ForbiddenException(
+            'Esta conta só pode ser editada pela plataforma',
+          );
+        if (dto.role && ehDaPlataforma(target.role))
           throw new BadRequestException(
             'O perfil da plataforma não pode ser alterado',
           );
@@ -154,21 +179,20 @@ export class ConvitesService {
           throw new BadRequestException(
             'Contas administrativas precisam de e-mail',
           );
-        if (
-          (dto.role === Role.ADMIN || dto.role === Role.TEACHER) &&
-          target.login_code
-        )
+        if (dto.role && dto.role !== Role.USER && target.login_code)
           throw new BadRequestException(
             'Use um convite de administrador para contas com código escolar',
           );
-        // Professor é conta de adulto: aluno criado sem e-mail não vira professor numa edição.
+        // Professor e coordenação são contas de adulto: aluno criado sem e-mail não muda de papel numa edição.
         if (
-          dto.role === Role.TEACHER &&
-          target.role !== Role.TEACHER &&
+          (dto.role === Role.TEACHER || dto.role === Role.COORDINATOR) &&
+          target.role !== dto.role &&
           !target.email
         )
           throw new BadRequestException(
-            'Use um convite de professor para contas sem e-mail',
+            dto.role === Role.TEACHER
+              ? 'Use um convite de professor para contas sem e-mail'
+              : 'Use um convite de coordenação para contas sem e-mail',
           );
         if (email !== target.email && target.password_change_required)
           throw new BadRequestException(
@@ -209,7 +233,29 @@ export class ConvitesService {
           target.password_reset_expires_at = null;
           target.password_setup_token_hash = null;
           target.password_setup_expires_at = null;
+          // Login pela escola (A8): o vínculo com o Google foi feito para o e-mail
+          // anterior; com outro e-mail, a conta Google antiga não abre mais esta conta.
+          await manager.delete(UsuarioLoginExterno, { usuario_id: target.id });
           fields.push('email');
+        }
+        if (dto.username !== undefined) {
+          const username = normalizeUsername(dto.username);
+          if (username !== target.username) {
+            if (
+              username &&
+              (await manager.findOne(Usuario, {
+                where: { username },
+                select: { id: true },
+              }))
+            )
+              throw usernameTaken();
+            if (!username && !target.email && !target.login_code)
+              throw new BadRequestException(
+                'Este acesso exige um usuário, e-mail ou código escolar',
+              );
+            target.username = username;
+            fields.push('username');
+          }
         }
         if (dto.nickname !== undefined) {
           target.nickname = dto.nickname?.trim() || null;
@@ -232,8 +278,24 @@ export class ConvitesService {
           target.role = dto.role as Role;
           fields.push('role');
         }
+        // Aluno não tem telefone: recusa o envio e apaga o que tenha ficado gravado.
+        const phone =
+          dto.phone !== undefined
+            ? normalizePhone(dto.phone)
+            : (target.phone ?? null);
+        if (target.role === Role.USER && dto.phone && phone)
+          throw new BadRequestException('Aluno não tem telefone cadastrado');
+        const finalPhone = target.role === Role.USER ? null : phone;
+        if (finalPhone !== (target.phone ?? null)) {
+          target.phone = finalPhone;
+          fields.push('phone');
+        }
         if (!fields.length) return this.toUsuarioResumo(target);
-        if (fields.includes('email') || fields.includes('role'))
+        if (
+          fields.includes('email') ||
+          fields.includes('role') ||
+          fields.includes('username')
+        )
           target.session_version = (target.session_version ?? 0) + 1;
         await manager.save(Usuario, target);
         if (target.empresa_id)
@@ -256,8 +318,11 @@ export class ConvitesService {
         });
       return result;
     } catch (error) {
-      if ((error as { code?: string }).code === 'ER_DUP_ENTRY')
+      if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+        const message = (error as { sqlMessage?: string }).sqlMessage ?? '';
+        if (message.includes('ux_usuario_username')) throw usernameTaken();
         throw new ConflictException('O e-mail já está em uso');
+      }
       throw error;
     }
   }
@@ -291,7 +356,7 @@ export class ConvitesService {
       query.andWhere('usuario.active = :active', { active: false });
     } else if (filtros.status === 'management') {
       query.andWhere('usuario.role IN (:...roles)', {
-        roles: [Role.ADMIN, Role.PLATFORM_ADMIN],
+        roles: [Role.ADMIN, Role.COORDINATOR, Role.PLATFORM_ADMIN, Role.SUPPORT],
       });
     }
 
@@ -357,7 +422,10 @@ export class ConvitesService {
     });
     const apelidosPendentes = await this.usuarioRepository
       .createQueryBuilder('usuario')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.nickname_request_status = :status', {
         status: 'pending',
@@ -366,7 +434,10 @@ export class ConvitesService {
       .getCount();
     const convitesAtivos = await this.conviteRepository
       .createQueryBuilder('convite')
-      .where(empresaId === undefined ? '1 = 1' : 'convite.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'convite.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('convite.revoked = :revoked', { revoked: false })
       .andWhere('convite.expires_at > :now', { now: new Date() })
       .andWhere('convite.uses < convite.max_uses')
@@ -375,30 +446,47 @@ export class ConvitesService {
       .createQueryBuilder()
       .select('COUNT(DISTINCT usuarioAula.usuario_id)', 'total')
       .addSelect('COUNT(*)', 'aulasConcluidas')
-      .addSelect('COUNT(DISTINCT CASE WHEN usuarioAula.completed_at >= :since THEN usuarioAula.usuario_id END)', 'alunosRecentes')
+      .addSelect(
+        'COUNT(DISTINCT CASE WHEN usuarioAula.completed_at >= :since THEN usuarioAula.usuario_id END)',
+        'alunosRecentes',
+      )
       .from(UsuarioAula, 'usuarioAula')
       .innerJoin(Usuario, 'usuario', 'usuario.id = usuarioAula.usuario_id')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.active = :active', { active: true })
       .andWhere('usuarioAula.completed = :completed', { completed: true })
       .setParameter('since', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
-      .getRawOne<{ total: string | number; aulasConcluidas: string | number; alunosRecentes: string | number }>();
+      .getRawOne<{
+        total: string | number;
+        aulasConcluidas: string | number;
+        alunosRecentes: string | number;
+      }>();
 
     // Apenas conclusões datadas permitem uma leitura histórica confiável.
     const now = new Date();
     const since = new Date(`${getLocalDateKey(now)}T00:00:00-03:00`);
     since.setUTCDate(since.getUTCDate() - 6);
-    const dias = await this.dataSource.createQueryBuilder()
+    const dias = await this.dataSource
+      .createQueryBuilder()
       .select("DATE_FORMAT(usuarioAula.completed_at, '%Y-%m-%d')", 'dia')
       .addSelect('COUNT(*)', 'total')
       .from(UsuarioAula, 'usuarioAula')
       .innerJoin(Usuario, 'usuario', 'usuario.id = usuarioAula.usuario_id')
-      .where(empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId', { empresaId })
+      .where(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      )
       .andWhere('usuario.role = :role', { role: Role.USER })
       .andWhere('usuario.active = :active', { active: true })
       .andWhere('usuarioAula.completed = :completed', { completed: true })
-      .andWhere('usuarioAula.completed_at >= :since AND usuarioAula.completed_at <= :now', { since, now })
+      .andWhere(
+        'usuarioAula.completed_at >= :since AND usuarioAula.completed_at <= :now',
+        { since, now },
+      )
       .groupBy('dia')
       .getRawMany<{ dia: string; total: string | number }>();
     const conclusoesPorDia = Array.from({ length: 7 }, (_, index) => {
@@ -501,8 +589,8 @@ export class ConvitesService {
       );
     }
     const email = dto.email?.trim().toLowerCase() || null;
-    const roleDoConvite =
-      role === Role.ADMIN || role === Role.TEACHER ? role : Role.USER;
+    // Conta de adulto (gestão) ou aluno; qualquer outro valor vira aluno.
+    const roleDoConvite = ehGestao(role) ? role : Role.USER;
     const registrationMode =
       roleDoConvite === Role.USER && dto.registration_mode === 'school_student'
         ? 'school_student'
@@ -522,6 +610,16 @@ export class ConvitesService {
     if (roleDoConvite === Role.TEACHER && !email) {
       throw new BadRequestException('Convites de professor exigem um e-mail');
     }
+    if (roleDoConvite === Role.COORDINATOR && !email) {
+      throw new BadRequestException('Convites de coordenação exigem um e-mail');
+    }
+    if (roleDoConvite === Role.SUPPORT && !email) {
+      throw new BadRequestException('Convites de suporte exigem um e-mail');
+    }
+    if (roleDoConvite === Role.PLATFORM_ADMIN)
+      throw new BadRequestException(
+        'Administrador da plataforma não é criado por convite',
+      );
     if (dto.turma_id !== undefined) {
       if (roleDoConvite !== Role.USER)
         throw new BadRequestException('Turma só vale para convite de aluno');
@@ -563,7 +661,7 @@ export class ConvitesService {
         : await this.dataSource.transaction(async (manager) => {
             const ativa = await manager.getRepository(Turma).findOne({
               where: { id: turmaId, empresa_id: empresaId, ativa: true },
-              lock: { mode: 'pessimistic_read' },
+              lock: { mode: 'pessimistic_write' },
             });
             if (!ativa)
               throw new BadRequestException(
@@ -787,6 +885,33 @@ export class ConvitesService {
     return this.inativarUsuarioDaEmpresa(empresa.id, userId, usuarioId, motivo);
   }
 
+  /** Inativa ou reativa vários usuários; cada um segue as mesmas regras e auditoria da ação individual. */
+  async alterarAtivoEmLote(
+    userId: number,
+    ids: number[],
+    ativar: boolean,
+    motivo: string,
+  ) {
+    const empresa = await this.getEmpresaDoAdministrador(userId);
+    const unicos = [...new Set(ids)];
+    const resultado = {
+      alterados: [] as number[],
+      falhas: [] as { id: number; motivo: string }[],
+    };
+    for (const id of unicos) {
+      try {
+        await this.alterarAtivo(id, userId, empresa.id, ativar, motivo);
+        resultado.alterados.push(id);
+      } catch (erro) {
+        resultado.falhas.push({
+          id,
+          motivo: this.motivoDaFalha(erro, id),
+        });
+      }
+    }
+    return resultado;
+  }
+
   async reativarUsuario(userId: number, usuarioId: number, motivo: string) {
     const empresa = await this.getEmpresaDoAdministrador(userId);
     return this.reativarUsuarioDaEmpresa(empresa.id, userId, usuarioId, motivo);
@@ -794,6 +919,20 @@ export class ConvitesService {
 
   async emitirLinkRedefinicaoAluno(atorId: number, usuarioId: number) {
     const empresa = await this.getEmpresaDoAdministrador(atorId);
+    return this.emitirLinkRedefinicaoAlunoDaEmpresa(
+      empresa.id,
+      atorId,
+      usuarioId,
+    );
+  }
+
+  /** Usado também pelo professor da turma, que já foi autorizado pelo escopo da turma. */
+  async emitirLinkRedefinicaoAlunoDaEmpresa(
+    empresaId: number,
+    atorId: number,
+    usuarioId: number,
+  ) {
+    const empresa = { id: empresaId };
     const link = await this.dataSource.transaction(async (manager) => {
       const usuario = await manager.findOne(Usuario, {
         where: { id: usuarioId, empresa_id: empresa.id, role: Role.USER },
@@ -889,6 +1028,42 @@ export class ConvitesService {
     );
   }
 
+  /** Plataforma: inativa ou reativa usuários de qualquer escola, cada um com as regras da ação individual. */
+  async alterarAtivoGlobalEmLote(
+    atorId: number,
+    ids: number[],
+    ativar: boolean,
+    motivo: string,
+  ) {
+    const resultado = {
+      alterados: [] as number[],
+      falhas: [] as { id: number; motivo: string }[],
+    };
+    for (const id of [...new Set(ids)]) {
+      try {
+        await (ativar
+          ? this.reativarUsuarioGlobal(atorId, id, motivo)
+          : this.inativarUsuarioGlobal(atorId, id, motivo));
+        resultado.alterados.push(id);
+      } catch (erro) {
+        resultado.falhas.push({
+          id,
+          motivo: this.motivoDaFalha(erro, id),
+        });
+      }
+    }
+    return resultado;
+  }
+
+  /** Falha de um item do lote: regra de negócio volta como veio; erro inesperado fica no log e não vai para a tela. */
+  private motivoDaFalha(erro: unknown, id: number) {
+    if (erro instanceof HttpException) return erro.message;
+    this.logger.error(
+      `Falha inesperada ao alterar o status do usuário ${id}: ${erroParaLog(erro)}`,
+    );
+    return 'Falha inesperada';
+  }
+
   private async getEmpresaDoAdministrador(userId: number) {
     const usuario = await this.usuarioRepository.findOne({
       where: { id: userId },
@@ -898,6 +1073,9 @@ export class ConvitesService {
         'Empresa não encontrada para este administrador',
       );
     }
+    // Pessoas e convites da escola são só da direção (coordenação não gere usuários).
+    if (usuario.role && usuario.role !== Role.ADMIN)
+      throw new ForbiddenException('Acesso indisponível');
 
     return this.getEmpresa(usuario.empresa_id);
   }
@@ -935,13 +1113,25 @@ export class ConvitesService {
     return usuario;
   }
 
+  /** Empresa (instituição) à qual o usuário está vinculado, para a ficha do admin. */
+  private async empresaVinculada(
+    empresaId: number | null | undefined,
+  ): Promise<{ id: number; nome: string } | null> {
+    if (!empresaId) return null;
+    const empresa = await this.empresaRepository.findOne({
+      where: { id: empresaId },
+      select: { id: true, nome: true },
+    });
+    return empresa ? { id: empresa.id, nome: empresa.nome } : null;
+  }
+
   private toUsuarioResumo(usuario: Usuario) {
     return {
       id: usuario.id,
       name: usuario.name,
       email: usuario.email,
       username: usuario.username ?? null,
-      phone: usuario.phone ?? null,
+      phone: usuario.role === Role.USER ? null : (usuario.phone ?? null),
       login_method: usuario.username
         ? 'username'
         : usuario.login_code
@@ -1001,6 +1191,10 @@ export class ConvitesService {
         throw new BadRequestException(
           'Contas de administrador da plataforma não podem ser inativadas aqui',
         );
+      }
+      // Suporte só é inativado pela plataforma (rota global, sem empresa).
+      if (target.role === Role.SUPPORT && empresaId) {
+        throw new NotFoundException('Usuário não encontrado');
       }
       if (target.active === active) {
         throw new BadRequestException(

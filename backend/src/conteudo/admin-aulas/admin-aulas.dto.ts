@@ -75,6 +75,17 @@ export class SalvarRascunhoDto {
   /** Validado por `validarDocumento` no serviço, campo a campo. */
   @IsDefined()
   documento: unknown;
+
+  /**
+   * Habilidades da BNCC do rascunho (ids do catálogo, até 10). Ausente = mantém
+   * as marcadas; a lista vai junto com o rascunho para a versão publicada.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  bncc?: number[];
 }
 
 export class PublicarDto {

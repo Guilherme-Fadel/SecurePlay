@@ -7,14 +7,14 @@ import {
   Request,
 } from '@nestjs/common';
 import { Roles } from '../../auth/roles.decorator';
-import { Role } from '../../auth/roles.enum';
+import { papeisCom, SemDadosDeAlunos } from '../../auth/permissoes';
 import { AdminPainelService, periodoDoPainel } from './admin-painel.service';
 
 type AdminRequest = { user: { userId: number } };
 
 /** Painel da Visão geral da instituição (`?dias=7|30`). */
 @Controller('admin/empresa')
-@Roles(Role.ADMIN)
+@Roles(...papeisCom('escola.relatorios'))
 export class AdminPainelController {
   constructor(private readonly painelService: AdminPainelService) {}
 
@@ -29,7 +29,8 @@ export class AdminPainelController {
 
 /** Painel da plataforma e de uma instituição escolhida no console. */
 @Controller('platform/admin')
-@Roles(Role.PLATFORM_ADMIN)
+@Roles(...papeisCom('plataforma.ler'))
+@SemDadosDeAlunos()
 export class PlatformAdminPainelController {
   constructor(private readonly painelService: AdminPainelService) {}
 

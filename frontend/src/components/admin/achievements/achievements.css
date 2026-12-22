@@ -1,0 +1,25 @@
+/* Editor de conquistas do console: reaproveita collectibles.css (lista, formulário) e album.css (prévia); aqui só o que é próprio. */
+.achievement-card-art { padding: 8px; }
+.achievement-card-art .achievement-artwork { max-width: 100%; max-height: 100%; }
+.achievement-card-rule { color: var(--admin-console-text); font-size: 13px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+
+.achievement-rule-count { margin: 0; color: var(--admin-console-text); font-size: var(--font-label, 13px); font-weight: 700; line-height: 1.4; }
+.achievement-rule-count.is-muted { color: var(--admin-console-muted); font-weight: 500; }
+
+/* Arte: artes prontas do álbum em grade de miniaturas, como a galeria de arte dos módulos. */
+.achievement-art-gallery { display: flex; flex-wrap: wrap; gap: 8px; }
+.achievement-art-gallery label { position: relative; display: grid; width: 76px; height: 76px; padding: 6px; place-items: center; border: 2px solid var(--admin-console-border); border-radius: 10px; cursor: pointer; }
+.achievement-art-gallery label.is-chosen { border-color: var(--primary); background: var(--admin-console-soft); }
+.achievement-art-gallery label:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.achievement-art-gallery input { position: absolute; opacity: 0; pointer-events: none; }
+.achievement-art-gallery img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.achievement-art-gallery span { font-size: 11px; font-weight: 700; text-align: center; }
+.achievement-art-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+/* Prévia: o álbum do aluno dentro da coluna lateral, com o título do detalhe em tamanho de coluna. */
+.album-v.achievement-preview { display: grid; gap: 16px; max-width: none; padding: 0; }
+.achievement-preview-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px 8px; border-radius: 16px; background: var(--al-soft); }
+.achievement-preview-caption { color: var(--al-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.achievement-preview-detail { padding: 0 16px 18px; overflow: hidden; border: 1.5px solid var(--al-border); border-radius: 16px; background: var(--al-card); }
+.achievement-preview-detail .al-detail-art { height: 180px; margin: 0 -16px 16px; }
+.achievement-preview-detail .al-detail-title { font-size: 30px; }

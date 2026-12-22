@@ -4,6 +4,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 export default defineConfig({
     plugins: [react(), tailwindcss()],
+    define: {
+        // Versão dos alertas do Sentry: a Pages expõe o commit do build em CF_PAGES_COMMIT_SHA.
+        'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(process.env.VITE_SENTRY_RELEASE || process.env.CF_PAGES_COMMIT_SHA || ''),
+    },
     resolve: {
         alias: {
             '@': path.resolve(__dirname, './src'),

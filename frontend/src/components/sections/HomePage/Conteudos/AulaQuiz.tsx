@@ -127,7 +127,7 @@ export function AulaQuiz({ aula, onBack, onComplete, onReread, onResult }: AulaQ
       <nav className="lesson-nav" aria-label="Navegação do quiz">
         <AppButton variant="chunky" tone="ghost" size="sm" onClick={onBack}>Voltar à leitura</AppButton>
         <span aria-live="polite">{selectedIndex === null ? 'Escolha uma alternativa' : `Quiz · pergunta ${currentQuestion + 1} de ${questions.length}`}</span>
-        <AppButton variant="chunky" tone="blue" onClick={() => void handleNext()} disabled={selectedIndex === null || loading}>
+        <AppButton variant="chunky" tone="blue" onClick={() => handleNext()} disabled={selectedIndex === null || loading}>
           {loading ? 'Enviando...' : isLastQuestion ? 'Enviar respostas' : 'Confirmar resposta'}
         </AppButton>
       </nav>

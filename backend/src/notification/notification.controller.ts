@@ -9,7 +9,9 @@ import {
   Patch,
   Request,
   ForbiddenException,
+  HttpCode,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ResultadoDto } from 'src/resultado.dto';
 import { NotificationService } from './notification.service';
 import {
@@ -18,10 +20,15 @@ import {
 } from './dto/notification.dto';
 import { Roles } from 'src/auth/roles.decorator';
 import { Role } from 'src/auth/roles.enum';
+import { EscritaDaPropriaConta } from '../auth/permissoes';
+import { AvisosDaHomeService, LerAvisosDaHomeDto } from './avisos-da-home';
 
 @Controller('notification')
 export class NotificationController {
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(
+    private readonly notificationService: NotificationService,
+    private readonly avisosDaHome: AvisosDaHomeService,
+  ) {}
 
   @Post('criar')
   @Roles(Role.ADMIN, Role.PLATFORM_ADMIN)
@@ -50,6 +57,7 @@ export class NotificationController {
   }
 
   @Delete('deletar/:id')
+  @EscritaDaPropriaConta()
   async deletarNotification(
     @Param('id') id: string,
     @Request() req: any,
@@ -60,7 +68,27 @@ export class NotificationController {
     );
   }
 
+  /** Avisos da Home ainda não lidos do próprio aluno (id da sessão). */
+  @Get('avisos-da-home')
+  @Roles(Role.USER)
+  naoLidosDaHome(@Request() req: { user: { userId: number } }) {
+    return this.avisosDaHome.naoLidos(req.user.userId);
+  }
+
+  /** A janela de novidades foi fechada: os avisos mostrados ficam lidos. */
+  @Patch('avisos-da-home/lidos')
+  @Roles(Role.USER)
+  @HttpCode(204)
+  @Throttle({ short: { limit: 30, ttl: 60000 } })
+  async lerAvisosDaHome(
+    @Request() req: { user: { userId: number } },
+    @Body() dto: LerAvisosDaHomeDto,
+  ): Promise<void> {
+    await this.avisosDaHome.ler(req.user.userId, dto);
+  }
+
   @Patch('ler/:id')
+  @EscritaDaPropriaConta()
   async lerNotification(
     @Param('id') id: string,
     @Request() req: any,
@@ -69,6 +97,7 @@ export class NotificationController {
   }
 
   @Patch('ler-todas/:usuario_id')
+  @EscritaDaPropriaConta()
   async lerTodasNotification(
     @Param('usuario_id') usuario_id: string,
     @Request() req: any,

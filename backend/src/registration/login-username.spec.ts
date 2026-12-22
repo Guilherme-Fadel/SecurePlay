@@ -196,7 +196,8 @@ describe('Usuário de acesso por convite', () => {
       expect.objectContaining({
         email: 'aluno@example.test',
         username: 'aluno.teste',
-        phone: '11999999999',
+        // Aluno não guarda telefone: o enviado é descartado.
+        phone: null,
         birth_date: null,
         invite_id: 1,
       }),
@@ -212,7 +213,8 @@ describe('Usuário de acesso por convite', () => {
     const created = users.create.mock.calls[0][0];
     expect(created).toMatchObject({
       username: 'aluno.teste',
-      phone: '+5511999999999',
+      // Pendência antiga com telefone não leva o número para a conta do aluno.
+      phone: null,
       password_change_required: true,
       empresa_id: 8,
       role: Role.USER,
@@ -220,6 +222,55 @@ describe('Usuário de acesso por convite', () => {
     expect(created.email_verified_at).toBeInstanceOf(Date);
     expect(invites.save).toHaveBeenCalledWith(
       expect.objectContaining({ uses: 1 }),
+    );
+  });
+  it('aluno sem e-mail não guarda o telefone enviado', async () => {
+    const { service, users } = setup();
+    await service.startInvite('token', {
+      name: 'Aluno',
+      username: 'aluno.teste',
+      phone: '(11) 99999-9999',
+      password: 'segredo123',
+    });
+    expect(users.create).toHaveBeenCalledWith(
+      expect.objectContaining({ role: Role.USER, phone: null }),
+    );
+  });
+  it('teste gratuito é conta de aluno e não guarda telefone', async () => {
+    const { service, pendings } = setup();
+    await service.startTrial({
+      name: 'Visitante',
+      email: 'visitante@example.test',
+      birth_date: '2000-01-01',
+      phone: '(11) 99999-9999',
+    });
+    expect(pendings.save).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'trial', phone: null }),
+    );
+  });
+  it('convite de professor continua guardando o telefone', async () => {
+    const { service, invite, pending, pendings, users } = setup();
+    Object.assign(invite, {
+      role: Role.TEACHER,
+      registration_mode: 'legacy_email',
+      email: 'prof@example.test',
+    });
+    await service.startInvite('token', {
+      name: 'Professora',
+      email: 'prof@example.test',
+      birth_date: '1990-01-01',
+      phone: '(11) 99999-9999',
+    });
+    expect(pendings.save).toHaveBeenCalledWith(
+      expect.objectContaining({ phone: '11999999999' }),
+    );
+    Object.assign(pending, {
+      email: 'prof@example.test',
+      birth_date: '1990-01-01',
+    });
+    await service.confirm('email-token');
+    expect(users.create).toHaveBeenCalledWith(
+      expect.objectContaining({ role: Role.TEACHER, phone: '+5511999999999' }),
     );
   });
   it('conflito na confirmação preserva pendência e permite novo usuário com o mesmo token', async () => {

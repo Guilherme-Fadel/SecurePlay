@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, EntitySchema, MigrationInterface } from 'typeorm';
 import { Role } from '../../src/auth/roles.enum';
 import { Empresa } from '../../src/empresa/empresa.entity';
 import { Usuario } from '../../src/usuario/usuario.entity';
@@ -14,6 +14,7 @@ import { TurmaModulo } from '../../src/turma/entities/turma-modulo.entity';
 import { TurmaAulaAbertura } from '../../src/turma/entities/turma-aula-abertura.entity';
 import { ConviteTurma } from '../../src/turma/entities/convite-turma.entity';
 import { CreateTurmas1793577600000 } from '../../src/database/migrations/1793577600000-create-turmas';
+import { ArcadeNivelAdaptativo1795651200000 } from '../../src/database/migrations/1795651200000-arcade-nivel-adaptativo';
 
 export const turmaIntegration =
   process.env.RUN_TURMA_INTEGRATION === '1' ? describe : describe.skip;
@@ -31,7 +32,13 @@ function fixturePort(): number {
  * Banco descartável do compose local `secureplay-turmas`: apaga o schema a cada
  * abertura. Nunca carrega .env nem AppModule.
  */
-export async function turmaFixture() {
+export async function turmaFixture(
+  extras: {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
+    entidades?: Array<Function | EntitySchema>;
+    migracoes?: MigrationInterface[];
+  } = {},
+) {
   const source = await new DataSource({
     type: 'mysql',
     host: '127.0.0.1',
@@ -53,6 +60,7 @@ export async function turmaFixture() {
       TurmaModulo,
       TurmaAulaAbertura,
       ConviteTurma,
+      ...(extras.entidades ?? []),
     ],
     timezone: '-03:00',
     synchronize: true,
@@ -63,6 +71,9 @@ export async function turmaFixture() {
   const runner = source.createQueryRunner();
   try {
     await new CreateTurmas1793577600000().up(runner);
+    // Colunas de jogos da turma (J8): a entidade Turma já as lê.
+    await new ArcadeNivelAdaptativo1795651200000().up(runner);
+    for (const migracao of extras.migracoes ?? []) await migracao.up(runner);
   } finally {
     await runner.release();
   }

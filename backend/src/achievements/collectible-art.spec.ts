@@ -194,6 +194,15 @@ describe('validateArt — PNG', () => {
     expect(validateArt(png(1600, 400), 'image/png').ok).toBe(false);
   });
 
+  it('aceita o selo quadrado das conquistas 384x384 e o dobro', () => {
+    const BADGE = { ok: true, format: 'badge' };
+    expect(validateArt(png(384, 384), 'image/png')).toEqual(BADGE);
+    expect(validateArt(png(768, 768), 'image/png')).toEqual(BADGE);
+    expect(
+      validateArt(svg('', 'viewBox="0 0 384 384"'), 'image/svg+xml'),
+    ).toEqual(BADGE);
+  });
+
   it('recusa 500x500 e proporção parcial', () => {
     expect(validateArt(png(500, 500), 'image/png').ok).toBe(false);
     expect(validateArt(png(1912, 1080), 'image/png').ok).toBe(false);

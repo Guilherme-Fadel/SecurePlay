@@ -23,6 +23,7 @@ import {
   OrdemAulasDto,
 } from './admin-aulas.dto';
 import { modeloInicial } from './modelos-iniciais';
+import { habilidadesPorIds, marcasDaVersao } from '../bncc/bncc-marcas';
 import {
   AuditoriaAulas,
   aulaTravada,
@@ -181,6 +182,10 @@ export class AdminAulasService {
             revisao: rascunho.revisao,
             documento: rascunho.conteudo,
             updated_at: rascunho.updated_at,
+            bncc: await habilidadesPorIds(
+              manager,
+              await marcasDaVersao(manager, rascunho.id),
+            ),
           }
         : null,
       publicada: publicada
@@ -188,6 +193,10 @@ export class AdminAulasService {
             numero: publicada.numero,
             publicado_em: publicada.publicado_em,
             publicado_por_id: publicada.publicado_por_id,
+            bncc: await habilidadesPorIds(
+              manager,
+              await marcasDaVersao(manager, publicada.id),
+            ),
           }
         : null,
       pendencias: rascunho ? pendenciasPublicacao(rascunho.conteudo) : [],

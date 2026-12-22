@@ -1,14 +1,17 @@
 /** Rótulos e helpers puros do Perfil (sem estado, sem regra de autorização). */
+import { ehPapelDeGestao } from '@/lib/papeis';
 
 export function roleLabel(role?: string) {
   if (role === 'platform_admin') return 'Administrador da plataforma';
   if (role === 'admin') return 'Administrador';
   if (role === 'teacher') return 'Professor';
+  if (role === 'coordinator') return 'Coordenação';
+  if (role === 'support') return 'Suporte da plataforma';
   return 'Participante';
 }
 
 export function isManagementRole(role?: string) {
-  return role === 'admin' || role === 'platform_admin' || role === 'teacher';
+  return ehPapelDeGestao(role);
 }
 
 /** Gestão vê o nome do cadastro; aluno vê o apelido aprovado (mesma regra anterior). */

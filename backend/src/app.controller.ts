@@ -5,8 +5,9 @@ import { Public } from './auth/public.decorator';
 
 @Controller()
 export class AppController {
+  /** Liveness: só confirma que o processo responde. Prontidão fica em GET /health. */
   @Public()
-  @Get(['', 'health'])
+  @Get()
   health() {
     return { status: 'ok' };
   }

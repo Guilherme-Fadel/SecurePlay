@@ -1,0 +1,23 @@
+name: Auditoria de dependências
+
+on:
+  pull_request:
+  push:
+    branches: [developer, main]
+  schedule:
+    - cron: '0 11 * * 1'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pasta: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Falha em vulnerabilidade alta ou crítica de produção
+        working-directory: ${{ matrix.pasta }}
+        run: npm audit --omit=dev --audit-level=high

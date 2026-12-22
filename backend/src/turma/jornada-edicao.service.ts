@@ -9,6 +9,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource, EntityManager, In, MoreThan } from 'typeorm';
 import { Role } from '../auth/roles.enum';
+import { ehDaPlataforma, veTodaAEscola } from '../auth/permissoes';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { Modulo } from '../conteudo/modulo/modulo.entity';
 import { Turma } from './entities/turma.entity';
@@ -36,6 +37,7 @@ import {
   ordemDaJornada,
   segundos,
 } from './jornada-edicao-leitura';
+import { erroParaLog } from '../common/utils/erro-log';
 
 export type { JornadaEdicao } from './jornada-edicao-leitura';
 
@@ -63,7 +65,7 @@ export class JornadaEdicaoService {
 
   async minhas(atorId: number): Promise<TurmaResumo[]> {
     const ator = await this.acesso.carregarAtor(atorId);
-    if (ator.role === Role.PLATFORM_ADMIN)
+    if (ehDaPlataforma(ator.role))
       throw new BadRequestException('Use as rotas da plataforma');
     if (!ator.empresa_id) return [];
     const base = {
@@ -71,7 +73,7 @@ export class JornadaEdicaoService {
       situacao: 'ativa' as const,
       pageSize: 100,
     };
-    if (ator.role === Role.ADMIN)
+    if (veTodaAEscola(ator.role))
       return (await listarTurmas(this.dataSource.manager, base)).items;
     if (ator.role !== Role.TEACHER)
       throw new ForbiddenException('Acesso indisponível');
@@ -85,7 +87,7 @@ export class JornadaEdicaoService {
 
   async obter(atorId: number, turmaId: number): Promise<JornadaEdicao> {
     const ator = await this.acesso.carregarAtor(atorId);
-    const turma = await this.acesso.assertPodeEditarJornada(ator, turmaId);
+    const turma = await this.acesso.assertPodeVerTurma(ator, turmaId);
     return this.montar(this.dataSource.manager, turma);
   }
 
@@ -95,7 +97,7 @@ export class JornadaEdicaoService {
     filtros: FiltrosPaginacao,
   ) {
     const ator = await this.acesso.carregarAtor(atorId);
-    await this.acesso.assertPodeEditarJornada(ator, turmaId);
+    await this.acesso.assertPodeVerTurma(ator, turmaId);
     return listarAlunosDaTurma(this.dataSource.manager, turmaId, filtros);
   }
 
@@ -311,8 +313,7 @@ export class JornadaEdicaoService {
       });
     } catch (error) {
       this.logger.warn(
-        `Falha ao avisar alunos da turma ${turmaId}`,
-        error instanceof Error ? error.message : undefined,
+        `Falha ao avisar alunos da turma ${turmaId}: ${erroParaLog(error)}`,
       );
     }
   }

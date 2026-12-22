@@ -4,6 +4,7 @@ import { ArcadeDailyPlays } from './entities/arcade-daily-plays.entity';
 import { RedisService } from '../redis/redis.service';
 import { getLocalDateKey } from '../common/utils/date.utils';
 import type { TokenState } from './token.service';
+import type { NivelDaPartida } from './nivel/nivel-jogo.service';
 
 export interface ArcadeResult {
   score: number;
@@ -13,6 +14,8 @@ export interface ArcadeResult {
   playsToday: number;
   feedback: unknown;
   tokens: TokenState;
+  /** Nível do aluno no jogo depois da partida (J8); `subiu` mostra a mensagem positiva. */
+  nivel?: NivelDaPartida;
 }
 
 /** Partidas do mesmo jogo no dia: 1ª 100%, 2ª 50%, 3ª 25%, da 4ª em diante 0 XP (D3). */

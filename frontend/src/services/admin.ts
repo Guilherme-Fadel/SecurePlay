@@ -161,12 +161,16 @@ export async function listarAuditoriaEmpresa(
   return response.data;
 }
 
+export interface FiltrosEventos { acao?: string; pessoa?: string; de?: string; ate?: string }
+
 export async function listarEventosAuditoriaEmpresa(
   empresaId: number,
   page: number,
   pageSize = 25,
+  filtros: FiltrosEventos = {},
 ): Promise<EventosAuditoriaPaginados> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  for (const [chave, valor] of Object.entries(filtros)) if (valor?.trim()) params.set(chave, valor.trim());
   const response = await api.get(`/platform/admin/empresas/${empresaId}/auditoria/eventos?${params}`);
   return response.data;
 }

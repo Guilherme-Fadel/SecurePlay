@@ -361,7 +361,7 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
       }),
     ).resolves.toMatchObject({ total: 1, totalPages: 1, items: [] });
     expect(query.andWhere).toHaveBeenCalledWith('usuario.role IN (:...roles)', {
-      roles: [Role.ADMIN, Role.PLATFORM_ADMIN],
+      roles: [Role.ADMIN, Role.COORDINATOR, Role.PLATFORM_ADMIN, Role.SUPPORT],
     });
     expect(query.addOrderBy).toHaveBeenCalledWith('usuario.id', 'ASC');
     await service.listarUsuariosPaginadosDaEmpresa(7, { sort: 'desc' });

@@ -1,4 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react';
+import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
@@ -11,7 +12,7 @@ import { useCachedQuery } from '@/hooks/useCachedQuery';
 import { adminQueryKey } from '@/lib/adminCache';
 import { formatarAbertura } from '@/lib/brasiliaTime';
 import { listarTurmas, listarTurmasPlataforma, minhasTurmas, type FiltrosTurmas, type TurmaDaPlataforma, type TurmaResumo } from '@/services/turmas';
-import { anosLetivos, rotaTurma, type EscopoTurmas } from './turmaUi';
+import { anosLetivos, podeEstrutura, rotaTurma, type EscopoTurmas } from './turmaUi';
 import './turmas.css';
 
 /** Plataforma em /admin/turmas: escola escolhida no filtro (ou todas) e o próprio filtro, para a barra da grade. */
@@ -26,11 +27,11 @@ function colunas(escopo: EscopoTurmas, abrir: (turma: TurmaResumo) => void, plat
   return [
     { key: 'nome', label: 'Turma', render: (turma) => <button type="button" className="turma-link" onClick={() => abrir(turma)}>{turma.nome}</button> },
     ...(comEscola ? [{ key: 'escola', label: 'Escola', render: (turma: TurmaResumo) => (turma as TurmaDaPlataforma).empresa_nome || `Empresa #${turma.empresa_id}` }] : []),
-    { key: 'ano', label: 'Ano letivo', render: (turma) => turma.ano_letivo },
-    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', render: (turma: TurmaResumo) => turma.professores }] : []),
-    { key: 'alunos', label: 'Alunos', render: (turma) => turma.alunos },
+    { key: 'ano', label: 'Ano letivo', width: 'minmax(80px, max-content)', render: (turma) => turma.ano_letivo },
+    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', width: 'minmax(80px, max-content)', render: (turma: TurmaResumo) => turma.professores }] : []),
+    { key: 'alunos', label: 'Alunos', width: 'minmax(72px, max-content)', render: (turma) => turma.alunos },
     { key: 'proxima', label: 'Próxima abertura', render: (turma) => (turma.proxima_abertura ? formatarAbertura(turma.proxima_abertura) : '—') },
-    { key: 'situacao', label: 'Situação', render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
+    { key: 'situacao', label: 'Situação', width: 'minmax(96px, max-content)', render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
   ];
 }
 
@@ -89,18 +90,20 @@ function TurmasDaEscola({ escopo, plataforma }: { escopo: EscopoTurmas; platafor
         error={query.error ? 'Não foi possível carregar as turmas.' : undefined}
         onRetry={query.refetch}
         empty={mensagemVazia(busca, ano, situacao)}
-        toolbar={<AdminListToolbar actions={<NovaTurma escopo={escopo} plataforma={plataforma} />}>
+        toolbar={<AdminListToolbar actions={podeEstrutura(escopo) ? <NovaTurma escopo={escopo} plataforma={plataforma} /> : undefined}>
           <AppSearchInput label="Buscar turmas" value={busca} onChange={(event) => { setBusca(event.target.value); setPage(1); }} placeholder="Buscar pelo nome da turma" />
-          {plataforma?.filtroEmpresa}
-          <AppSelect aria-label="Filtrar por ano letivo" value={ano} onChange={(event) => { setAno(event.target.value); setPage(1); }}>
-            <option value="">Todos os anos</option>
-            {anosLetivos().map((item) => <option key={item} value={String(item)}>{item}</option>)}
-          </AppSelect>
-          <AppSelect aria-label="Filtrar por situação" value={situacao} onChange={(event) => { setSituacao(event.target.value as typeof situacao); setPage(1); }}>
-            <option value="ativa">Ativas</option>
-            <option value="arquivada">Arquivadas</option>
-            <option value="">Todas</option>
-          </AppSelect>
+          <AppFiltrosCompactos ativos={(plataforma?.empresaId ? 1 : 0) + (ano ? 1 : 0) + (situacao !== 'ativa' ? 1 : 0)} onLimpar={() => { setAno(''); setSituacao('ativa'); setPage(1); }}>
+            {plataforma?.filtroEmpresa}
+            <AppSelect aria-label="Filtrar por ano letivo" value={ano} onChange={(event) => { setAno(event.target.value); setPage(1); }}>
+              <option value="">Todos os anos</option>
+              {anosLetivos().map((item) => <option key={item} value={String(item)}>{item}</option>)}
+            </AppSelect>
+            <AppSelect aria-label="Filtrar por situação" value={situacao} onChange={(event) => { setSituacao(event.target.value as typeof situacao); setPage(1); }}>
+              <option value="ativa">Ativas</option>
+              <option value="arquivada">Arquivadas</option>
+              <option value="">Todas</option>
+            </AppSelect>
+          </AppFiltrosCompactos>
         </AdminListToolbar>}
         footer={!query.loading && !query.error ? <AdminGridPagination page={page} pageSize={pageSize} total={resultado.total} totalPages={resultado.totalPages} ariaLabel="Paginação de turmas" onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} /> : null}
       />

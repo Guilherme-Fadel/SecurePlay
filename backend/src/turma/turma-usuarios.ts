@@ -4,7 +4,7 @@ import { Usuario } from '../usuario/usuario.entity';
 import { Turma } from './entities/turma.entity';
 import { TurmaAluno } from './entities/turma-aluno.entity';
 
-const PAPEIS = ['user', 'teacher', 'admin'] as const;
+const PAPEIS = ['user', 'teacher', 'coordinator', 'admin', 'support'] as const;
 export type PapelFiltro = (typeof PAPEIS)[number];
 
 /** Filtros da listagem de usuários: papel e turma (id ou 'nenhuma'). */

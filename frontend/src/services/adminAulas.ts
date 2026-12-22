@@ -1,5 +1,6 @@
 import type { AulaDocumento, AulaDocumentoPublico, PerguntaQuiz } from '@/lib/aulaDocumento/contrato';
 import { api } from './api';
+import type { HabilidadeBncc } from './bncc';
 
 /** Construtor de aulas (ADR 0004). Só `platform_admin`; o backend autoriza cada rota. */
 
@@ -96,8 +97,9 @@ export interface AulaMetadados {
 
 export interface AulaDetalheAdmin {
   aula: AulaMetadados & { id: number; modulo_id: number; order: number; active: boolean; formato_conteudo: 'legado' | 'blocos'; description: string | null; section_name: string | null };
-  rascunho: { revisao: number; documento: AulaDocumento; updated_at: string } | null;
-  publicada: { numero: number; publicado_em: string; publicado_por_id: number | null } | null;
+  /** `bncc`: habilidades marcadas na versão (R8); vão junto com o rascunho na publicação. */
+  rascunho: { revisao: number; documento: AulaDocumento; updated_at: string; bncc: HabilidadeBncc[] } | null;
+  publicada: { numero: number; publicado_em: string; publicado_por_id: number | null; bncc: HabilidadeBncc[] } | null;
   pendencias: ErroDocumento[];
 }
 
@@ -119,8 +121,9 @@ export const atualizarMetadados = async (id: number, dados: Partial<AulaMetadado
 
 export const excluirAula = async (id: number): Promise<void> => { await api.delete(`${BASE}/aulas/${id}`); };
 
-export const salvarRascunho = async (id: number, revisao: number, documento: AulaDocumento): Promise<{ revisao: number; updated_at: string; pendencias: ErroDocumento[] }> =>
-  (await api.put(`${BASE}/aulas/${id}/rascunho`, { revisao, documento })).data;
+/** `bncc`: ids das habilidades da BNCC do rascunho (até 10); ausente mantém as já marcadas. */
+export const salvarRascunho = async (id: number, revisao: number, documento: AulaDocumento, bncc?: number[]): Promise<{ revisao: number; updated_at: string; pendencias: ErroDocumento[] }> =>
+  (await api.put(`${BASE}/aulas/${id}/rascunho`, { revisao, documento, ...(bncc ? { bncc } : {}) })).data;
 
 export const descartarRascunho = async (id: number): Promise<void> => { await api.delete(`${BASE}/aulas/${id}/rascunho`); };
 

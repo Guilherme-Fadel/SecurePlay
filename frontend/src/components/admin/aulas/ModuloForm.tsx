@@ -110,9 +110,9 @@ export function ModuloForm({ modulo, trilhas, totalAulas = 0, onSalvo, onExcluid
       </div>
     </fieldset>
     <div className="aula-adicionar">
-      <AppButton disabled={ocupado} onClick={() => void salvar()}>{ocupado ? 'Salvando…' : modulo ? 'Salvar módulo' : 'Criar módulo'}</AppButton>
+      <AppButton disabled={ocupado} onClick={() => salvar()}>{ocupado ? 'Salvando…' : modulo ? 'Salvar módulo' : 'Criar módulo'}</AppButton>
       {modulo && totalAulas === 0 && (confirmar
-        ? <AppButton variant="secondary" className="collectible-danger-button" disabled={ocupado} onClick={() => void excluir()}>Confirmar exclusão</AppButton>
+        ? <AppButton variant="secondary" className="collectible-danger-button" disabled={ocupado} onClick={() => excluir()}>Confirmar exclusão</AppButton>
         : <AppButton variant="ghost" disabled={ocupado} onClick={() => setConfirmar(true)}>Excluir módulo</AppButton>)}
     </div>
     {!modulo && <small>O módulo nasce oculto. Crie as aulas e marque “Visível para os alunos” quando estiver pronto.</small>}

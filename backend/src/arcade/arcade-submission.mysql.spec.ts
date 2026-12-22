@@ -237,6 +237,7 @@ isolated('C04 — partidas duráveis, recibos e XP no MySQL/Redis reais', () => 
       f.completions,
       f.features,
       f.runs,
+      f.niveis,
     );
     await recovered.flushPending();
     expect(await points()).toBe(100);
@@ -440,6 +441,7 @@ isolated('C04 — partidas duráveis, recibos e XP no MySQL/Redis reais', () => 
       f.completions,
       f.features,
       f.runs,
+      f.niveis,
     );
     const results = await Promise.all([
       f.submissions.submit(user.id, run.runId, answers(run)),

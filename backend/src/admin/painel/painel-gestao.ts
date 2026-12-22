@@ -42,6 +42,17 @@ export async function alunosSemTurma(e: EscopoPainel) {
   return num(row?.total);
 }
 
+/** Turmas ativas que ainda não têm nenhum professor vinculado. */
+export async function turmasSemProfessor(e: EscopoPainel) {
+  const [row] = await e.linhas(
+    `SELECT COUNT(*) AS total FROM turma t
+      WHERE t.empresa_id = ? AND t.ativa = 1
+        AND NOT EXISTS (SELECT 1 FROM turma_professor tp WHERE tp.turma_id = t.id)`,
+    [e.empresaId],
+  );
+  return num(row?.total);
+}
+
 /** Alunos sem sinal há 14 dias ou mais (ou que nunca participaram), mais antigos primeiro. */
 export async function alunosParaAcompanhar(e: EscopoPainel) {
   const rows = await e.linhas(

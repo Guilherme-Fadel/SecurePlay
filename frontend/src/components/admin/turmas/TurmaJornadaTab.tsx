@@ -16,11 +16,14 @@ import { AberturaAulaDialog } from './AberturaAulaDialog';
 import { resultadoDoConflito } from './jornadaConflito';
 import { mensagemDeErro, statusDoErro } from './turmaUi';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
+import { usePlanosDaJornada } from '@/components/admin/planos/usePlanosDaJornada';
 
 type Modulo = JornadaEdicao['modulos'][number];
 type Aula = Modulo['aulas'][number];
 
 interface TurmaJornadaTabProps {
+  /** Suporte da plataforma: vê a jornada sem editar. */
+  somenteLeitura?: boolean;
   turmaId: number;
   /** Escola escolhida pela plataforma; ausente para admin e professor (escola da sessão). */
   empresaId?: number;
@@ -186,8 +189,10 @@ function useModulosUi() {
 }
 
 /** Jornada da turma: ordem dos módulos e abertura de cada aula (agora ou agendada). */
-export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: TurmaJornadaTabProps) {
-  const ativa = jornada.turma.ativa;
+export function TurmaJornadaTab({ turmaId, empresaId, jornada, somenteLeitura = false, onAtualizada }: TurmaJornadaTabProps) {
+  const turmaAtiva = jornada.turma.ativa;
+  // `ativa` decide os controles de edição; o aviso de turma arquivada usa `turmaAtiva`.
+  const ativa = turmaAtiva && !somenteLeitura;
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<{ alvo: string; mensagem: string } | null>(null);
@@ -196,6 +201,7 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
   const [erroAgenda, setErroAgenda] = useState<string | null>(null);
   const [adicionar, setAdicionar] = useState('');
   const { expandidos, alternar, rascunho, setRascunho, moverRascunho } = useModulosUi();
+  const plano = usePlanosDaJornada(turmaId);
 
   const executar = async (alvo: string, acao: () => Promise<JornadaEdicao>, sucesso: string) => {
     setOcupado(true);
@@ -281,7 +287,7 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
         <p>{jornada.resumo.proximaAbertura ? <>Próxima abertura: <strong>{jornada.resumo.proximaAbertura.titulo}</strong> · {formatarAbertura(jornada.resumo.proximaAbertura.abre_em)}</> : 'Nenhuma aula agendada.'}</p>
         {jornada.resumo.aulasAbertas === 0 && <p className="turma-alerta">Nenhuma aula aberta — os alunos só podem jogar.</p>}
       </div>
-      {!ativa && <p className="turma-alerta" role="status">Turma arquivada: a jornada está congelada.</p>}
+      {!turmaAtiva && <p className="turma-alerta" role="status">Turma arquivada: a jornada está congelada.</p>}
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       {erroDe('geral')}
       {!jornada.modulos.length && <p className="turma-vazio">A jornada está sem módulos. Adicione módulos do catálogo abaixo.</p>}
@@ -299,10 +305,10 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
             modulo={modulo}
             aberto={expandidos.has(modulo.modulo_id)}
             onAlternar={() => alternar(modulo.modulo_id)}
-            acoes={ativa && <div className="turma-modulo-acoes">
+            acoes={(ativa || plano.temNoModulo(modulo.modulo_id)) && <div className="turma-modulo-acoes">{plano.botoesDoModulo(modulo)}{ativa && <>
               {modulo.aulas.some((aula) => aula.estado !== 'aberta') && <AppButton variant="ghost" size="sm" className="turma-modulo-abrir" aria-label={`Abrir o módulo ${modulo.titulo} inteiro`} title="Abrir todas as aulas do módulo" disabled={ocupado} onClick={() => setAbrir({ aula: modulo.aulas[modulo.aulas.length - 1], modulo })}><Unlock size={15} aria-hidden="true" /><span>Abrir módulo</span></AppButton>}
               <AppButton variant="ghost" size="sm" aria-label={`Remover ${modulo.titulo} da jornada`} title="Remover da jornada" disabled={ocupado} onClick={() => salvarOrdem(ids.filter((id) => id !== modulo.modulo_id), `modulo-${modulo.modulo_id}`, `${modulo.titulo} saiu da jornada. O progresso dos alunos continua.`)}><X size={15} aria-hidden="true" /></AppButton>
-            </div>}
+            </>}</div>}
           >
             {erroDe(`modulo-${modulo.modulo_id}`)}
             <ol className="turma-aulas">
@@ -312,10 +318,13 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
                     <span className="turma-aula-titulo">Aula {aula.ordem} · {aula.titulo}</span>
                     <span className="turma-aula-estado">{aula.estado === 'aberta' ? <Unlock size={13} aria-hidden="true" /> : aula.estado === 'agendada' ? <CalendarClock size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}{rotuloEstado(aula)}</span>
                   </div>
-                  {ativa && aula.estado !== 'aberta' && <div className="turma-aula-acoes">
+                  {((ativa && aula.estado !== 'aberta') || plano.temNaAula(aula.aula_id)) && <div className="turma-aula-acoes">
+                    {plano.botaoDaAula(aula)}
+                    {ativa && aula.estado !== 'aberta' && <>
                     <AppButton size="sm" disabled={ocupado} onClick={() => setAbrir({ aula })}>Abrir agora</AppButton>
                     <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => { setErroAgenda(null); setAgendar(aula); }}>{aula.estado === 'agendada' ? 'Alterar' : 'Agendar'}</AppButton>
-                    {aula.estado === 'agendada' && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => void executar(`aula-${aula.aula_id}`, () => cancelarAberturaAula(turmaId, aula.aula_id, empresaId), `Agendamento de ${aula.titulo} cancelado.`)}>Cancelar</AppButton>}
+                    {aula.estado === 'agendada' && <AppButton variant="ghost" size="sm" disabled={ocupado} onClick={() => executar(`aula-${aula.aula_id}`, () => cancelarAberturaAula(turmaId, aula.aula_id, empresaId), `Agendamento de ${aula.titulo} cancelado.`)}>Cancelar</AppButton>}
+                    </>}
                   </div>}
                   {erroDe(`aula-${aula.aula_id}`)}
                 </li>
@@ -333,6 +342,7 @@ export function TurmaJornadaTab({ turmaId, empresaId, jornada, onAtualizada }: T
         <AppButton size="control" disabled={!adicionar || ocupado} onClick={() => { const id = Number(adicionar); setAdicionar(''); salvarOrdem([...ids, id], 'geral', 'Módulo adicionado ao fim da jornada.'); }}>Adicionar</AppButton>
       </div>}
       <AbrirDialog jornada={jornada} alvo={abrir} ocupado={ocupado} onConfirmar={(alvo) => void abrirAgora(alvo)} onClose={() => setAbrir(null)} />
+      {plano.dialogo}
       {agendar && <AberturaAulaDialog titulo={agendar.titulo} abreEm={agendar.estado === 'agendada' ? agendar.abre_em : null} salvando={ocupado} erro={erroAgenda} onConfirmar={(iso) => void confirmarAgenda(iso)} onClose={() => setAgendar(null)} />}
     </section>
   );

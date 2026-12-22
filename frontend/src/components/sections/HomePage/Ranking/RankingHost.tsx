@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import type { HostSpeech } from './rankingModel';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 
 const STREAK_WINDOW_MS = 900;
 const DIZZY_AFTER = 5;
@@ -47,7 +47,7 @@ function hostView(state: HostState, { idle }: HostSpeech, reduceMotion: boolean)
  * Sem listeners globais de ponteiro; com movimento reduzido, só a fala muda.
  */
 export function RankingHost({ speech }: { speech: HostSpeech }) {
-  const reduceMotion = useReducedMotion() === true;
+  const reduceMotion = useMovimentoReduzido();
   const [state, setState] = useState<HostState>(INITIAL);
   const timer = useRef<number | undefined>(undefined);
   const speechRef = useRef(speech);

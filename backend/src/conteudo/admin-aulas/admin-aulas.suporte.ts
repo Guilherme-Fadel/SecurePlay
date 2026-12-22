@@ -23,7 +23,10 @@ export type AcaoAula =
   | 'aula.reordenada'
   | 'modulo.criado'
   | 'modulo.atualizado'
-  | 'modulo.excluido';
+  | 'modulo.excluido'
+  | 'bncc.criada'
+  | 'bncc.atualizada'
+  | 'plano_aula.publicado';
 
 /**
  * Limpa os textos dos metadados com as mesmas regras do documento
@@ -121,7 +124,7 @@ export class AuditoriaAulas {
     acao: AcaoAula,
     aulaId: number,
     detalhes: Record<string, unknown> = {},
-    alvoTipo: 'aula' | 'modulo' = 'aula',
+    alvoTipo: 'aula' | 'modulo' | 'bncc' | 'plano_aula' = 'aula',
   ): Promise<void> {
     const ator = await manager.getRepository(Usuario).findOne({
       where: { id: atorId },

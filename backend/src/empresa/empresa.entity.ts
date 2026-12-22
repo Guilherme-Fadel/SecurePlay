@@ -23,6 +23,10 @@ export class Empresa {
   @Column({ type: 'json', nullable: true })
   parametros_funcionalidades: CompanyParameters | null;
 
+  /** Domínios do Google Workspace aceitos no login (A8); nulo ou vazio = desligado. */
+  @Column({ type: 'json', nullable: true })
+  dominios_google: string[] | null;
+
   @Column({ type: 'varchar', length: 500, nullable: true })
   logo_url: string | null;
 

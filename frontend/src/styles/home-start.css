@@ -375,6 +375,81 @@
 .hv-keys { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .hv-keys strong { font-size: 18px; font-weight: 800; }
 
+/* ---------- Itens de tarefa e desafio (janelas da Home e aviso de novidades) ---------- */
+.hv-tasks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.hv-task { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--hv-rule); border-radius: 18px; background: var(--hv-row); }
+.hv-task.is-late { border: var(--app-line); box-shadow: 0 4px 0 var(--app-shadow-color); }
+.hv-task-copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
+.hv-task-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.hv-task-name strong { font-size: 15px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.hv-task-copy small { color: var(--hv-muted); font-size: 12px; font-weight: 700; }
+.hv-task-copy small.is-soon { color: var(--hv-text); font-weight: 800; }
+.hv-task-note { color: var(--hv-muted); font-size: 13px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.hv-task-tag { padding: 2px 8px; border: 2px solid var(--sp-black); border-radius: 999px; background: var(--sp-yellow); color: var(--sp-black); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.hv-task-cta { flex: 0 0 auto; }
+
+
+
+/* ---------- Card Missão do dia em carrossel (Missão, Ao vivo, Tarefas, Desafio) ---------- */
+.hv-carousel { gap: 12px; }
+/* Slides empilhados na mesma célula: o card fica com a altura do maior e não pula ao trocar. */
+.hv-carousel-viewport { display: flex; min-width: 0; flex: 1 1 auto; overflow: hidden; margin: -4px -4px -8px; }
+/* Slides lado a lado; o trilho desliza para o slide da vez (--hv-i). Anima `left`, não `transform`,
+   para a janela da missão (position: fixed) dentro do slide continuar presa à tela. */
+.hv-carousel-track {
+  position: relative;
+  left: calc(var(--hv-i, 0) * -100%);
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  touch-action: pan-y;
+  transition: left 0.5s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.hv-slide {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 4px 8px;
+  opacity: 0.35;
+  visibility: hidden;
+  /* O slide que sai continua visível enquanto desliza; depois fica fora do foco e do leitor de tela. */
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.hv-slide.is-active { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
+/* Barra do desafio no padrão claro: trilho na cor da linha do card e preenchimento amarelo. */
+.hv-slide .hv-track, .hv-modal-list .hv-track { height: 16px; margin-top: 0; background: var(--hv-rule); border-color: var(--hv-line); }
+.hv-slide .hv-track > i, .hv-modal-list .hv-track > i { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(0, 0, 0, 0.12) calc(10% - 2px) 10%); }
+.hv-slide .hv-track-fill, .hv-modal-list .hv-track-fill { min-width: 0; border-right: 2px solid var(--sp-black); }
+.hv-slide .hv-track-fill[style*='width: 0%'], .hv-modal-list .hv-track-fill[style*='width: 0%'] { border-right: 0; }
+.hv-slide-ghost { display: flex; flex-direction: column; gap: 14px; }
+.hv-slide-note { white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.hv-carousel-dots { display: flex; justify-content: center; gap: 2px; }
+.hv-carousel-dot { display: grid; width: 26px; height: 26px; padding: 0; place-items: center; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.hv-carousel-dot::before { content: ""; width: 12px; height: 12px; border: 2.5px solid var(--hv-line); border-radius: 999px; background: transparent; transition: width 0.2s ease, background-color 0.2s ease; }
+.hv-carousel-dot[aria-current='true']::before { width: 22px; background: var(--hv-heading); border-color: var(--hv-heading); }
+.hv-carousel-dot:focus-visible { outline: 3px solid var(--hv-heading); outline-offset: 1px; }
+
+/* Indicador da sala ao vivo: cinza sem sala, vermelho com sala aberta, verde com o aluno dentro. */
+.hv-live-dot { display: inline-block; width: 14px; height: 14px; margin: 0 8px 2px 0; flex: 0 0 auto; border: 2.5px solid var(--sp-black); border-radius: 50%; vertical-align: middle; }
+.hv-live-dot.is-sem-sala { background: var(--sp-sand); }
+.hv-live-dot.is-aberta { background: var(--sp-red); animation: hv-pulse 1.4s ease-in-out infinite; }
+.hv-live-dot.is-dentro { background: var(--success); }
+
+/* ---------- Aviso de novidades (janela ao abrir a Home) e listas em janela ---------- */
+.home-v .app-modal-body > .hv-modal-list { padding: 20px 24px 24px; }
+.hv-modal-list { grid-template-columns: minmax(0, 1fr); }
+.hv-news { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 22px; }
+.hv-news-slide { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.hv-news-slide .hv-daily-row strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.hv-news-slide .hv-daily-row small { color: var(--hv-muted); font-size: 13px; font-weight: 700; }
+.hv-news-slide .hv-daily-cta { width: 100%; }
+.hv-news-title { display: block; margin-top: 4px; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.hv-news-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 3px dashed var(--hv-rule); }
+.hv-news-actions { display: flex; gap: 8px; margin-left: auto; }
+
 /* ---------- Responsivo (largura do conteúdo) ---------- */
 @container home-v (max-width: 1000px) {
   .home-v-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "week daily" "map map" "board board" "ach ach"; }
@@ -410,9 +485,15 @@
   .hv-row { padding: 6px 10px 6px 6px; }
   .hv-pos { height: 36px; font-size: 22px; }
   .hv-name { font-size: 14px; }
-  .hv-rank-actions, .hv-rank-actions > .app-button { flex: 1 1 100%; }
+  /* No celular o card do topo já tem "Continuar a trilha": evita botões repetidos. */
+  .hv-rank-actions { display: none; }
   .hv-ach { padding: 18px 16px; }
   .hv-ach .hv-display { font-size: 32px; }
+  .hv-tasks-list { grid-template-columns: minmax(0, 1fr); }
+  .hv-news { padding: 16px; }
+  .home-v .app-modal-body > .hv-modal-list { padding: 16px; }
+  .hv-task { flex-wrap: wrap; }
+  .hv-task-cta { flex: 1 1 100%; }
 }
 
 @container home-v (max-width: 360px) {

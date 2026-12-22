@@ -123,10 +123,10 @@
 .pas-box:has(.pas-input:user-invalid) { box-shadow: inset 0 0 0 3px var(--sp-red); }
 .pas-box.is-invalid { box-shadow: inset 0 0 0 3px var(--sp-red); }
 .pas-box.is-invalid:focus-within, .pas-box:has(.pas-input:user-invalid):focus-within { box-shadow: inset 0 0 0 3px var(--sp-red), 0 0 0 2px var(--pas-surface), 0 0 0 5px var(--pas-ring); }
-.pas-box:has(.pas-input:disabled) { background: var(--pas-field-disabled); }
+.pas-box:has(.pas-input:disabled), .pas-box:has(.pas-input:read-only) { background: var(--app-locked-bg, var(--pas-field-disabled)) var(--app-locked-icon) no-repeat right 16px center / 14px; padding-right: 38px; box-shadow: none; border: 2px dashed var(--app-locked-border, var(--pas-border)); cursor: not-allowed; }
 .pas-input { flex: 1 1 auto; width: 100%; min-width: 0; height: 50px; padding: 0; border: 0; background: transparent; color: var(--pas-text); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
 .pas-input::placeholder { color: var(--pas-muted); opacity: .85; }
-.pas-input:disabled { color: var(--pas-muted); cursor: not-allowed; }
+.pas-input:disabled, .pas-input:read-only { color: var(--app-locked-text, var(--pas-muted)); -webkit-text-fill-color: var(--app-locked-text, var(--pas-muted)); cursor: not-allowed; }
 .pas-input::-ms-reveal, .pas-input::-ms-clear { display: none; }
 .pas-input:-webkit-autofill { -webkit-text-fill-color: var(--pas-text); caret-color: var(--pas-text); box-shadow: inset 0 0 0 1000px var(--pas-field); transition: background-color 9999s; }
 .pas-eye { display: grid; flex: 0 0 auto; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--pas-muted); }

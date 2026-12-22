@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
+import { LoginExternoModule } from './auth/externo/login-externo.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { ConfigModule } from '@nestjs/config/dist/config.module';
 import { BenefitsModule } from './benefits/benefits.module';
@@ -27,9 +28,19 @@ import { RegistrationModule } from './registration/registration.module';
 import { TrialAccessGuard } from './registration/trial-access.guard';
 import { DatabaseModule } from './database/database.molule';
 import { TurmaModule } from './turma/turma.module';
+import { sentryModules } from './observability/sentry';
+import { HealthModule } from './health/health.module';
+import { CertificadoModule } from './certificado/certificado.module';
+import { ResponsaveisModule } from './responsaveis/responsaveis.module';
+import { RelatoriosEmailModule } from './relatorios-email/relatorios-email.module';
+import { AoVivoModule } from './ao-vivo/ao-vivo.module';
+import { SaudeModule } from './saude/saude.module';
+import { PainelSaudeModule } from './saude/painel-saude.module';
 
 @Module({
   imports: [
+    // SentryModule só com SENTRY_DSN (ver observability/sentry.ts).
+    ...sentryModules(),
     EventEmitterModule.forRoot(),
     ThrottlerModule.forRootAsync({
       imports: [RedisModule],
@@ -46,6 +57,7 @@ import { TurmaModule } from './turma/turma.module';
     RedisModule,
     DatabaseModule,
     AuthModule,
+    LoginExternoModule,
     UsuarioModule,
     BenefitsModule,
     NotificationModule,
@@ -58,6 +70,13 @@ import { TurmaModule } from './turma/turma.module';
     RegistrationModule,
     AchievementsModule,
     TurmaModule,
+    HealthModule,
+    CertificadoModule,
+    ResponsaveisModule,
+    RelatoriosEmailModule,
+    AoVivoModule,
+    SaudeModule,
+    PainelSaudeModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

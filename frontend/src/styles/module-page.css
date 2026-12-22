@@ -113,6 +113,8 @@
 .mv-track > i { position: absolute; inset: 0; border-radius: 999px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--mv-steps, 10) - 2px), rgba(0, 0, 0, 0.35) calc(100% / var(--mv-steps, 10) - 2px) calc(100% / var(--mv-steps, 10))); }
 .mv-hero-side .app-button { width: 100%; }
 .mv-hero-done, .mv-hero-note { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 3px dashed var(--sp-cream); border-radius: 16px; font-size: 15px; font-weight: 800; text-align: center; }
+.mv-hero-cert { display: grid; gap: 8px; }
+.mv-hero-cert-erro { color: var(--sp-cream); font-size: 14px; font-weight: 700; line-height: 1.4; }
 
 /* ---------- Capítulos em abas ---------- */
 .mv-chapters { display: flex; flex-direction: column; margin-top: 32px; }

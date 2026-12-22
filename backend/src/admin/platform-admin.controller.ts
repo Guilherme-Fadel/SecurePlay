@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
+import { papeisCom, SemDadosDeAlunos } from '../auth/permissoes';
 import { Role } from '../auth/roles.enum';
 import { AdminService } from './admin.service';
 import { ConvitesService } from './convites.service';
@@ -22,7 +23,10 @@ import { UpdateTemaDto } from './dto/update-tema.dto';
 import { UpdateCompanyParametersDto } from './dto/update-company-parameters.dto';
 import { UpdateCompanySettingsDto } from './dto/update-company-settings.dto';
 import { AdminAuditService } from './admin-audit.service';
-import { ChangeUserStatusDto } from './dto/change-user-status.dto';
+import {
+  ChangeUserStatusDto,
+  ChangeUsersStatusBatchDto,
+} from './dto/change-user-status.dto';
 import { SaveSchoolPilotDto } from './dto/school-pilot.dto';
 import { SchoolPilotService } from './school-pilot.service';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
@@ -35,6 +39,8 @@ type AdminRequest = { user: { userId: number } };
 @Roles(Role.PLATFORM_ADMIN)
 export class PlatformAdminController {
   @Get('resumo')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async obterResumoDaPlataforma() {
     return this.convitesService.obterResumoAdministrativoDaPlataforma();
   }
@@ -88,11 +94,15 @@ export class PlatformAdminController {
   ) {}
 
   @Get('empresas')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async listarEmpresas() {
     return this.adminService.listarEmpresas();
   }
 
   @Get('empresas/paginadas')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async listarEmpresasPaginadas(
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
@@ -108,6 +118,8 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/pilotos')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async listarPilotosDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
   ) {
@@ -115,6 +127,8 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/pilotos/paginados')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async pilotosPaginados(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
@@ -123,6 +137,8 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/pilotos/contatos')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async contatosDosPilotos(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('search') search?: string,
@@ -132,6 +148,8 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/pilotos/:pilotId')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async detalheDoPiloto(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Param('pilotId', ParseIntPipe) pilotId: number,
@@ -178,6 +196,7 @@ export class PlatformAdminController {
   }
 
   @Get('usuarios')
+  @Roles(...papeisCom('plataforma.ler'))
   async listarUsuariosGlobais() {
     return this.adminService.listarUsuariosGlobais();
   }
@@ -191,6 +210,20 @@ export class PlatformAdminController {
     return this.convitesService.inativarUsuarioGlobal(
       req.user.userId,
       usuarioId,
+      dto.motivo,
+    );
+  }
+
+  @Post('usuarios-lote/status')
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  async alterarStatusEmLote(
+    @Request() req: AdminRequest,
+    @Body() dto: ChangeUsersStatusBatchDto,
+  ) {
+    return this.convitesService.alterarAtivoGlobalEmLote(
+      req.user.userId,
+      dto.ids,
+      dto.ativar,
       dto.motivo,
     );
   }
@@ -209,16 +242,22 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/tema')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async getTema(@Param('empresaId', ParseIntPipe) empresaId: number) {
     return this.adminService.getTemaDaEmpresa(empresaId);
   }
 
   @Get('empresas/:empresaId/parametros')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async getParametros(@Param('empresaId', ParseIntPipe) empresaId: number) {
     return this.adminService.getParametrosDaEmpresa(empresaId);
   }
 
   @Get('empresas/:empresaId/auditoria')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async listarAuditoriaDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
@@ -231,15 +270,22 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/auditoria/eventos')
+  @Roles(...papeisCom('plataforma.ler'))
+  // Sem `@SemDadosDeAlunos`: `detalhes` leva e-mail de convite e apelido de aluno.
   async listarEventosAuditoriaDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('acao') acao?: string,
+    @Query('pessoa') pessoa?: string,
+    @Query('de') de?: string,
+    @Query('ate') ate?: string,
   ) {
     return this.adminAuditService.listarDaEmpresa(
       empresaId,
       Number(page) || 1,
       Number(pageSize) || 25,
+      { acao, pessoa, de, ate },
     );
   }
 
@@ -287,6 +333,7 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/usuarios')
+  @Roles(...papeisCom('plataforma.ler'))
   async listarUsuariosDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
@@ -308,6 +355,7 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/usuarios/:usuarioId')
+  @Roles(...papeisCom('plataforma.ler'))
   async obterUsuarioDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Param('usuarioId', ParseIntPipe) usuarioId: number,
@@ -316,6 +364,8 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/resumo')
+  @Roles(...papeisCom('plataforma.ler'))
+  @SemDadosDeAlunos()
   async obterResumoDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
   ) {
@@ -323,6 +373,7 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/apelidos-pendentes')
+  @Roles(...papeisCom('plataforma.ler'))
   async listarApelidosPendentesDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
@@ -339,6 +390,7 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/convites')
+  @Roles(...papeisCom('plataforma.ler'))
   async listarConvitesDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
   ) {
@@ -346,6 +398,7 @@ export class PlatformAdminController {
   }
 
   @Get('empresas/:empresaId/convites/paginados')
+  @Roles(...papeisCom('plataforma.ler'))
   async listarConvitesPaginadosDaEmpresa(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,

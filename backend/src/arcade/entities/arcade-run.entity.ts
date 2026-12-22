@@ -10,6 +10,7 @@ import {
 import { Usuario } from '../../usuario/usuario.entity';
 import { ArcadeGameType } from './arcade-game.entity';
 import type { GameCorrection } from '../games/game-handler';
+import type { DificuldadePartida } from '../nivel/nivel-regras';
 
 @Entity({ name: 'arcade_run' })
 @Index('ux_arcade_run_uuid', ['run_id'], { unique: true })
@@ -32,6 +33,9 @@ export class ArcadeRun {
   /** Enunciado entregue ao aluno (sem gabarito); permite devolver a partida aberta. */
   @Column({ type: 'json', nullable: true }) payload: unknown;
   @Column({ type: 'json', nullable: true }) correction: GameCorrection | null;
+  /** Nível sorteado no servidor no start (J8); nulo em partidas antigas. */
+  @Column({ type: 'json', nullable: true })
+  dificuldade: DificuldadePartida | null;
   @Column({ type: 'datetime', precision: 6 }) expires_at: Date;
   @Column({ type: 'datetime', precision: 6, nullable: true })
   submitted_at: Date | null;

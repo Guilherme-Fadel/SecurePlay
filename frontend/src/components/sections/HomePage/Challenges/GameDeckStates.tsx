@@ -1,4 +1,4 @@
-import { RefreshCcw } from 'lucide-react';
+import { RefreshCcw } from './world/GameIcons';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { GameDeckTable } from './GameDeckTable';
 

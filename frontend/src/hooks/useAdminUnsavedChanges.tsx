@@ -100,7 +100,7 @@ export function useAdminUnsavedChanges(isDirty: boolean, saveDraft?: SaveDraft, 
       <h2 id="admin-unsaved-title">Alterações não salvas</h2>
       <p>{saveDraft ? 'Este formulário tem alterações pendentes. Salve-as antes de sair ou descarte o rascunho.' : 'Este formulário tem alterações pendentes. Continue editando ou descarte o rascunho antes de sair.'}</p>
       <div className="admin-console-unsaved-actions">
-        {saveDraft && <AppButton disabled={saving || busy} onClick={() => void saveAndLeave()}>{saving || busy ? 'Salvando…' : 'Salvar e sair'}</AppButton>}
+        {saveDraft && <AppButton disabled={saving || busy} onClick={() => saveAndLeave()}>{saving || busy ? 'Salvando…' : 'Salvar e sair'}</AppButton>}
         <AppButton variant="secondary" disabled={saving || busy} onClick={proceed}>Descartar e sair</AppButton>
         <AppButton variant="ghost" disabled={saving || busy} data-continue-editing onClick={reset}>Continuar editando</AppButton>
       </div>

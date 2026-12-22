@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
 /** Ícones do trilho, desenhados no canvas validado (traço 2,2 sobre grade 24). */
-function RailSvg({ children }: { children: ReactNode }) {
+function RailSvg({ children, size = 24 }: { children: ReactNode; size?: number }) {
   return (
     <svg
-      width="24"
-      height="24"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -64,6 +64,36 @@ export function RailAwardsIcon() {
     <RailSvg>
       <circle cx="12" cy="9" r="5.5" />
       <path d="M8.6 13.4 7 21l5-2.6 5 2.6-1.6-7.6" />
+    </RailSvg>
+  );
+}
+
+/** Alto-falante do botão "Ouvir" (leitura em voz alta). */
+export function OuvirIcon() {
+  return (
+    <RailSvg>
+      <path d="M3.5 9.5h3.5L12 5v14l-5-4.5H3.5z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+    </RailSvg>
+  );
+}
+
+/** Parar a leitura em voz alta. */
+export function PararLeituraIcon() {
+  return (
+    <RailSvg>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </RailSvg>
+  );
+}
+
+/** Acessibilidade (menu da conta, Minha conta): pessoa de braços abertos. */
+export function AcessibilidadeIcon({ size }: { size?: number }) {
+  return (
+    <RailSvg size={size}>
+      <circle cx="12" cy="4.6" r="1.9" />
+      <path d="M4.5 8.5c2.5.8 5 1.2 7.5 1.2s5-.4 7.5-1.2" />
+      <path d="M12 9.7v4.6M12 14.3l-3.2 6.2M12 14.3l3.2 6.2" />
     </RailSvg>
   );
 }

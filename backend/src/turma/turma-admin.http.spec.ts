@@ -33,6 +33,7 @@ describe('HTTP — gestão de turmas', () => {
       totalPages: 0,
     }),
     criar: jest.fn().mockResolvedValue({ id: 3 }),
+    atualizar: jest.fn().mockResolvedValue({ id: 3 }),
     adicionarAlunos: jest
       .fn()
       .mockResolvedValue({ adicionados: 1, movidos: 0 }),
@@ -94,7 +95,7 @@ describe('HTTP — gestão de turmas', () => {
   });
 
   const chamar = (
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PUT',
     url: string,
     usuario: number,
     payload?: unknown,
@@ -153,6 +154,86 @@ describe('HTTP — gestão de turmas', () => {
       ).statusCode,
     ).toBe(400);
     expect(service.criar).not.toHaveBeenCalled();
+  });
+
+  it('faixa etária e nível dos jogos (J8): valores fechados, null destrava', async () => {
+    const criar = (extra: Record<string, unknown>) =>
+      chamar('POST', '/admin/empresa/turmas', 1, {
+        nome: '1º A',
+        ano_letivo: 2026,
+        ...extra,
+      });
+    expect((await criar({ faixa_etaria: '5-7' })).statusCode).toBe(400);
+    expect((await criar({ faixa_etaria: 7 })).statusCode).toBe(400);
+    expect((await criar({ nivel_jogos: 4 })).statusCode).toBe(400);
+    expect((await criar({ nivel_jogos: '2' })).statusCode).toBe(400);
+    expect(service.criar).not.toHaveBeenCalled();
+    expect(
+      (await criar({ faixa_etaria: '6-8', nivel_jogos: null })).statusCode,
+    ).toBe(201);
+    expect(service.criar).toHaveBeenLastCalledWith(1, 10, {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '6-8',
+      nivel_jogos: null,
+    });
+    expect((await criar({ nivel_jogos: 3 })).statusCode).toBe(201);
+  });
+
+  it('faixa etária e trava pelo formulário: professor não muda (só gestão)', async () => {
+    const corpo = {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '6-8',
+      nivel_jogos: 1,
+    };
+    expect(
+      (await chamar('POST', '/admin/empresa/turmas', 5, corpo)).statusCode,
+    ).toBe(403);
+    expect(
+      (await chamar('PUT', '/admin/empresa/turmas/3', 5, corpo)).statusCode,
+    ).toBe(403);
+    expect(
+      (await chamar('PUT', '/platform/admin/empresas/10/turmas/3', 5, corpo))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await chamar('PUT', '/platform/admin/empresas/10/turmas/3', 1, corpo))
+        .statusCode,
+    ).toBe(403);
+    expect(service.criar).not.toHaveBeenCalled();
+    expect(service.atualizar).not.toHaveBeenCalled();
+  });
+
+  it('faixa etária pelo formulário fica na escola do admin, não na do corpo', async () => {
+    const response = await chamar('PUT', '/admin/empresa/turmas/3', 1, {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '9-10',
+      nivel_jogos: 3,
+      empresa_id: 20,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(service.atualizar).toHaveBeenCalledWith(1, 10, 3, {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '9-10',
+      nivel_jogos: 3,
+    });
+    expect(
+      (
+        await chamar('PUT', '/platform/admin/empresas/20/turmas/3', 9, {
+          nome: '1º A',
+          ano_letivo: 2026,
+          faixa_etaria: '6-8',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(service.atualizar).toHaveBeenLastCalledWith(9, 20, 3, {
+      nome: '1º A',
+      ano_letivo: 2026,
+      faixa_etaria: '6-8',
+    });
   });
 
   it('valida a lista de alunos', async () => {
