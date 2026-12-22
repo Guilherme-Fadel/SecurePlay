@@ -82,6 +82,11 @@ jobs:
         run: npm ci --omit=dev --ignore-scripts
       - name: Backup cifrado e envio ao S3
         run: node scripts/backup-mysql.cjs backup
+      - name: Prepara o MySQL de teste
+        # O mysql2 3.27+ não busca a chave RSA do servidor sem TLS. Um login com TLS
+        # pelo cliente do runner deixa o root no cache do caching_sha2_password, e o
+        # restore-test (sem TLS, só em 127.0.0.1) entra pelo caminho rápido.
+        run: mysql -h 127.0.0.1 -u root -prestore-test --ssl-mode=REQUIRED -e 'SELECT 1' > /dev/null
       - name: Teste de restauração
         run: node scripts/backup-mysql.cjs restore-test
       - name: Apaga os arquivos locais
