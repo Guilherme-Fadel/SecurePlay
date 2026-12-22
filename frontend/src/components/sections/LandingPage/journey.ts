@@ -36,16 +36,18 @@ export interface JourneyStop {
   at: number;
   left: number;
   top: number;
+  /** O que se aprende no módulo, mostrado no cartão ao lado do mapa. */
+  summary: string;
   /** A última parada começa bloqueada. */
   lockable?: boolean;
 }
 
 export const JOURNEY_STOPS: readonly JourneyStop[] = [
-  { name: 'Fundamentos', image: moduleFoundations, lessons: 10, at: 0, left: 22, top: 12 },
-  { name: 'Guardiões das Senhas', image: modulePasswords, lessons: 3, at: 0.2256, left: 66, top: 20 },
-  { name: 'Defensores do Dispositivo', image: moduleNavigation, lessons: 3, at: 0.441, left: 32, top: 46 },
-  { name: 'Detetives da Internet', image: modulePhishing, lessons: 3, at: 0.6407, left: 70, top: 62 },
-  { name: 'Piloto 2026', image: moduleAuthentication, lessons: 0, at: 0.8246, left: 36, top: 80, lockable: true },
+  { name: 'Fundamentos', image: moduleFoundations, lessons: 10, at: 0, left: 22, top: 12, summary: 'Conceitos básicos de segurança digital para o dia a dia.' },
+  { name: 'Guardiões das Senhas', image: modulePasswords, lessons: 3, at: 0.2256, left: 66, top: 20, summary: 'Aprenda a criar e proteger senhas como um verdadeiro guardião digital.' },
+  { name: 'Defensores do Dispositivo', image: moduleNavigation, lessons: 3, at: 0.441, left: 32, top: 46, summary: 'Bloqueio de tela, atualizações e apps confiáveis no celular e no computador.' },
+  { name: 'Detetives da Internet', image: modulePhishing, lessons: 3, at: 0.6407, left: 70, top: 62, summary: 'Investigue mensagens, links e perfis para reconhecer armadilhas antes de clicar.' },
+  { name: 'Piloto 2026', image: moduleAuthentication, lessons: 0, at: 0.8246, left: 36, top: 80, lockable: true, summary: 'O desafio final, que abre quando a turma conclui os módulos anteriores.' },
 ];
 
 export interface Territory {
@@ -78,6 +80,8 @@ export interface JourneySnapshot {
   territory: number;
   finished: boolean;
   current: string;
+  /** Índice da última parada alcançada (a do cartão ao lado do mapa). */
+  stop: number;
 }
 
 /** Estados discretos da jornada; só mudam ao cruzar uma parada ou um território. */
@@ -105,5 +109,5 @@ export function journeySnapshot(progress: number): JourneySnapshot {
   });
   const current = finished ? 'trilha completa' : JOURNEY_STOPS[last]?.name ?? '';
   const key = [territory, finished ? 1 : 0, last, ...stops.map((stop) => stop.state), ...steps.map((step) => step.state)].join('|');
-  return { key, stops, steps, territory, finished, current };
+  return { key, stops, steps, territory, finished, current, stop: last };
 }

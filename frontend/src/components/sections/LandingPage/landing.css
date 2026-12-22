@@ -91,16 +91,23 @@ html:has(.landing) { scroll-behavior: smooth; }
 @keyframes lp-marquee { to { transform: translateX(-50%); } }
 
 /* Jornada */
-.lp-jr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); column-gap: 48px; align-items: start; max-width: 1200px; margin: 0 auto; padding: 110px var(--lp-gutter) 120px; }
-.lp-jr-head { grid-column: 1; grid-row: 1; }
+.lp-jr { position: relative; max-width: 1200px; margin: 0 auto; padding: 110px var(--lp-gutter) 120px; }
+.lp-jr-head { max-width: 760px; margin: 0 auto; text-align: center; }
 .lp-jr-title { color: var(--sp-blue); font-size: clamp(48px, 6.2vw, 82px); }
-.lp-jr-lead { max-width: 440px; margin-top: 22px; font-size: 18px; line-height: 1.5; }
-.lp-jr-steps { grid-column: 1; grid-row: 2; margin: 36px 0 0; padding: 0; list-style: none; }
-.lp-jr-step { display: flex; flex-direction: column; min-height: 620px; }
-.lp-jr-step:last-child { min-height: 440px; }
-.lp-jr-link { flex: 1 1 auto; align-self: flex-start; width: 8px; min-height: 40px; margin: 12px 0 12px 48px; background: radial-gradient(circle, rgba(0, 0, 0, .4) 3px, transparent 3.6px) center top / 8px 20px repeat-y; }
-.lp-jr-pin { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 24px; }
-.lp-jr-map { position: relative; width: min(100%, calc((100vh - 96px) * .789)); aspect-ratio: 600 / 760; margin: 0 auto; overflow: hidden; border-radius: 44px; background: var(--sp-yellow); }
+.lp-jr-lead { max-width: 520px; margin: 22px auto 0; font-size: 18px; line-height: 1.5; }
+/* Cartão e mapa presos juntos, centralizados; o .lp-jr-run dá o curso da rolagem. */
+.lp-jr-pin { position: sticky; top: 24px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, calc((100vh - 96px) * .789)); justify-content: center; align-items: center; gap: 56px; margin-top: 56px; }
+.lp-jr-run { height: 1700px; }
+.lp-jr-map { position: relative; width: 100%; aspect-ratio: 600 / 760; overflow: hidden; border-radius: 44px; background: var(--sp-yellow); }
+.lp-jr-card { padding: 22px 24px 24px; border: 3px solid var(--sp-black); border-radius: 22px; background: var(--sp-paper); box-shadow: 0 7px 0 var(--sp-black); }
+.lp-jr-card-terr { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 2px solid var(--sp-sand); font-size: 15px; font-weight: 800; }
+.lp-jr-card-terr img { width: 34px; height: auto; }
+.lp-jr-card-stop { display: flex; flex-direction: column; min-height: 300px; padding-top: 16px; animation: lp-jr-card-in .35s ease-out; }
+.lp-jr-card-art { display: block; width: 104px; height: auto; margin-bottom: 10px; }
+.lp-jr-card h3 { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.lp-jr-card p { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+.lp-jr-card small { display: block; margin-top: auto; padding-top: 14px; color: var(--sp-muted); font-size: 13px; font-weight: 700; }
+@keyframes lp-jr-card-in { from { opacity: 0; } }
 .lp-jr-land { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lp-jr-fade { transition: opacity .4s; }
 .lp-jr-stage { position: absolute; z-index: 1; right: 5%; padding: 6px 12px; border-radius: 999px; background: var(--sp-black); color: var(--sp-cream); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
@@ -127,19 +134,6 @@ html:has(.landing) { scroll-behavior: smooth; }
 .lp-jr-pill.is-dark { background: var(--sp-black); }
 .lp-jr-bar { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: var(--sp-sand); }
 .lp-jr-bar i { display: block; height: 100%; border-radius: 999px; background: var(--sp-blue); }
-.lp-jr-now { margin-top: 8px; color: var(--sp-muted); font-size: 12px; font-weight: 700; }
-.lp-jr-mob { display: none; }
-.lp-step { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; border: 3px solid transparent; border-radius: 22px; transition: opacity .3s, background-color .3s, border-color .3s, box-shadow .3s; }
-.lp-step img { flex: 0 0 auto; width: 58px; height: auto; }
-.lp-step-copy { flex: 1; min-width: 0; }
-.lp-step h3 { font-size: 22px; font-weight: 800; }
-.lp-step p { margin-top: 4px; font-size: 15px; line-height: 1.45; }
-.lp-step-icon { margin-left: 6px; color: var(--sp-blue); vertical-align: -2px; }
-.lp-step-icon.is-locked { color: var(--sp-black); }
-.lp-step.is-done { opacity: .72; }
-.lp-step.is-next { opacity: .5; }
-.lp-step.is-on { border-color: var(--sp-black); background: var(--sp-paper); box-shadow: 0 7px 0 var(--sp-black); }
-.lp-step.is-locked img { filter: grayscale(1); }
 
 /* Missões */
 .lp-missions { padding: 40px var(--lp-gutter) 130px; }
@@ -226,16 +220,18 @@ html:has(.landing) { scroll-behavior: smooth; }
 
 /* Até 900 px: o mapa da jornada fica preso no topo, com uma linha de status. */
 @media (max-width: 900px) {
-  .lp-jr { display: block; padding-top: 80px; padding-bottom: 80px; }
-  .lp-jr-pin { z-index: 4; top: 0; margin-top: 24px; padding: 10px 0 12px; background: var(--sp-cream); }
-  .lp-jr-map { width: min(100%, calc(52vh * .789)); border-radius: 32px; }
-  .lp-jr-mob { display: block; width: min(100%, calc(52vh * .789)); margin: 10px auto 0; }
-  .lp-jr-mob strong { display: block; font-size: 15px; font-weight: 800; }
-  .lp-jr-mob span { color: var(--sp-muted); font-size: 12px; font-weight: 700; }
-  .lp-jr-mob .lp-jr-bar { margin-top: 6px; }
-  .lp-jr-steps { margin-top: 8px; }
-  .lp-jr-step { min-height: 330px; }
-  .lp-jr-step:last-child { min-height: 0; padding-bottom: 40px; }
+  .lp-jr { padding-top: 80px; padding-bottom: 80px; }
+  .lp-jr-pin { z-index: 4; top: 0; grid-template-columns: minmax(0, calc(52vh * .789)); gap: 10px; margin-top: 24px; padding: 10px 0 12px; background: var(--sp-cream); }
+  .lp-jr-run { height: 1000px; }
+  .lp-jr-map { border-radius: 32px; }
+  .lp-jr-card { order: 1; padding: 12px 14px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--sp-black); }
+  .lp-jr-card-terr { display: none; }
+  .lp-jr-card-stop { display: grid; min-height: 0; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; padding-top: 0; }
+  .lp-jr-card-art { grid-row: span 2; width: 48px; margin: 0; }
+  .lp-jr-card h3 { font-size: 17px; }
+  .lp-jr-card p { display: none; }
+  .lp-jr-card small { margin-top: 2px; padding-top: 0; font-size: 12px; }
+  .lp-jr-card .lp-jr-bar { margin-top: 10px; }
   .lp-jr-stage { padding: 4px 8px; font-size: 9px; }
   .lp-jr-pill { padding: 3px 8px; font-size: 9px; }
   .lp-jr-label { padding: 4px 7px; font-size: 10px; }
@@ -268,7 +264,8 @@ html:has(.landing) { scroll-behavior: smooth; }
   html:has(.landing) { scroll-behavior: auto; }
   .lp-marquee-track { animation: none; }
   .lp-marquee-toggle { display: none; }
-  .lp-step, .lp-jr-fade, .lp-btn, .lp-game-row, .lp-header-login { transition: none; }
+  .lp-jr-fade, .lp-btn, .lp-game-row, .lp-header-login { transition: none; }
+  .lp-jr-card-stop { animation: none; }
 }
 
 /* Mascote viajante (LandingTraveler): um só personagem fixo que segue as âncoras

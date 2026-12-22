@@ -5,7 +5,7 @@ import { Check, Lock } from 'lucide-react';
 import flagIcon from '@/assets/static/mission-room/icon-flag.webp';
 import { BrandCharacter } from '@/components/shared/BrandCharacter';
 import { JOURNEY_PATH, JOURNEY_PATH_LENGTH, JOURNEY_STOPS, TERRITORIES, characterPosition, territoryProgress } from './journey';
-import type { Territory } from './journey';
+import type { JourneySnapshot, Territory } from './journey';
 import { useJourneyProgress } from './useJourneyProgress';
 
 const PEBBLE_PATH = 'M24.992 80.248C12.298 93.583-8.017 100.251-35.968 100.251-63.903 100.251-83.901 93.733-95.972 80.727-108.026 67.703-114.074 50.396-114.074 28.817-114.074 7.221-108.026-10.236-95.972-23.571-83.901-36.906-63.903-43.574-35.968-43.574-8.017-43.574 12.298-36.906 24.992-23.571 37.704-10.236 44.042 7.221 44.042 28.817 44.042 49.772 37.704 66.913 24.992 80.248';
@@ -16,6 +16,27 @@ const SYMBOL_TRANSFORM = 'matrix(1 0 0 -1 114.2315 100.4042)';
 function TerritoryBar({ progress, territory }: { progress: MotionValue<number>; territory: Territory }) {
   const width = useTransform(progress, (value) => `${territoryProgress(value, territory)}%`);
   return <div className="lp-jr-bar" aria-hidden="true"><motion.i style={{ width }} /></div>;
+}
+
+/** Cartão fixo ao lado do mapa: não se move, só troca o conteúdo a cada parada. */
+function StopCard({ progress, snapshot }: { progress: MotionValue<number>; snapshot: JourneySnapshot }) {
+  const stop = JOURNEY_STOPS[snapshot.stop] ?? JOURNEY_STOPS[0];
+  const territory = TERRITORIES[snapshot.territory] ?? TERRITORIES[0];
+  return (
+    <div className="lp-jr-card" aria-hidden="true">
+      <div className="lp-jr-card-terr">
+        <img src={territory.icon} alt="" />
+        <span>{territory.name}</span>
+      </div>
+      <div key={snapshot.stop} className="lp-jr-card-stop">
+        <img className="lp-jr-card-art" src={stop.image} alt="" />
+        <h3>{stop.name}</h3>
+        <p>{stop.summary}</p>
+        <small>Parada {snapshot.stop + 1} de {JOURNEY_STOPS.length} · {snapshot.stops[snapshot.stop]?.caption}</small>
+      </div>
+      <TerritoryBar progress={progress} territory={territory} />
+    </div>
+  );
 }
 
 export function LandingJourney() {
@@ -40,7 +61,6 @@ export function LandingJourney() {
     return roomAbove < pillH + PILL_GAP + 4 ? charH + pillH + PILL_GAP * 2 : 0;
   });
   const inCitadel = snapshot.territory === TERRITORIES.length - 1;
-  const currentTerritory = TERRITORIES[snapshot.territory] ?? TERRITORIES[0];
 
   return (
     <section id="jornada" ref={sectionRef} className="lp-jr" aria-labelledby="lp-jornada-titulo">
@@ -51,6 +71,7 @@ export function LandingJourney() {
       </div>
 
       <div ref={pinRef} className="lp-jr-pin">
+        <StopCard progress={progress} snapshot={snapshot} />
         <div ref={mapRef} className="lp-jr-map" aria-hidden="true">
           <svg viewBox="0 0 600 760" className="lp-jr-land">
             <path d="M-20 268 C 120 230, 220 300, 320 262 C 420 226, 520 270, 620 240 V 522 C 520 556, 440 504, 330 540 C 220 578, 100 512, -20 548 Z" fill="var(--sp-pink)" />
@@ -105,37 +126,18 @@ export function LandingJourney() {
             </span>
           </motion.div>
         </div>
-        <div className="lp-jr-mob" aria-hidden="true">
-          <strong>{currentTerritory.name}</strong>
-          <span>Agora: {snapshot.current}</span>
-          <TerritoryBar progress={progress} territory={currentTerritory} />
-        </div>
       </div>
 
-      <ol className="lp-jr-steps">
-        {TERRITORIES.map((territory, index) => {
-          const step = snapshot.steps[index];
-          const state = step?.state ?? 'next';
-          return (
-            <li key={territory.name} className="lp-jr-step">
-              <div className={`lp-step is-${state}${step?.locked ? ' is-locked' : ''}`}>
-                <img src={territory.icon} alt="" />
-                <div className="lp-step-copy">
-                  <h3>
-                    {territory.name}
-                    {state === 'done' && <><Check className="lp-step-icon" size={18} strokeWidth={3} aria-hidden="true" /><span className="lp-sr">, concluído</span></>}
-                    {step?.locked && <><Lock className="lp-step-icon is-locked" size={16} strokeWidth={2.6} aria-hidden="true" /><span className="lp-sr">, bloqueado</span></>}
-                    {state === 'on' && <span className="lp-sr">, território atual</span>}
-                  </h3>
-                  <p>{territory.description}</p>
-                  <TerritoryBar progress={progress} territory={territory} />
-                  {state === 'on' && <div className="lp-jr-now">Agora: {snapshot.current}</div>}
-                </div>
-              </div>
-              {index < TERRITORIES.length - 1 && <span className="lp-jr-link" aria-hidden="true" />}
-            </li>
-          );
-        })}
+      {/* Espaço da rolagem em que o mapa fica preso e o personagem percorre a trilha. */}
+      <div className="lp-jr-run" aria-hidden="true" />
+
+      <ol className="lp-sr">
+        {TERRITORIES.map((territory) => (
+          <li key={territory.name}>
+            {territory.name}: {territory.description}{' '}
+            Módulos: {JOURNEY_STOPS.filter((stop) => stop.at >= territory.range[0] && stop.at < territory.range[1]).map((stop) => stop.name).join(', ')}.
+          </li>
+        ))}
       </ol>
     </section>
   );
