@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 
@@ -90,20 +90,29 @@ function rotuloDirecao(tipo: TipoOrdenacao, direcao: DirecaoOrdenacao): string {
 export function AdminDataGrid<Row>({ columns, rows, rowKey, toolbar, footer, loading = false, error, empty = 'Nenhum registro encontrado.', onRetry, className, selectedKey, onSelectRow, onOpenRow, ordenacao: ordenacaoExterna, onOrdenacaoChange }: AdminDataGridProps<Row>) {
   const [ordenacaoLocal, setOrdenacaoLocal] = useState<OrdenacaoGrid | null>(null);
   const noServidor = Boolean(onOrdenacaoChange);
+  // Ao ordenar no servidor, as linhas e o rodapé atuais ficam à vista até a nova ordem chegar.
+  const [retidas, setRetidas] = useState<{ rows: Row[]; footer: ReactNode } | null>(null);
+  useEffect(() => { if (retidas && !loading) setRetidas(null); }, [loading, retidas]);
+  const reordenando = loading ? retidas : null;
+  // React 18 só repassa `inert` como texto; sem ele, daria para agir numa linha prestes a mudar.
+  const inerte = reordenando ? { inert: '' } : {};
   const ordenacao = noServidor ? ordenacaoExterna ?? null : ordenacaoLocal;
-  const linhas = useMemo(() => (noServidor ? rows : ordenarLinhas(rows, columns, ordenacaoLocal)), [columns, noServidor, ordenacaoLocal, rows]);
+  const linhasOrdenadas = useMemo(() => (noServidor ? rows : ordenarLinhas(rows, columns, ordenacaoLocal)), [columns, noServidor, ordenacaoLocal, rows]);
+  const linhas = reordenando?.rows ?? linhasOrdenadas;
   const tipoDaColuna = (column: AdminDataGridColumn<Row>) => (noServidor || column.valorOrdenacao ? column.ordenar : undefined);
   const alternar = (column: AdminDataGridColumn<Row>, tipo: TipoOrdenacao) => {
     const proxima = proximaOrdenacao(ordenacao, column.key, tipo);
-    if (onOrdenacaoChange) onOrdenacaoChange(proxima); else setOrdenacaoLocal(proxima);
+    if (!onOrdenacaoChange) { setOrdenacaoLocal(proxima); return; }
+    if (!loading) setRetidas({ rows, footer });
+    onOrdenacaoChange(proxima);
   };
   return (
-    <section className={cn('admin-data-grid', className)} aria-busy={loading}>
+    <section className={cn('admin-data-grid', reordenando && 'is-reordering', className)} aria-busy={loading}>
       <div className="admin-data-grid-toolbar">{toolbar}</div>
       <div className="admin-data-grid-body">
-        {loading ? <LoadingIndicator label="Carregando registros" />
+        {loading && !reordenando ? <LoadingIndicator label="Carregando registros" />
           : error ? <div className="admin-data-grid-state is-error" role="alert"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry}>Tentar novamente</button>}</div>
-          : rows.length === 0 ? <div className="admin-data-grid-state">{empty}</div>
+          : linhas.length === 0 ? <div className="admin-data-grid-state">{empty}</div>
           : <div className="admin-data-grid-table-wrap"><table className="admin-data-grid-table" style={{ gridTemplateColumns: columns.map((column) => column.width ?? larguraPadrao(column)).join(' ') }}>
             <thead><tr>{columns.map((column) => {
               const tipo = tipoDaColuna(column);
@@ -116,10 +125,10 @@ export function AdminDataGrid<Row>({ columns, rows, rowKey, toolbar, footer, loa
                 </button>
               </th>;
             })}</tr></thead>
-            <tbody>{linhas.map((row) => <tr key={rowKey(row)} className={cn(onSelectRow && 'is-selectable', selectedKey === rowKey(row) && 'is-selected')} tabIndex={onSelectRow ? 0 : undefined} onClick={(event) => { if (!(event.target as HTMLElement).closest('button,a,input,select')) onSelectRow?.(row); }} onDoubleClick={(event) => { if (!(event.target as HTMLElement).closest('button,a,input,select')) onOpenRow?.(row); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter') { event.preventDefault(); onOpenRow?.(row); } else if (event.key === ' ') { event.preventDefault(); onSelectRow?.(row); } }}>{columns.map((column) => <td key={column.key} className={column.className} data-label={column.label}>{column.render(row)}</td>)}</tr>)}</tbody>
+            <tbody {...inerte}>{linhas.map((row) => <tr key={rowKey(row)} className={cn(onSelectRow && 'is-selectable', selectedKey === rowKey(row) && 'is-selected')} tabIndex={onSelectRow ? 0 : undefined} onClick={(event) => { if (!(event.target as HTMLElement).closest('button,a,input,select')) onSelectRow?.(row); }} onDoubleClick={(event) => { if (!(event.target as HTMLElement).closest('button,a,input,select')) onOpenRow?.(row); }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter') { event.preventDefault(); onOpenRow?.(row); } else if (event.key === ' ') { event.preventDefault(); onSelectRow?.(row); } }}>{columns.map((column) => <td key={column.key} className={column.className} data-label={column.label}>{column.render(row)}</td>)}</tr>)}</tbody>
           </table></div>}
       </div>
-      <footer className="admin-data-grid-footer">{footer}</footer>
+      <footer className="admin-data-grid-footer" {...inerte}>{reordenando ? reordenando.footer : footer}</footer>
     </section>
   );
 }

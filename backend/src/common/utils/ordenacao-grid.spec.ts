@@ -33,15 +33,19 @@ describe('ordenação pelo cabeçalho da grid', () => {
         'u.id',
       ),
     ).toBe(true);
-    expect(query.orderBy).toHaveBeenCalledWith(
-      '(u.last_seen_at) IS NULL',
-      'ASC',
-    );
+    // DESC: vazios já ficam no fim no MySQL, sem o IS NULL (que impediria usar índice).
+    expect(query.orderBy).toHaveBeenCalledWith('u.last_seen_at', 'DESC');
     expect(query.addOrderBy.mock.calls).toEqual([
-      ['u.last_seen_at', 'DESC'],
       ['u.id', 'DESC'],
       ['u.id', 'DESC'],
     ]);
+    aplicarOrdenacaoDaGrid(
+      query as never,
+      { ordenar: 'nome', direcao: 'asc' },
+      colunas,
+      'u.id',
+    );
+    expect(query.orderBy).toHaveBeenLastCalledWith('(u.name) IS NULL', 'ASC');
     expect(
       aplicarOrdenacaoDaGrid(query as never, { ordenar: 'x' }, colunas, 'u.id'),
     ).toBe(false);

@@ -341,7 +341,9 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
       addOrderBy: jest.fn().mockReturnThis(),
       offset: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
-      getManyAndCount: jest.fn().mockResolvedValue([[], 1]),
+      clone: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([]),
+      getCount: jest.fn().mockResolvedValue(1),
     };
     const service = new ConvitesService(
       {} as never,
@@ -379,7 +381,9 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
       addOrderBy: jest.fn().mockReturnThis(),
       offset: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
-      getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      clone: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([]),
+      getCount: jest.fn().mockResolvedValue(0),
     };
     const service = new ConvitesService(
       {} as never,
@@ -395,15 +399,9 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
       ordenar: 'level',
       direcao: 'desc',
     });
-    // Sem nível no fim; depois o maior nível primeiro e o id como desempate.
-    expect(query.orderBy).toHaveBeenLastCalledWith(
-      '(usuario.level) IS NULL',
-      'ASC',
-    );
-    expect(query.addOrderBy.mock.calls.slice(-2)).toEqual([
-      ['usuario.level', 'DESC'],
-      ['usuario.id', 'DESC'],
-    ]);
+    // DESC: o MySQL já deixa os vazios no fim; o id desempata.
+    expect(query.orderBy).toHaveBeenLastCalledWith('usuario.level', 'DESC');
+    expect(query.addOrderBy).toHaveBeenLastCalledWith('usuario.id', 'DESC');
 
     await service.listarUsuariosPaginadosDaEmpresa(7, {
       ordenar: 'acesso',

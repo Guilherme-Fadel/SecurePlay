@@ -201,6 +201,9 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-data-grid-table th.is-sortable { padding: 0; }
 .admin-data-grid-sort { display: flex; align-items: center; gap: 6px; width: 100%; height: 100%; min-height: inherit; padding: 0 15px; border: 0; color: inherit; background: transparent; font: inherit; text-align: inherit; cursor: pointer; }
 .admin-data-grid-sort:hover, .admin-data-grid-sort.is-asc, .admin-data-grid-sort.is-desc { color: var(--admin-console-text, inherit); }
+/* Nova ordem a caminho: as linhas atuais esmaecem (só se passar de 150 ms, para não piscar). */
+.admin-data-grid.is-reordering tbody { animation: admin-grid-reordering .15s .15s ease-out forwards; }
+@keyframes admin-grid-reordering { to { opacity: .5; } }
 .admin-data-grid-sort > span { font: inherit; line-height: 1.25; }
 .admin-data-grid-sort:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .admin-data-grid-sort-mark { display: inline-grid; gap: 2px; flex: none; }

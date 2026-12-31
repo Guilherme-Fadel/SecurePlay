@@ -32,6 +32,7 @@ import { AdminAuditService } from './admin-audit.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { removerVinculosAoMudarPapel } from '../turma/turma-vinculos';
 import { Turma } from '../turma/entities/turma.entity';
+import { TurmaAluno } from '../turma/entities/turma-aluno.entity';
 import { ConviteTurma } from '../turma/entities/convite-turma.entity';
 import { papelDoConvite } from './convite-papel';
 import {
@@ -379,6 +380,13 @@ export class ConvitesService {
     filtrarPorTurma(query, filtros);
 
     const direction = filtros.sort === 'desc' ? 'DESC' : 'ASC';
+    // Contagem antes das junções só de ordenação: não muda o total e fica mais leve.
+    const contagem = query.clone();
+    // Cada aluno está em no máximo uma turma (PK de turma_aluno é usuario_id): a junção não repete linhas.
+    if (filtros.ordenar === 'turma')
+      query
+        .leftJoin(TurmaAluno, 'ta_ord', 'ta_ord.usuario_id = usuario.id')
+        .leftJoin(Turma, 't_ord', 't_ord.id = ta_ord.turma_id');
     if (
       !aplicarOrdenacaoDaGrid(
         query,
@@ -388,8 +396,7 @@ export class ConvitesService {
           nickname: 'usuario.nickname',
           username: 'usuario.username',
           email: 'usuario.email',
-          turma:
-            '(SELECT MIN(t_ord.nome) FROM turma_aluno ta_ord INNER JOIN turma t_ord ON t_ord.id = ta_ord.turma_id WHERE ta_ord.usuario_id = usuario.id)',
+          turma: 't_ord.nome',
           level: 'usuario.level',
           acesso: ULTIMO_ACESSO_SQL('usuario'),
           status: '(usuario.active = 0)',
@@ -401,10 +408,13 @@ export class ConvitesService {
         .orderBy('usuario.name', direction)
         .addOrderBy('usuario.id', direction);
     // offset/limit (e não skip/take): as junções de turma não repetem linhas e assim a ordem pode ser uma expressão.
-    const [usuarios, total] = await query
-      .offset((page - 1) * pageSize)
-      .limit(pageSize)
-      .getManyAndCount();
+    const [usuarios, total] = await Promise.all([
+      query
+        .offset((page - 1) * pageSize)
+        .limit(pageSize)
+        .getMany(),
+      contagem.getCount(),
+    ]);
     const turmas = await turmasDosUsuarios(
       this.dataSource.manager,
       usuarios.map((usuario) => usuario.id),

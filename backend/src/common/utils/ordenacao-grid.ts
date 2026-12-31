@@ -30,7 +30,8 @@ export function ordenacaoDaGrid(
 /**
  * Aplica a ordenação pedida (com o desempate na mesma direção, para a paginação ficar estável)
  * e devolve `false` quando não houve pedido válido, para a tela usar a ordem padrão.
- * Registros sem valor ficam no fim nas duas direções, como na grid que ordena no navegador.
+ * Registros sem valor ficam no fim nas duas direções, como na grid que ordena no navegador:
+ * no DESC o MySQL já põe NULL no fim; só o ASC precisa do `IS NULL` (que impede usar índice).
  * `vaziosNoFim: false` só onde a consulta usa junção com seleção e paginação (o TypeORM
  * aceita apenas `alias.campo` no ORDER BY desse caso).
  */
@@ -44,9 +45,10 @@ export function aplicarOrdenacaoDaGrid<T extends ObjectLiteral>(
   const ordem = ordenacaoDaGrid(pedido, colunas);
   if (!ordem) return false;
   const [principal] = ordem.expressoes;
-  if (vaziosNoFim) query.orderBy(`(${principal}) IS NULL`, 'ASC');
+  const comVazios = vaziosNoFim && ordem.direcao === 'ASC';
+  if (comVazios) query.orderBy(`(${principal}) IS NULL`, 'ASC');
   ordem.expressoes.forEach((expressao, indice) =>
-    indice === 0 && !vaziosNoFim
+    indice === 0 && !comVazios
       ? query.orderBy(expressao, ordem.direcao)
       : query.addOrderBy(expressao, ordem.direcao),
   );
@@ -63,7 +65,9 @@ export function orderByDaGrid(
   const ordem = ordenacaoDaGrid(pedido, colunas);
   if (!ordem) return null;
   return [
-    `(${ordem.expressoes[0]}) IS NULL ASC`,
+    ...(ordem.direcao === 'ASC'
+      ? [`(${ordem.expressoes[0]}) IS NULL ASC`]
+      : []),
     ...[...ordem.expressoes, desempate].map(
       (expressao) => `${expressao} ${ordem.direcao}`,
     ),
