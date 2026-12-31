@@ -44,7 +44,7 @@ export function AmostrasPhishing() {
     <Campo rotulo="Situação"><AppSelect aria-label="Situação" value={form.active ? 'ativo' : 'inativo'} onChange={(e) => setForm({ ...form, active: e.target.value === 'ativo' })}><option value="ativo">Ativa (aparece no jogo)</option><option value="inativo">Desativada</option></AppSelect></Campo>
   </FormularioBase>;
 
-  return <ConteudoLista rotulo="mensagens" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage} onNovo={() => setForm(vazio)}
+  return <ConteudoLista rotulo="mensagens" ordenacao={lista.ordenacao} onOrdenacao={lista.setOrdenacao} dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage} onNovo={() => setForm(vazio)}
     titulo={(a: AmostraPhishing) => `${TIPOS[a.kind]} · ${a.is_phishing ? 'golpe' : 'segura'} · ${a.difficulty}`}
     detalhe={(a: AmostraPhishing) => a.content.subject ?? a.content.body}
     ativo={(a: AmostraPhishing) => a.active}

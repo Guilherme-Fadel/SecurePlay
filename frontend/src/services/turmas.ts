@@ -60,6 +60,9 @@ export interface FiltrosTurmas {
   busca?: string;
   ano_letivo?: number;
   situacao?: 'ativa' | 'arquivada';
+  /** Coluna do cabeçalho da grid e direção. */
+  ordenar?: string;
+  direcao?: 'asc' | 'desc';
 }
 
 /** Faixa etária e travas de nível dos jogos da turma (J8). */
@@ -131,7 +134,7 @@ export async function desvincularProfessorTurma(turmaId: number, usuarioId: numb
   mudou(empresaId);
 }
 
-export async function listarAlunosTurma(turmaId: number, filtros: { page?: number; pageSize?: number; busca?: string }, empresaId?: number): Promise<Paginado<AlunoDaTurma>> {
+export async function listarAlunosTurma(turmaId: number, filtros: { page?: number; pageSize?: number; busca?: string; ordenar?: string; direcao?: 'asc' | 'desc' }, empresaId?: number): Promise<Paginado<AlunoDaTurma>> {
   return (await api.get(`${turmaAdminPath(empresaId)}/${turmaId}/alunos`, { params: filtros })).data;
 }
 
@@ -193,7 +196,7 @@ export async function definirNiveisJogos(
   return result.data;
 }
 
-export async function listarAlunosDaJornada(turmaId: number, filtros: { page?: number; pageSize?: number; busca?: string }): Promise<Paginado<AlunoDaTurma>> {
+export async function listarAlunosDaJornada(turmaId: number, filtros: { page?: number; pageSize?: number; busca?: string; ordenar?: string; direcao?: 'asc' | 'desc' }): Promise<Paginado<AlunoDaTurma>> {
   return (await api.get(`/turmas/${turmaId}/alunos`, { params: filtros })).data;
 }
 

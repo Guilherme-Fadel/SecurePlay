@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 
-type Filters = { page: number; pageSize: number; search: string; sort: string; status: string; type: string };
+type Filters = { page: number; pageSize: number; search: string; sort: string; status: string; type: string; ordenar: string; direcao: string };
 
 const oneOf = (value: unknown, allowed: readonly string[], fallback: string) => (typeof value === 'string' && allowed.includes(value) ? value : fallback);
 
 export function normalizeAdminListFilters(saved: Partial<Filters> | null, defaultSort = ''): Filters {
-  const { page = 1, pageSize = 25, search, sort, status, type } = saved ?? {};
+  const { page = 1, pageSize = 25, search, sort, status, type, ordenar, direcao } = saved ?? {};
+  const comColuna = typeof ordenar === 'string' && /^[a-z_]{1,32}$/i.test(ordenar) && (direcao === 'asc' || direcao === 'desc');
   return {
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
     pageSize: [25, 50, 100].includes(pageSize) ? pageSize : 25,
@@ -14,6 +15,9 @@ export function normalizeAdminListFilters(saved: Partial<Filters> | null, defaul
     status: oneOf(status, ['active', 'inactive', 'management'], ''),
     /** Filtro extra de listagens com abas (ex.: encaixe de colecionável); cada tela valida o valor. */
     type: typeof type === 'string' ? type.slice(0, 32) : '',
+    /** Ordenação escolhida no cabeçalho da grid; vence o seletor "Ordenar" enquanto estiver ativa. */
+    ordenar: comColuna ? ordenar : '',
+    direcao: comColuna ? direcao : '',
   };
 }
 

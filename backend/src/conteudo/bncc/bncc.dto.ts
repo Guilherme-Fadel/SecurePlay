@@ -10,6 +10,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { OrdenacaoGridDto } from '../../common/validators/ordenacao-grid.dto';
 
 /** Campos do catálogo; a limpeza fina (código, HTML, anos) fica em `limparHabilidade`. */
 export class HabilidadeDto {
@@ -47,7 +48,7 @@ export class HabilidadeDto {
   ativo?: boolean;
 }
 
-export class ListarHabilidadesDto {
+export class ListarHabilidadesDto extends OrdenacaoGridDto {
   @IsOptional()
   @IsString()
   @MaxLength(200)

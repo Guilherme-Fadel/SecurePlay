@@ -84,8 +84,8 @@ export async function obterPilotoDaEmpresa(empresaId: number, pilotId: number): 
   return (await api.get(`/platform/admin/empresas/${empresaId}/pilotos/${pilotId}`)).data;
 }
 
-export async function listarPilotosPaginados(empresaId: number, page: number): Promise<SchoolPilotsResponse & { total: number; totalPages: number }> {
-  return (await api.get(`/platform/admin/empresas/${empresaId}/pilotos/paginados`, { params: { page } })).data;
+export async function listarPilotosPaginados(empresaId: number, page: number, ordenacao: { ordenar?: string; direcao?: string } = {}): Promise<SchoolPilotsResponse & { total: number; totalPages: number }> {
+  return (await api.get(`/platform/admin/empresas/${empresaId}/pilotos/paginados`, { params: { page, ...ordenacao } })).data;
 }
 
 export async function buscarContatosDePilotos(empresaId: number, search: string, page: number): Promise<{ items: SchoolPilotContact[]; totalPages: number }> {
@@ -118,6 +118,8 @@ export async function listarEmpresasPaginadas(filters: {
   pageSize?: number;
   search?: string;
   sort?: 'asc' | 'desc';
+  ordenar?: string;
+  direcao?: string;
 }): Promise<EmpresasPaginadas> {
   const params = new URLSearchParams({
     page: String(filters.page),
@@ -125,6 +127,7 @@ export async function listarEmpresasPaginadas(filters: {
     sort: filters.sort ?? 'asc',
   });
   if (filters.search?.trim()) params.set('search', filters.search.trim());
+  if (filters.ordenar && filters.direcao) { params.set('ordenar', filters.ordenar); params.set('direcao', filters.direcao); }
   const response = await api.get(`/platform/admin/empresas/paginadas?${params}`);
   return response.data;
 }
@@ -155,8 +158,10 @@ export async function listarAuditoriaEmpresa(
   empresaId: number,
   page: number,
   pageSize = 25,
+  ordenacao: { ordenar?: string; direcao?: string } = {},
 ): Promise<AuditoriaPaginada> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (ordenacao.ordenar && ordenacao.direcao) { params.set('ordenar', ordenacao.ordenar); params.set('direcao', ordenacao.direcao); }
   const response = await api.get(`/platform/admin/empresas/${empresaId}/auditoria?${params}`);
   return response.data;
 }
@@ -168,8 +173,10 @@ export async function listarEventosAuditoriaEmpresa(
   page: number,
   pageSize = 25,
   filtros: FiltrosEventos = {},
+  ordenacao: { ordenar?: string; direcao?: string } = {},
 ): Promise<EventosAuditoriaPaginados> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (ordenacao.ordenar && ordenacao.direcao) { params.set('ordenar', ordenacao.ordenar); params.set('direcao', ordenacao.direcao); }
   for (const [chave, valor] of Object.entries(filtros)) if (valor?.trim()) params.set(chave, valor.trim());
   const response = await api.get(`/platform/admin/empresas/${empresaId}/auditoria/eventos?${params}`);
   return response.data;

@@ -79,8 +79,8 @@ export interface TurmaParaVincular {
   id: number; nome: string; ano_letivo: number; elegivel: boolean; vinculada: boolean; outro_plano: Ref | null;
 }
 
-export const listarPlanos = async (filtros: { tipo: TipoPlano; de: 'meus' | 'escola'; busca: string; page: number }): Promise<Pagina<PlanoResumo>> =>
-  (await api.get('/planos', { params: { tipo: filtros.tipo, de: filtros.de, page: filtros.page, ...(filtros.busca.trim() ? { busca: filtros.busca.trim() } : {}) } })).data;
+export const listarPlanos = async (filtros: { tipo: TipoPlano; de: 'meus' | 'escola'; busca: string; page: number; ordenacao?: { coluna: string; direcao: 'asc' | 'desc' } | null }): Promise<Pagina<PlanoResumo>> =>
+  (await api.get('/planos', { params: { tipo: filtros.tipo, de: filtros.de, page: filtros.page, ...(filtros.busca.trim() ? { busca: filtros.busca.trim() } : {}), ...(filtros.ordenacao ? { ordenar: filtros.ordenacao.coluna, direcao: filtros.ordenacao.direcao } : {}) } })).data;
 
 export const catalogoDosPlanos = async (): Promise<ModuloDoCatalogo[]> => (await api.get('/planos/catalogo')).data;
 

@@ -24,6 +24,7 @@ import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 import { AdminRecordCard } from '@/components/admin/console/AdminRecordCard';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { LoadingIndicator } from '@/components/shared/LoadingIndicator';
 import { obterAcessosUsuarios } from '@/services/usuarioAtividade';
 import { UsuarioAtividadePanel } from './usuarios/UsuarioAtividadePanel';
@@ -60,7 +61,8 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
   const [updatingUser, setUpdatingUser] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [restoredKey, setRestoredKey] = useState<string | null>(null);
-  const filters = { page, pageSize, search: deferredSearch, status: status || undefined, sort, turma: turmaFiltro === 'nenhuma' ? 'nenhuma' as const : turmaFiltro ? Number(turmaFiltro) : undefined, papel: papelFiltro || undefined };
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`${sessionKey}:ordem`);
+  const filters = { page, pageSize, search: deferredSearch, status: status || undefined, sort, ...paramsDeOrdenacao(ordenacao), turma: turmaFiltro === 'nenhuma' ? 'nenhuma' as const : turmaFiltro ? Number(turmaFiltro) : undefined, papel: papelFiltro || undefined };
   const turmas = useCachedQuery(adminQueryKey('classes', empresaId, { filtroUsuarios: true }), () => listarTurmas({ situacao: 'ativa', pageSize: 100 }, empresaId), { enabled: !usuarioId });
   const query = useCachedQuery(adminQueryKey('users', empresaId, filters), () => listarUsuarios(filters, empresaId), { enabled: !usuarioId && restoredKey === sessionKey });
   const detail = useCachedQuery(adminQueryKey('users', empresaId, { id: usuarioId }), () => user?.role === 'platform_admin' && !empresaId ? obterPropriosDadosPlataforma(usuarioId ?? 0) : obterUsuario(usuarioId ?? 0, empresaId), { enabled: Boolean(usuarioId) });
@@ -199,20 +201,20 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
 
   const columns: AdminDataGridColumn<UsuarioEmpresa>[] = [
     ...(podeLote ? [{ key: 'selecao', label: '', className: 'admin-grid-icon-column', render: (usuario: UsuarioEmpresa) => usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <input type="checkbox" aria-label={`Selecionar ${usuario.name}`} checked={selecionados.has(usuario.id)} onClick={(event) => event.stopPropagation()} onChange={(event) => setSelecionados((atual) => { const proximo = new Set(atual); if (event.target.checked) proximo.add(usuario.id); else proximo.delete(usuario.id); return proximo; })} /> : null }] : []),
-    { key: 'name', label: 'Nome', width: 'minmax(140px, 1.2fr)', render: (usuario) => <><strong>{usuario.name}</strong>{rotuloDoPapel(usuario.role) && <small>{rotuloDoPapel(usuario.role)}</small>}</> },
-    { key: 'nickname', label: 'Apelido', render: (usuario) => usuario.nickname || '—' },
-    { key: 'turma', label: 'Turma', render: (usuario) => usuario.turma?.nome ?? '—' },
-    { key: 'username', label: 'Usuário de acesso', render: (usuario) => usuario.username || '—' },
-    { key: 'email', label: 'E-mail', width: 'minmax(220px, 2fr)', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
-    { key: 'level', label: 'Nível', render: (usuario) => usuario.level },
-    ...([{ key: 'acesso', label: 'Último acesso', width: 'minmax(104px, max-content)', render: (usuario: UsuarioEmpresa) => {
+    { key: 'name', label: 'Nome', width: 'minmax(140px, 1.2fr)', ordenar: 'texto', render: (usuario) => <><strong>{usuario.name}</strong>{rotuloDoPapel(usuario.role) && <small>{rotuloDoPapel(usuario.role)}</small>}</> },
+    { key: 'nickname', label: 'Apelido', ordenar: 'texto', render: (usuario) => usuario.nickname || '—' },
+    { key: 'turma', label: 'Turma', ordenar: 'texto', render: (usuario) => usuario.turma?.nome ?? '—' },
+    { key: 'username', label: 'Usuário de acesso', ordenar: 'texto', render: (usuario) => usuario.username || '—' },
+    { key: 'email', label: 'E-mail', width: 'minmax(220px, 2fr)', ordenar: 'texto', render: (usuario) => usuario.email || (usuario.login_method === 'school_code' ? 'Acesso por código da escola' : 'Sem e-mail') },
+    { key: 'level', label: 'Nível', ordenar: 'numero', render: (usuario) => usuario.level },
+    ...([{ key: 'acesso', label: 'Último acesso', width: 'minmax(104px, max-content)', ordenar: 'data' as const, render: (usuario: UsuarioEmpresa) => {
       const acesso = acessos.data?.[String(usuario.id)];
       const quando = ultimoAcesso(acesso);
       return <span className="admin-user-acesso" title={acesso ? `Último uso: ${dataHora(acesso.ultimoUso)} · Último login: ${dataHora(acesso.ultimoLogin)} · Última atividade: ${dataHora(acesso.ultimaAtividade)}` : undefined}>
         {acessos.loading && !acesso ? '…' : quandoRelativo(quando)}{acesso?.ultimaAtividade && <small>Atividade: {quandoRelativo(acesso.ultimaAtividade).toLowerCase()}</small>}
       </span>;
     } }]),
-    { key: 'status', label: 'Situação', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
+    { key: 'status', label: 'Situação', ordenar: 'texto', render: (usuario) => <span className={`admin-user-status ${usuario.active ? 'is-active' : 'is-inactive'}`}>{usuario.active ? 'Ativo' : 'Inativo'}</span> },
     { key: 'actions', label: 'Ações', className: 'admin-list-actions-heading', render: (usuario) => !somenteLeitura && usuario.id !== user?.userId && usuario.role !== 'platform_admin' ? <div className="flex flex-wrap gap-1">{usuario.active ? <AppButton variant="ghost" size="sm" icon={<Ban size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => inativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Inativar'}</AppButton> : <AppButton variant="ghost" size="sm" icon={<RotateCcw size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => reativar(usuario)}>{updatingUser === usuario.id ? 'Salvando...' : 'Reativar'}</AppButton>}{!empresaId && usuario.active && usuario.role === 'user' && !usuario.email && (usuario.username || usuario.login_method === 'school_code') && <AppButton variant="ghost" size="sm" icon={<KeyRound size={14} />} disabled={updatingUser !== null || statusChange !== null} onClick={() => emitirRedefinicao(usuario)}>Redefinir acesso</AppButton>}</div> : null },
   ];
 
@@ -313,11 +315,11 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
           {user?.role === 'admin' && !empresaId && usuarioId && ['teacher', 'coordinator', 'admin'].includes(detail.data.role) && <UsuarioLoginGooglePanel usuarioId={usuarioId} />}
           {escopoInstituicao && usuarioId && detail.data.role !== 'platform_admin' && <UsuarioPrivacidadePanel usuarioId={usuarioId} empresaId={empresaId} onAnonimizado={() => detail.refetch()} />}
         </>}
-      </AdminRecordCard> : <AdminDataGrid selectedKey={selectedId} onSelectRow={consoleMode ? (usuario) => setSelectedId(usuario.id) : undefined} onOpenRow={consoleMode ? openUser : undefined} columns={consoleMode ? [somenteLeitura
+      </AdminRecordCard> : <AdminDataGrid ordenacao={ordenacao} onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }} selectedKey={selectedId} onSelectRow={consoleMode ? (usuario) => setSelectedId(usuario.id) : undefined} onOpenRow={consoleMode ? openUser : undefined} columns={consoleMode ? [somenteLeitura
           ? { key: 'edit', label: 'Abrir', className: 'admin-grid-icon-column', render: (usuario) => <button type="button" className="admin-grid-icon-action" aria-label={`Abrir ${usuario.name}`} title={`Abrir ${usuario.name}`} onClick={() => openUser(usuario)}><Eye size={16} aria-hidden="true" /></button> }
           : { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (usuario) => <button type="button" className="admin-grid-icon-action" aria-label={`Editar ${usuario.name}`} title={`Editar ${usuario.name}`} onClick={() => openUser(usuario)}><Pencil size={16} aria-hidden="true" /></button> }, ...columns.filter((column) => column.key !== 'actions')] : columns} rows={usuarios.items} rowKey={(usuario) => usuario.id} loading={loading} error={loadError ? 'Não foi possível carregar os usuários.' : undefined} onRetry={query.refetch} empty="Nenhum usuário corresponde aos filtros." toolbar={<AdminListToolbar actions={consoleMode && !somenteLeitura ? <>{plataformaGlobal ? <ExportarPlataforma tipo="usuarios" /> : <ExportarLista caminho={empresaId ? `/platform/admin/empresas/${empresaId}/usuarios/exportar` : '/admin/empresa/usuarios/exportar'} />}<Link className="admin-console-primary-link" to={empresaId ? `/admin/empresas/${empresaId}/pessoas/convites/novo` : '/admin/pessoas/convites/novo'}><Plus size={16} />Novo</Link></> : undefined}>
           <AppSearchInput label="Buscar usuários" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar nome, usuário, e-mail ou apelido" />
-          <AppFiltrosCompactos ativos={(status ? 1 : 0) + (papelFiltro ? 1 : 0) + (turmaFiltro ? 1 : 0) + (sort !== 'asc' ? 1 : 0)} limparNaLinha={Boolean(search || status || sort !== 'asc' || turmaFiltro || papelFiltro)} onLimpar={() => { setSearch(''); setStatus(''); setSort('asc'); setTurmaFiltro(''); setPapelFiltro(''); setPage(1); }}>
+          <AppFiltrosCompactos ativos={(status ? 1 : 0) + (papelFiltro ? 1 : 0) + (turmaFiltro ? 1 : 0) + (sort !== 'asc' || ordenacao ? 1 : 0)} limparNaLinha={Boolean(search || status || sort !== 'asc' || ordenacao || turmaFiltro || papelFiltro)} onLimpar={() => { setSearch(''); setStatus(''); setSort('asc'); setOrdenacao(null); setTurmaFiltro(''); setPapelFiltro(''); setPage(1); }}>
             <AppSelect aria-label="Filtrar usuários" value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}>
               <option value="">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="management">Gerência</option>
             </AppSelect>
@@ -328,8 +330,8 @@ export function UserManagementTab({ empresaId, consoleMode = false, usuarioId }:
               <option value="">Todas as turmas</option><option value="nenhuma">Sem turma</option>
               {turmas.data?.items.map((turma) => <option key={turma.id} value={String(turma.id)}>{turma.nome}</option>)}
             </AppSelect>}
-            <AppSelect aria-label="Ordenar usuários por nome" value={sort} onChange={(event) => { setSort(event.target.value as 'asc' | 'desc'); setPage(1); }}>
-              <option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option>
+            <AppSelect aria-label="Ordenar usuários por nome" value={ordenacao ? 'coluna' : sort} onChange={(event) => { setSort(event.target.value === 'desc' ? 'desc' : 'asc'); setOrdenacao(null); setPage(1); }}>
+              {ordenacao && <option value="coluna" hidden>Pela coluna</option>}<option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option>
             </AppSelect>
           </AppFiltrosCompactos>
         </AdminListToolbar>} footer={!loading && !loadError ? consoleMode

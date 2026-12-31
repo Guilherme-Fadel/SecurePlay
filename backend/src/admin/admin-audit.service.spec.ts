@@ -2,8 +2,14 @@ import { AdminService } from './admin.service';
 
 describe('AdminService.listarAuditoriaDaEmpresa', () => {
   it('pagina o histórico e expõe o responsável sem carregar dados desnecessários', async () => {
-    const repository = {
-      findAndCount: jest.fn().mockResolvedValue([
+    const consulta = {
+      leftJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([
         [{
           id: 8,
           created_at: new Date('2026-09-21T12:00:00.000Z'),
@@ -14,6 +20,7 @@ describe('AdminService.listarAuditoriaDaEmpresa', () => {
         1,
       ]),
     };
+    const repository = { createQueryBuilder: jest.fn().mockReturnValue(consulta) };
     const service = new AdminService(
       {} as never,
       { find: jest.fn().mockResolvedValue([{ id: 3, name: 'Admin', email: 'admin@secureplay.test' }]) } as never,
@@ -33,10 +40,15 @@ describe('AdminService.listarAuditoriaDaEmpresa', () => {
       total: 1,
       totalPages: 1,
     });
-    expect(repository.findAndCount).toHaveBeenCalledWith(expect.objectContaining({
-      where: { empresa_id: 4 },
-      skip: 0,
-      take: 25,
-    }));
+    expect(consulta.where).toHaveBeenCalledWith('audit.empresa_id = :empresaId', { empresaId: 4 });
+    expect(consulta.orderBy).toHaveBeenCalledWith('audit.created_at', 'DESC');
+    expect(consulta.offset).toHaveBeenCalledWith(0);
+    expect(consulta.limit).toHaveBeenCalledWith(25);
+
+    await service.listarAuditoriaDaEmpresa(4, { page: 2, pageSize: 25, ordenar: 'actor', direcao: 'asc' });
+    expect(consulta.orderBy).toHaveBeenLastCalledWith('(autor.name) IS NULL', 'ASC');
+    expect(consulta.addOrderBy).toHaveBeenCalledWith('autor.name', 'ASC');
+    expect(consulta.addOrderBy).toHaveBeenLastCalledWith('audit.id', 'ASC');
+    expect(consulta.offset).toHaveBeenLastCalledWith(25);
   });
 });

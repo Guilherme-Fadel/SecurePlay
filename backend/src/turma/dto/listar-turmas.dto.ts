@@ -8,8 +8,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { OrdenacaoGridDto } from '../../common/validators/ordenacao-grid.dto';
 
-export class PaginacaoDto {
+/** Paginação das listas de turma, com a ordenação pelo cabeçalho da grid. */
+export class PaginacaoDto extends OrdenacaoGridDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

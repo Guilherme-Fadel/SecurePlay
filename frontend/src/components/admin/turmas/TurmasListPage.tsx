@@ -1,4 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { AppFiltrosCompactos } from '@/components/ui/forms/AppFiltrosCompactos';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
@@ -25,13 +26,13 @@ function colunas(escopo: EscopoTurmas, abrir: (turma: TurmaResumo) => void, plat
   // Com todas as escolas na grade, a coluna Escola diz de onde é cada turma.
   const comEscola = Boolean(plataforma) && !plataforma?.empresaId;
   return [
-    { key: 'nome', label: 'Turma', render: (turma) => <button type="button" className="turma-link" onClick={() => abrir(turma)}>{turma.nome}</button> },
-    ...(comEscola ? [{ key: 'escola', label: 'Escola', render: (turma: TurmaResumo) => (turma as TurmaDaPlataforma).empresa_nome || `Empresa #${turma.empresa_id}` }] : []),
-    { key: 'ano', label: 'Ano letivo', width: 'minmax(80px, max-content)', render: (turma) => turma.ano_letivo },
-    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', width: 'minmax(80px, max-content)', render: (turma: TurmaResumo) => turma.professores }] : []),
-    { key: 'alunos', label: 'Alunos', width: 'minmax(72px, max-content)', render: (turma) => turma.alunos },
-    { key: 'proxima', label: 'Próxima abertura', render: (turma) => (turma.proxima_abertura ? formatarAbertura(turma.proxima_abertura) : '—') },
-    { key: 'situacao', label: 'Situação', width: 'minmax(96px, max-content)', render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
+    { key: 'nome', label: 'Turma', ordenar: 'texto', valorOrdenacao: (turma) => turma.nome, render: (turma) => <button type="button" className="turma-link" onClick={() => abrir(turma)}>{turma.nome}</button> },
+    ...(comEscola ? [{ key: 'escola', label: 'Escola', ordenar: 'texto' as const, render: (turma: TurmaResumo) => (turma as TurmaDaPlataforma).empresa_nome || `Empresa #${turma.empresa_id}` }] : []),
+    { key: 'ano', label: 'Ano letivo', width: 'minmax(80px, max-content)', ordenar: 'numero', valorOrdenacao: (turma) => turma.ano_letivo, render: (turma) => turma.ano_letivo },
+    ...(escopo.gestao ? [{ key: 'professores', label: 'Professores', width: 'minmax(80px, max-content)', ordenar: 'numero' as const, valorOrdenacao: (turma: TurmaResumo) => turma.professores, render: (turma: TurmaResumo) => turma.professores }] : []),
+    { key: 'alunos', label: 'Alunos', width: 'minmax(72px, max-content)', ordenar: 'numero', valorOrdenacao: (turma) => turma.alunos, render: (turma) => turma.alunos },
+    { key: 'proxima', label: 'Próxima abertura', ordenar: 'data', valorOrdenacao: (turma) => turma.proxima_abertura, render: (turma) => (turma.proxima_abertura ? formatarAbertura(turma.proxima_abertura) : '—') },
+    { key: 'situacao', label: 'Situação', width: 'minmax(96px, max-content)', ordenar: 'texto', valorOrdenacao: (turma) => (turma.ativa ? 'Ativa' : 'Arquivada'), render: (turma) => <span className={`turma-status ${turma.ativa ? 'is-active' : 'is-archived'}`}>{turma.ativa ? 'Ativa' : 'Arquivada'}</span> },
   ];
 }
 
@@ -68,9 +69,11 @@ function TurmasDaEscola({ escopo, plataforma }: { escopo: EscopoTurmas; platafor
   const [situacao, setSituacao] = useState<'ativa' | 'arquivada' | ''>('ativa');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`turmas:${plataforma ? 'plataforma' : escopo.empresaId ?? 'escola'}:ordem`);
   const filtros = {
     page,
     pageSize,
+    ...paramsDeOrdenacao(ordenacao),
     busca: buscaAdiada.trim() || undefined,
     ano_letivo: ano ? Number(ano) : undefined,
     situacao: situacao || undefined,
@@ -86,6 +89,8 @@ function TurmasDaEscola({ escopo, plataforma }: { escopo: EscopoTurmas; platafor
         rows={resultado.items}
         rowKey={(turma) => turma.id}
         onOpenRow={abrir}
+        ordenacao={ordenacao}
+        onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }}
         loading={query.loading}
         error={query.error ? 'Não foi possível carregar as turmas.' : undefined}
         onRetry={query.refetch}

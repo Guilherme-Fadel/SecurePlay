@@ -4,6 +4,7 @@ import { sortAulasByModuleSequence } from '../aula/aula-order';
 import { Modulo } from '../modulo/modulo.entity';
 import { veTodaAEscola } from '../../auth/permissoes';
 import type { ListarPlanosDto } from './plano-aula.dto';
+import { orderByDaGrid } from '../../common/utils/ordenacao-grid';
 import { dataIso, termoDeBusca, type AtorDaEscola } from './planos.regras';
 
 const POR_PAGINA = 20;
@@ -49,7 +50,18 @@ export async function listarPlanos(
               p.updated_at,
               (SELECT COUNT(*) FROM plano_turma pt WHERE pt.plano_id = p.id) AS turmas
          ${base}
-        ORDER BY p.updated_at DESC, p.id DESC
+        ORDER BY ${
+          orderByDaGrid(
+            f,
+            {
+              plano: 'p.titulo',
+              autor: 'u.name',
+              turmas: 'turmas',
+              data: 'p.updated_at',
+            },
+            'p.id',
+          ) ?? 'p.updated_at DESC, p.id DESC'
+        }
         LIMIT ${POR_PAGINA} OFFSET ${(page - 1) * POR_PAGINA}`,
       args,
     ),

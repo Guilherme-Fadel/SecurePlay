@@ -10,7 +10,8 @@ import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
 import { ExportarLista } from './ExportarLista';
 import { ExportarPlataforma } from './ExportarPlataforma';
-import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
+import { AdminDataGrid, type AdminDataGridColumn, type OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 
 interface AuditTabProps { empresaId?: number; empresaNome?: string; view?: 'both' | 'settings' | 'events'; }
 const emptyAudit: AuditoriaPaginada = { items: [], page: 1, pageSize: 25, total: 0, totalPages: 0 };
@@ -28,6 +29,8 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
   const [page, setPage] = useState(1);
   const [eventsPage, setEventsPage] = useState(1);
   const [filtros, setFiltros] = useState<FiltrosEventos>({});
+  const [ordemConfig, setOrdemConfig] = useOrdenacaoDaGrid(`${sessionKey}:ordem-config`);
+  const [ordemEventos, setOrdemEventos] = useOrdenacaoDaGrid(`${sessionKey}:ordem-eventos`);
 
 
 
@@ -50,8 +53,8 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
     if (restoredKey !== sessionKey) return;
     try { sessionStorage.setItem(sessionKey, JSON.stringify({ page, eventsPage })); } catch { /* Optional session preference. */ }
   }, [eventsPage, page, restoredKey, sessionKey]);
-  const auditQuery = useCachedQuery(adminQueryKey('audit-settings', empresaId, { page, pageSize }), () => empresaId ? listarAuditoriaEmpresa(empresaId, page, pageSize) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'events' && restoredKey === sessionKey });
-  const eventsQuery = useCachedQuery(adminQueryKey('audit-events', empresaId, { page: eventsPage, pageSize, filtros }), () => empresaId ? listarEventosAuditoriaEmpresa(empresaId, eventsPage, pageSize, filtros) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'settings' && restoredKey === sessionKey });
+  const auditQuery = useCachedQuery(adminQueryKey('audit-settings', empresaId, { page, pageSize, ordemConfig }), () => empresaId ? listarAuditoriaEmpresa(empresaId, page, pageSize, paramsDeOrdenacao(ordemConfig)) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'events' && restoredKey === sessionKey });
+  const eventsQuery = useCachedQuery(adminQueryKey('audit-events', empresaId, { page: eventsPage, pageSize, filtros, ordemEventos }), () => empresaId ? listarEventosAuditoriaEmpresa(empresaId, eventsPage, pageSize, filtros, paramsDeOrdenacao(ordemEventos)) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) && view !== 'settings' && restoredKey === sessionKey });
   const audit = auditQuery.data ?? emptyAudit;
   const events = eventsQuery.data ?? emptyEvents;
   const loading = auditQuery.loading;
@@ -61,7 +64,7 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
 
   const actionLabel: Record<string, string> = { 'company.registration.updated': 'Dados cadastrais da empresa atualizados', 'usuario.inativado': 'Usuário inativado', 'usuario.reativado': 'Usuário reativado', 'convite.criado': 'Convite criado', 'convite.revogado': 'Convite revogado', 'apelido.aprovado': 'Apelido aprovado', 'apelido.rejeitado': 'Apelido rejeitado', 'aluno.link_redefinicao_emitido': 'Link de redefinição de acesso emitido', 'turma.alunos_importados': 'Alunos importados por planilha', 'turma.responsavel_adicionado': 'Responsável de aluno cadastrado', 'turma.responsavel_alterado': 'E-mail de responsável alterado', 'turma.responsavel_removido': 'Responsável de aluno removido', 'turma.responsavel_confirmacao_reenviada': 'Confirmação de responsável reenviada', 'turma.responsavel_relatorio_gerado': 'Relatório do aluno aberto pela gestão', 'lgpd.dados_exportados': 'Cópia dos dados de um usuário baixada', 'lgpd.conta_anonimizada': 'Conta anonimizada', 'lgpd.consentimento_registrado': 'Consentimento do responsável registrado', 'relatorio.exportado': 'Relatório exportado em CSV', 'suporte.leitura': 'Consulta do suporte da plataforma', 'login_google.vinculado': 'Conta Google vinculada no primeiro acesso', 'login_google.desvinculado': 'Conta Google desvinculada', 'login_google.dominios_alterados': 'Domínios do login com Google alterados' };
 
-  if (view !== 'both') return <AuditGridView view={view} empresaNome={empresaNome} audit={audit} events={events} loading={view === 'settings' ? loading : eventsLoading} error={view === 'settings' ? error : eventsError} page={view === 'settings' ? page : eventsPage} onPageChange={view === 'settings' ? setPage : setEventsPage} onRetry={view === 'settings' ? auditQuery.refetch : eventsQuery.refetch} actionLabel={actionLabel} empresaId={empresaId} filtros={filtros} onFiltros={(proximos) => { setFiltros(proximos); setEventsPage(1); }} />;
+  if (view !== 'both') return <AuditGridView view={view} empresaNome={empresaNome} audit={audit} events={events} loading={view === 'settings' ? loading : eventsLoading} error={view === 'settings' ? error : eventsError} page={view === 'settings' ? page : eventsPage} onPageChange={view === 'settings' ? setPage : setEventsPage} onRetry={view === 'settings' ? auditQuery.refetch : eventsQuery.refetch} actionLabel={actionLabel} empresaId={empresaId} filtros={filtros} onFiltros={(proximos) => { setFiltros(proximos); setEventsPage(1); }} ordenacao={view === 'settings' ? ordemConfig : ordemEventos} onOrdenacao={(proxima) => { if (view === 'settings') { setOrdemConfig(proxima); setPage(1); } else { setOrdemEventos(proxima); setEventsPage(1); } }} />;
 
   return <div className="admin-users-content">
     <AdminPageHeader title="Auditoria" description={`Histórico de alterações das configurações${empresaNome ? ` de ${empresaNome}` : ' da empresa'}.`} count={loading || error ? undefined : audit.total} countLabel="registros" countIcon={<ClipboardList size={18} />} />
@@ -74,21 +77,21 @@ export function AuditTab({ empresaId, empresaNome, view = 'both' }: AuditTabProp
   </div>;
 }
 
-function AuditGridView({ view, empresaNome, audit, events, loading, error, page, onPageChange, onRetry, actionLabel, empresaId, filtros, onFiltros }: { empresaId?: number; filtros: FiltrosEventos; onFiltros: (filtros: FiltrosEventos) => void; view: 'settings' | 'events'; empresaNome?: string; audit: AuditoriaPaginada; events: EventosAuditoriaPaginados; loading: boolean; error: boolean; page: number; onPageChange: (page: number) => void; onRetry: () => void; actionLabel: Record<string, string> }) {
+function AuditGridView({ view, empresaNome, audit, events, loading, error, page, onPageChange, onRetry, actionLabel, empresaId, filtros, onFiltros, ordenacao, onOrdenacao }: { ordenacao: OrdenacaoGrid | null; onOrdenacao: (ordenacao: OrdenacaoGrid) => void; empresaId?: number; filtros: FiltrosEventos; onFiltros: (filtros: FiltrosEventos) => void; view: 'settings' | 'events'; empresaNome?: string; audit: AuditoriaPaginada; events: EventosAuditoriaPaginados; loading: boolean; error: boolean; page: number; onPageChange: (page: number) => void; onRetry: () => void; actionLabel: Record<string, string> }) {
   const { user } = useCurrentUser();
   const settingsColumns: AdminDataGridColumn<AuditoriaPaginada['items'][number]>[] = [
-    { key: 'date', label: 'Data', render: (item) => formatDate(item.created_at) },
-    { key: 'actor', label: 'Responsável', render: (item) => <><strong>{item.alterado_por?.name ?? `Usuário #${item.alterado_por?.id ?? 'indisponível'}`}</strong><small>{item.alterado_por?.email ?? 'Registro histórico sem autor disponível'}</small></> },
+    { key: 'date', label: 'Data', ordenar: 'data', render: (item) => formatDate(item.created_at) },
+    { key: 'actor', label: 'Responsável', ordenar: 'texto', render: (item) => <><strong>{item.alterado_por?.name ?? `Usuário #${item.alterado_por?.id ?? 'indisponível'}`}</strong><small>{item.alterado_por?.email ?? 'Registro histórico sem autor disponível'}</small></> },
     { key: 'changes', label: 'Alteração', render: (item) => item.configuracoes_alteradas === 1 ? '1 configuração atualizada' : `${item.configuracoes_alteradas} configurações atualizadas` },
   ];
   const eventColumns: AdminDataGridColumn<EventosAuditoriaPaginados['items'][number]>[] = [
-    { key: 'date', label: 'Data', render: (item) => formatDate(item.created_at) },
-    { key: 'actor', label: 'Responsável', render: (item) => <><strong>{item.ator?.name ?? `Usuário #${item.ator?.id ?? 'indisponível'}`}</strong><small>{item.ator?.email ?? 'Registro histórico sem autor disponível'}</small></> },
-    { key: 'event', label: 'Evento', render: (item) => actionLabel[item.acao] ?? item.acao },
+    { key: 'date', label: 'Data', ordenar: 'data', render: (item) => formatDate(item.created_at) },
+    { key: 'actor', label: 'Responsável', ordenar: 'texto', render: (item) => <><strong>{item.ator?.name ?? `Usuário #${item.ator?.id ?? 'indisponível'}`}</strong><small>{item.ator?.email ?? 'Registro histórico sem autor disponível'}</small></> },
+    { key: 'event', label: 'Evento', ordenar: 'texto', render: (item) => actionLabel[item.acao] ?? item.acao },
   ];
   const isSettings = view === 'settings';
   const heading = <AdminPageHeader title={isSettings ? 'Configurações alteradas' : 'Eventos administrativos'} description={`${isSettings ? 'Histórico de alterações de configurações' : 'Histórico de ações administrativas'}${empresaNome ? ` de ${empresaNome}` : ' da empresa'}.`} count={loading || error ? undefined : isSettings ? audit.total : events.total} countLabel="registros" countIcon={<ClipboardList size={18} />} />;
-  if (isSettings) return <div className="admin-users-content">{heading}<AdminDataGrid columns={settingsColumns} rows={audit.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhuma alteração de configuração registrada para esta empresa." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={audit.totalPages} ariaLabel="Paginação de auditoria de configurações" onPageChange={onPageChange} detail={`${audit.total} registros`} /> : null} /></div>;
+  if (isSettings) return <div className="admin-users-content">{heading}<AdminDataGrid ordenacao={ordenacao} onOrdenacaoChange={onOrdenacao} columns={settingsColumns} rows={audit.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhuma alteração de configuração registrada para esta empresa." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={audit.totalPages} ariaLabel="Paginação de auditoria de configurações" onPageChange={onPageChange} detail={`${audit.total} registros`} /> : null} /></div>;
   const filtroBarra = <div className="audit-filtros">
     <AppSelect aria-label="Filtrar por evento" value={filtros.acao ?? ''} onChange={(event) => onFiltros({ ...filtros, acao: event.target.value })}>
       <option value="">Todos os eventos</option>{Object.entries(actionLabel).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
@@ -99,5 +102,5 @@ function AuditGridView({ view, empresaNome, audit, events, loading, error, page,
     {!empresaId && user?.role === 'platform_admin' && <ExportarPlataforma tipo="auditoria" params={filtros as Record<string, string | undefined>} rotulo="Exportar eventos" />}
     {empresaId && user?.role === 'platform_admin' && <ExportarLista caminho={`/platform/admin/empresas/${empresaId}/auditoria/eventos/exportar`} params={filtros as Record<string, string | undefined>} comDadosPessoais={false} rotulo="Exportar eventos" />}
   </div>;
-  return <div className="admin-users-content">{heading}{filtroBarra}<AdminDataGrid columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;
+  return <div className="admin-users-content">{heading}{filtroBarra}<AdminDataGrid ordenacao={ordenacao} onOrdenacaoChange={onOrdenacao} columns={eventColumns} rows={events.items} rowKey={(item) => item.id} loading={loading} error={error ? 'Não foi possível carregar o histórico.' : undefined} onRetry={onRetry} empty="Nenhum evento administrativo registrado ainda." footer={!loading && !error ? <AdminPagination alwaysVisible page={page} totalPages={events.totalPages} ariaLabel="Paginação de eventos administrativos" onPageChange={onPageChange} detail={`${events.total} eventos`} /> : null} /></div>;
 }

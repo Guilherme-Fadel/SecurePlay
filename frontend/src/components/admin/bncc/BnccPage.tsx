@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import type { OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
 import { AdminPageHeader } from '@/components/admin/AdminListLayout';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
@@ -41,7 +42,7 @@ function SelectAno({ rotulo, valor, onChange }: { rotulo: string; valor: string;
  */
 export function BnccPage() {
   const [situacao, setSituacao] = useState<'todas' | 'ativas'>('todas');
-  const carregar = useCallback((busca: string, page: number) => listarHabilidades(busca, page, situacao), [situacao]);
+  const carregar = useCallback((busca: string, page: number, ordenacao: OrdenacaoGrid | null) => listarHabilidades(busca, page, situacao, ordenacao), [situacao]);
   const lista = useConteudo(carregar);
   const [form, setForm] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -79,7 +80,7 @@ export function BnccPage() {
       <SelectAno rotulo="Ano final" valor={form.ano_final} onChange={(ano_final) => setForm({ ...form, ano_final })} />
       <label className="aula-check"><input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} /><span>Ativa (aparece no seletor das aulas e dos planos)</span></label>
     </FormularioBase>
-      : <ConteudoLista rotulo="habilidades da BNCC" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage}
+      : <ConteudoLista rotulo="habilidades da BNCC" ordenacao={lista.ordenacao} onOrdenacao={lista.setOrdenacao} dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage}
         onNovo={() => { setErro(null); setForm({ ...VAZIO }); }}
         extra={<AppSelect aria-label="Situação" value={situacao} onChange={(e) => { setSituacao(e.target.value as 'todas' | 'ativas'); lista.setPage(1); }}><option value="todas">Todas</option><option value="ativas">Só ativas</option></AppSelect>}
         titulo={(h: HabilidadeBncc) => `${h.codigo} · ${h.descricao}`}

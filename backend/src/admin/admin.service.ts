@@ -24,6 +24,11 @@ import { UpdateCompanyParametersDto } from './dto/update-company-parameters.dto'
 import { ensurePendingRankingSeasonsClosed } from '../dashboard/ranking-history';
 import { updateRegisteredCompany } from './company-settings-update';
 import { CompanyRegistrationDto } from './dto/company-registration.dto';
+import {
+  ordenarPelaGrid,
+  type PedidoDeOrdenacao,
+} from '../common/utils/ordenacao-grid';
+import { paginaETamanho } from '../common/utils/paginacao';
 
 @Injectable()
 export class AdminService {
@@ -69,13 +74,10 @@ export class AdminService {
     pageSize?: number;
     search?: string;
     sort?: 'asc' | 'desc';
+    ordenar?: string;
+    direcao?: string;
   }) {
-    const page = Number.isFinite(filtros.page)
-      ? Math.max(1, Math.floor(filtros.page as number))
-      : 1;
-    const pageSize = Number.isFinite(filtros.pageSize)
-      ? Math.min(100, Math.max(1, Math.floor(filtros.pageSize as number)))
-      : 25;
+    const { page, pageSize } = paginaETamanho(filtros);
     const search =
       typeof filtros.search === 'string'
         ? filtros.search.trim().slice(0, 100)
@@ -92,9 +94,17 @@ export class AdminService {
     if (search) {
       query.where('INSTR(LOWER(empresa.nome), LOWER(:search)) > 0', { search });
     }
+    ordenarPelaGrid(
+      query,
+      filtros,
+      { company: 'empresa.nome', id: 'empresa.id' },
+      'empresa.id',
+      [
+        ['empresa.nome', direction],
+        ['empresa.id', 'ASC'],
+      ],
+    );
     const [empresas, total] = await query
-      .orderBy('empresa.nome', direction)
-      .addOrderBy('empresa.id', 'ASC')
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();
@@ -145,22 +155,29 @@ export class AdminService {
 
   async listarAuditoriaDaEmpresa(
     empresaId: number,
-    filtros: { page?: number; pageSize?: number },
+    filtros: { page?: number; pageSize?: number } & PedidoDeOrdenacao,
   ) {
-    const page = Number.isFinite(filtros.page)
-      ? Math.max(1, Math.floor(filtros.page as number))
-      : 1;
-    const pageSize = Number.isFinite(filtros.pageSize)
-      ? Math.min(100, Math.max(1, Math.floor(filtros.pageSize as number)))
-      : 25;
-    const [registros, total] = await this.dataSource
+    const { page, pageSize } = paginaETamanho(filtros);
+    const consulta = this.dataSource
       .getRepository(EmpresaParametrosAudit)
-      .findAndCount({
-        where: { empresa_id: empresaId },
-        order: { created_at: 'DESC', id: 'DESC' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      });
+      .createQueryBuilder('audit')
+      .leftJoin(Usuario, 'autor', 'autor.id = audit.alterado_por_id')
+      .where('audit.empresa_id = :empresaId', { empresaId });
+    ordenarPelaGrid(
+      consulta,
+      filtros,
+      { date: 'audit.created_at', actor: 'autor.name' },
+      'audit.id',
+      [
+        ['audit.created_at', 'DESC'],
+        ['audit.id', 'DESC'],
+      ],
+    );
+    // offset/limit: a junção com o autor (um para um) não repete linhas.
+    const [registros, total] = await consulta
+      .offset((page - 1) * pageSize)
+      .limit(pageSize)
+      .getManyAndCount();
     const autoresIds = [
       ...new Set(registros.map((registro) => registro.alterado_por_id)),
     ];

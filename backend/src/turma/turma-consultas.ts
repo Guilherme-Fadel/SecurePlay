@@ -6,6 +6,10 @@ import { TurmaProfessor } from './entities/turma-professor.entity';
 import { TurmaAluno } from './entities/turma-aluno.entity';
 import { TurmaAulaAbertura } from './entities/turma-aula-abertura.entity';
 import { padraoLike } from '../common/utils/like';
+import {
+  aplicarOrdenacaoDaGrid,
+  type PedidoDeOrdenacao,
+} from '../common/utils/ordenacao-grid';
 
 export interface TurmaResumo {
   id: number;
@@ -33,7 +37,7 @@ export interface AlunoDaTurma {
   entrou_em: string;
 }
 
-export interface FiltrosPaginacao {
+export interface FiltrosPaginacao extends PedidoDeOrdenacao {
   page?: number;
   pageSize?: number;
   busca?: string;
@@ -148,10 +152,31 @@ export async function listarTurmas(
     query.andWhere('t.ano_letivo = :ano', { ano: filtros.ano_letivo });
   if (filtros.situacao)
     query.andWhere('t.ativa = :ativa', { ativa: filtros.situacao === 'ativa' });
+  if (
+    !aplicarOrdenacaoDaGrid(
+      query.setParameter('agoraOrdem', new Date()),
+      filtros,
+      {
+        nome: 't.nome',
+        escola:
+          '(SELECT e_ord.nome FROM empresa e_ord WHERE e_ord.id = t.empresa_id)',
+        ano: 't.ano_letivo',
+        professores:
+          '(SELECT COUNT(*) FROM turma_professor tp_ord WHERE tp_ord.turma_id = t.id)',
+        alunos:
+          '(SELECT COUNT(*) FROM turma_aluno ta_ord WHERE ta_ord.turma_id = t.id)',
+        proxima:
+          '(SELECT MIN(ab_ord.abre_em) FROM turma_aula_abertura ab_ord WHERE ab_ord.turma_id = t.id AND ab_ord.abre_em > :agoraOrdem)',
+        situacao: '(t.ativa = 0)',
+      },
+      't.id',
+    )
+  )
+    query
+      .orderBy('t.ano_letivo', 'DESC')
+      .addOrderBy('t.nome', 'ASC')
+      .addOrderBy('t.id', 'ASC');
   const [turmas, total] = await query
-    .orderBy('t.ano_letivo', 'DESC')
-    .addOrderBy('t.nome', 'ASC')
-    .addOrderBy('t.id', 'ASC')
     .skip((page - 1) * pageSize)
     .take(pageSize)
     .getManyAndCount();
@@ -221,9 +246,16 @@ export async function listarAlunosDaTurma(
       busca: padraoLike(busca),
     });
   const total = await query.getCount();
+  if (
+    !aplicarOrdenacaoDaGrid(
+      query,
+      filtros,
+      { nome: 'u.name', apelido: 'u.nickname', entrada: 'ta.entrou_em' },
+      'u.id',
+    )
+  )
+    query.orderBy('u.name', 'ASC').addOrderBy('u.id', 'ASC');
   const { raw, entities } = await query
-    .orderBy('u.name', 'ASC')
-    .addOrderBy('u.id', 'ASC')
     .offset((page - 1) * pageSize)
     .limit(pageSize)
     .getRawAndEntities<{

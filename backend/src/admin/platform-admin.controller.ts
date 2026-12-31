@@ -108,12 +108,16 @@ export class PlatformAdminController {
     @Query('pageSize') pageSize?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.adminService.listarEmpresasPaginadas({
       page: Number(page),
       pageSize: Number(pageSize),
       search,
       sort,
+      ordenar,
+      direcao,
     });
   }
 
@@ -132,8 +136,13 @@ export class PlatformAdminController {
   async pilotosPaginados(
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
-    return this.schoolPilotService.listPage(empresaId, Number(page));
+    return this.schoolPilotService.listPage(empresaId, Number(page), {
+      ordenar,
+      direcao,
+    });
   }
 
   @Get('empresas/:empresaId/pilotos/contatos')
@@ -262,10 +271,14 @@ export class PlatformAdminController {
     @Param('empresaId', ParseIntPipe) empresaId: number,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.adminService.listarAuditoriaDaEmpresa(empresaId, {
       page: Number(page),
       pageSize: Number(pageSize),
+      ordenar,
+      direcao,
     });
   }
 
@@ -280,12 +293,15 @@ export class PlatformAdminController {
     @Query('pessoa') pessoa?: string,
     @Query('de') de?: string,
     @Query('ate') ate?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.adminAuditService.listarDaEmpresa(
       empresaId,
       Number(page) || 1,
       Number(pageSize) || 25,
       { acao, pessoa, de, ate },
+      { ordenar, direcao },
     );
   }
 
@@ -341,6 +357,8 @@ export class PlatformAdminController {
     @Query('search') search?: string,
     @Query('status') status?: 'active' | 'inactive' | 'management',
     @Query('sort') sort?: 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
     @Query('papel') papel?: string,
     @Query('turma') turma?: string,
   ) {
@@ -350,6 +368,8 @@ export class PlatformAdminController {
       search,
       status,
       sort,
+      ordenar,
+      direcao,
       ...filtrosDeTurmaDaQuery(papel, turma),
     });
   }
@@ -380,12 +400,16 @@ export class PlatformAdminController {
     @Query('pageSize') pageSize?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: 'default' | 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.convitesService.listarApelidosPendentesDaEmpresa(empresaId, {
       page: Number(page),
       pageSize: Number(pageSize),
       search,
       sort,
+      ordenar,
+      direcao,
     });
   }
 
@@ -405,12 +429,16 @@ export class PlatformAdminController {
     @Query('pageSize') pageSize?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.convitesService.listarPaginadosDaEmpresa(empresaId, {
       page: Number(page),
       pageSize: Number(pageSize),
       search,
       sort,
+      ordenar,
+      direcao,
     });
   }
 

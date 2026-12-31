@@ -10,6 +10,11 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
 import { DataSource, Repository } from 'typeorm';
+import {
+  aplicarOrdenacaoDaGrid,
+  type PedidoDeOrdenacao,
+  ULTIMO_ACESSO_SQL,
+} from '../common/utils/ordenacao-grid';
 import { Empresa } from '../empresa/empresa.entity';
 import { Role } from '../auth/roles.enum';
 import { Usuario } from '../usuario/usuario.entity';
@@ -50,9 +55,9 @@ type ConviteFiltros = {
   pageSize?: number;
   search?: string;
   sort?: 'asc' | 'desc';
-};
+} & PedidoDeOrdenacao;
 
-type UsuarioFiltros = {
+type UsuarioFiltros = PedidoDeOrdenacao & {
   page?: number;
   pageSize?: number;
   search?: string;
@@ -356,7 +361,12 @@ export class ConvitesService {
       query.andWhere('usuario.active = :active', { active: false });
     } else if (filtros.status === 'management') {
       query.andWhere('usuario.role IN (:...roles)', {
-        roles: [Role.ADMIN, Role.COORDINATOR, Role.PLATFORM_ADMIN, Role.SUPPORT],
+        roles: [
+          Role.ADMIN,
+          Role.COORDINATOR,
+          Role.PLATFORM_ADMIN,
+          Role.SUPPORT,
+        ],
       });
     }
 
@@ -369,11 +379,31 @@ export class ConvitesService {
     filtrarPorTurma(query, filtros);
 
     const direction = filtros.sort === 'desc' ? 'DESC' : 'ASC';
+    if (
+      !aplicarOrdenacaoDaGrid(
+        query,
+        filtros,
+        {
+          name: 'usuario.name',
+          nickname: 'usuario.nickname',
+          username: 'usuario.username',
+          email: 'usuario.email',
+          turma:
+            '(SELECT MIN(t_ord.nome) FROM turma_aluno ta_ord INNER JOIN turma t_ord ON t_ord.id = ta_ord.turma_id WHERE ta_ord.usuario_id = usuario.id)',
+          level: 'usuario.level',
+          acesso: ULTIMO_ACESSO_SQL('usuario'),
+          status: '(usuario.active = 0)',
+        },
+        'usuario.id',
+      )
+    )
+      query
+        .orderBy('usuario.name', direction)
+        .addOrderBy('usuario.id', direction);
+    // offset/limit (e não skip/take): as junções de turma não repetem linhas e assim a ordem pode ser uma expressão.
     const [usuarios, total] = await query
-      .orderBy('usuario.name', direction)
-      .addOrderBy('usuario.id', direction)
-      .skip((page - 1) * pageSize)
-      .take(pageSize)
+      .offset((page - 1) * pageSize)
+      .limit(pageSize)
       .getManyAndCount();
     const turmas = await turmasDosUsuarios(
       this.dataSource.manager,
@@ -518,7 +548,7 @@ export class ConvitesService {
       pageSize?: number;
       search?: string;
       sort?: 'default' | 'asc' | 'desc';
-    },
+    } & PedidoDeOrdenacao,
   ) {
     const empresa = await this.getEmpresaDoAdministrador(userId);
     return this.listarApelidosPendentesDaEmpresa(empresa.id, filtros);
@@ -531,7 +561,7 @@ export class ConvitesService {
       pageSize?: number;
       search?: string;
       sort?: 'default' | 'asc' | 'desc';
-    },
+    } & PedidoDeOrdenacao,
   ) {
     const { page, pageSize, search } = this.normalizarFiltrosPaginados(filtros);
     const query = this.usuarioRepository
@@ -551,11 +581,24 @@ export class ConvitesService {
     }
 
     const nicknameSort = filtros.sort === 'asc' || filtros.sort === 'desc';
-    query.orderBy(
-      nicknameSort ? 'usuario.nickname_pending' : 'usuario.id',
-      filtros.sort === 'asc' ? 'ASC' : 'DESC',
-    );
-    if (nicknameSort) query.addOrderBy('usuario.id', 'ASC');
+    if (
+      !aplicarOrdenacaoDaGrid(
+        query,
+        filtros,
+        {
+          nickname: 'usuario.nickname_pending',
+          name: 'usuario.name',
+          email: 'usuario.email',
+        },
+        'usuario.id',
+      )
+    ) {
+      query.orderBy(
+        nicknameSort ? 'usuario.nickname_pending' : 'usuario.id',
+        filtros.sort === 'asc' ? 'ASC' : 'DESC',
+      );
+      if (nicknameSort) query.addOrderBy('usuario.id', 'ASC');
+    }
     const [usuarios, total] = await query
       .skip((page - 1) * pageSize)
       .take(pageSize)
@@ -716,9 +759,25 @@ export class ConvitesService {
       query.andWhere(`convite.email LIKE :search ${CLAUSULA_ESCAPE_LIKE}`, {
         search: padraoLike(search),
       });
+    // Agora como parâmetro: o TypeORM grava as datas no fuso da conexão, que pode não ser o do servidor.
+    if (filtros.ordenar === 'status')
+      query.setParameter('agoraConvite', new Date());
+    if (
+      !aplicarOrdenacaoDaGrid(
+        query,
+        filtros,
+        {
+          recipient: 'convite.email',
+          status:
+            'CASE WHEN convite.revoked = 1 THEN 2 WHEN convite.expires_at <= :agoraConvite THEN 1 WHEN convite.uses >= convite.max_uses THEN 3 ELSE 0 END',
+        },
+        'convite.id',
+      )
+    )
+      query
+        .orderBy('convite.created_at', direction)
+        .addOrderBy('convite.id', direction);
     const [convites, total] = await query
-      .orderBy('convite.created_at', direction)
-      .addOrderBy('convite.id', direction)
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();

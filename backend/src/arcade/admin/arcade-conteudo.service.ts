@@ -16,6 +16,10 @@ import { Question } from '../../question/question.entity';
 import { DataItem } from '../entities/data-item.entity';
 import { PhishingSample } from '../entities/phishing-sample.entity';
 import {
+  ordenarPelaGrid,
+  type PedidoDeOrdenacao,
+} from '../../common/utils/ordenacao-grid';
+import {
   AmostraPhishingDto,
   ItemDadosDto,
   PerguntaDto,
@@ -34,6 +38,7 @@ export class ArcadeConteudoService {
     where: FindOptionsWhere<T>,
     page = 1,
     pageSize = TAMANHO_PADRAO,
+    ordenacao?: PedidoDeOrdenacao & { tituloSql?: string },
   ) {
     const pagina = Math.max(1, Math.floor(page) || 1);
     const tamanho = Math.min(
@@ -47,14 +52,22 @@ export class ArcadeConteudoService {
           [busca.campo]: Like(`%${termo.replace(/[%_\\]/g, '\\$&')}%`),
         }
       : where;
-    const [items, total] = await this.dataSource
+    const consulta = this.dataSource
       .getRepository(entidade)
-      .findAndCount({
-        where: filtro,
-        order: { id: 'DESC' } as never,
-        skip: (pagina - 1) * tamanho,
-        take: tamanho,
-      });
+      .createQueryBuilder('e')
+      .setFindOptions({ where: filtro });
+    // Sem pedido do cabeçalho da grid, os mais novos primeiro. "Ativo" vem antes de "Desativado" no A–Z.
+    ordenarPelaGrid(
+      consulta,
+      ordenacao,
+      { item: ordenacao?.tituloSql ?? 'e.id', status: '(e.active = 0)' },
+      'e.id',
+      [['e.id', 'DESC']],
+    );
+    const [items, total] = await consulta
+      .skip((pagina - 1) * tamanho)
+      .take(tamanho)
+      .getManyAndCount();
     return {
       items,
       page: pagina,
@@ -75,6 +88,7 @@ export class ArcadeConteudoService {
     desafioId?: number,
     page?: number,
     pageSize?: number,
+    ordenacao?: PedidoDeOrdenacao,
   ) {
     return this.listar(
       Question,
@@ -82,21 +96,40 @@ export class ArcadeConteudoService {
       desafioId ? { challenge_id: desafioId } : {},
       page,
       pageSize,
+      { ...ordenacao, tituloSql: 'e.text' },
     );
   }
 
-  listarAmostras(q?: string, page?: number, pageSize?: number) {
+  listarAmostras(
+    q?: string,
+    page?: number,
+    pageSize?: number,
+    ordenacao?: PedidoDeOrdenacao,
+  ) {
     return this.listar(
       PhishingSample,
       { campo: 'explanation', q },
       {},
       page,
       pageSize,
+      {
+        ...ordenacao,
+        // Mesma ordem dos rótulos na tela: E-mail, Mensagem, Site.
+        tituloSql: "FIELD(e.kind, 'email', 'message', 'site')",
+      },
     );
   }
 
-  listarItens(q?: string, page?: number, pageSize?: number) {
-    return this.listar(DataItem, { campo: 'label', q }, {}, page, pageSize);
+  listarItens(
+    q?: string,
+    page?: number,
+    pageSize?: number,
+    ordenacao?: PedidoDeOrdenacao,
+  ) {
+    return this.listar(DataItem, { campo: 'label', q }, {}, page, pageSize, {
+      ...ordenacao,
+      tituloSql: 'e.label',
+    });
   }
 
   private limpar(texto: string) {

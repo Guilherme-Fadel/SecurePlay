@@ -13,6 +13,7 @@ import { useNotebookLayout } from '@/hooks/useNotebookLayout';
 import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import {
   aprovarApelido,
   listarApelidosPendentes,
@@ -68,7 +69,8 @@ export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingN
     try { sessionStorage.setItem(sessionKey, JSON.stringify({ search, sort, page, pageSize: recordsPerPage })); } catch { /* Optional session preference. */ }
   }, [page, recordsPerPage, restoredKey, search, sessionKey, sort]);
 
-  const filters = { page, pageSize, search: deferredSearch, sort };
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`${sessionKey}:ordem`);
+  const filters = { page, pageSize, search: deferredSearch, sort, ...paramsDeOrdenacao(ordenacao) };
   const query = useCachedQuery(adminQueryKey('nicknames', empresaId, filters), () => listarApelidosPendentes(filters, empresaId), { enabled: restoredKey === sessionKey });
   const result = query.data ?? emptyResult;
   const loading = query.loading;
@@ -92,9 +94,9 @@ export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingN
   };
 
   const columns: AdminDataGridColumn<ApelidosPendentesPaginados['items'][number]>[] = [
-    { key: 'nickname', label: 'Apelido solicitado', render: (usuario) => <strong className="admin-nickname-value">{usuario.nickname_pending}</strong> },
-    { key: 'name', label: 'Participante', render: (usuario) => usuario.name },
-    { key: 'email', label: 'E-mail', render: (usuario) => usuario.email ?? 'Acesso por código da escola' },
+    { key: 'nickname', label: 'Apelido solicitado', ordenar: 'texto', render: (usuario) => <strong className="admin-nickname-value">{usuario.nickname_pending}</strong> },
+    { key: 'name', label: 'Participante', ordenar: 'texto', render: (usuario) => usuario.name },
+    { key: 'email', label: 'E-mail', ordenar: 'texto', render: (usuario) => usuario.email ?? 'Acesso por código da escola' },
     ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Ações', render: (usuario: ApelidosPendentesPaginados['items'][number]) => <div className="admin-nickname-actions"><AppButton size="sm" icon={<Check size={14} />} disabled={reviewing === usuario.id} onClick={() => revisar(usuario.id, true)}>Aprovar</AppButton><AppButton variant="ghost" size="sm" icon={<X size={14} />} disabled={reviewing === usuario.id} onClick={() => revisar(usuario.id, false)}>Recusar</AppButton></div> }]),
   ];
 
@@ -110,9 +112,10 @@ export function PendingNicknamesTab({ empresaId, consoleMode = false }: PendingN
       {feedback && <div className={cn('admin-feedback', feedback.startsWith('Não foi') && 'is-error')} role={feedback.startsWith('Não foi') ? 'alert' : 'status'}>
         {feedback.startsWith('Não foi') ? <AlertCircle size={17} aria-hidden="true" /> : <CheckCircle2 size={17} aria-hidden="true" />}{feedback}
       </div>}
-      <AdminDataGrid columns={columns} rows={result.items} rowKey={(usuario) => usuario.id} loading={loading} error={loadError ? 'Não foi possível carregar os apelidos pendentes.' : undefined} onRetry={query.refetch} empty={search ? 'Nenhum apelido pendente corresponde à busca.' : 'Não há apelidos aguardando revisão.'} toolbar={<AdminListToolbar>
+      <AdminDataGrid ordenacao={ordenacao} onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }} columns={columns} rows={result.items} rowKey={(usuario) => usuario.id} loading={loading} error={loadError ? 'Não foi possível carregar os apelidos pendentes.' : undefined} onRetry={query.refetch} empty={search ? 'Nenhum apelido pendente corresponde à busca.' : 'Não há apelidos aguardando revisão.'} toolbar={<AdminListToolbar>
           <AppSearchInput label="Buscar apelidos pendentes" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por nome, e-mail ou apelido" />
-          <AppSelect aria-label="Ordenar apelidos pendentes" value={sort} onChange={(event) => { setSort(event.target.value as 'default' | 'asc' | 'desc'); setPage(1); }}>
+          <AppSelect aria-label="Ordenar apelidos pendentes" value={ordenacao ? 'coluna' : sort} onChange={(event) => { setSort(event.target.value as 'default' | 'asc' | 'desc'); setOrdenacao(null); setPage(1); }}>
+            {ordenacao && <option value="coluna" hidden>Pela coluna</option>}
             <option value="default">Ordem padrão</option>
             <option value="asc">Apelido A–Z</option>
             <option value="desc">Apelido Z–A</option>

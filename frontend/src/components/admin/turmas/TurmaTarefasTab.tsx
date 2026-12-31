@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { useState } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
@@ -39,7 +40,8 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
   const [criando, setCriando] = useState(false);
   const [acao, setAcao] = useState<Acao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const filtros = { situacao, page, pageSize };
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`turma:${turmaId}:tarefas:ordem`);
+  const filtros = { situacao, page, pageSize, ...paramsDeOrdenacao(ordenacao) };
   const query = useCachedQuery(adminQueryKey('classes', escopo.empresaId, { turmaId, tarefas: filtros }), () => listarTarefas(turmaId, filtros));
   const resultado = query.data ?? { items: [], page: 1, pageSize, total: 0, totalPages: 0 };
   const concluir = (mensagem: string) => { setAcao(null); setCriando(false); setAviso(mensagem); query.refetch(); };
@@ -49,11 +51,11 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
       {aviso && <AdminFeedback>{aviso}</AdminFeedback>}
       <AdminDataGrid
         columns={[
-          { key: 'tarefa', label: 'Tarefa', render: (tarefa) => <div className="turma-tarefa-info">
+          { key: 'tarefa', label: 'Tarefa', ordenar: 'texto', render: (tarefa) => <div className="turma-tarefa-info">
             <button type="button" className="turma-link" onClick={() => setAcao({ tipo: 'acompanhar', tarefa })}>{tarefa.titulo}</button>
             <small>{tarefa.tipo === 'aula' ? 'Aula' : 'Jogo'}{tarefa.titulo_personalizado ? `: ${tarefa.alvo_nome}` : ''}</small>
           </div> },
-          { key: 'prazo', label: 'Prazo', render: (tarefa) => <div className="turma-tarefa-info">
+          { key: 'prazo', label: 'Prazo', ordenar: 'data', render: (tarefa) => <div className="turma-tarefa-info">
             <span>{formatarAbertura(tarefa.prazo)}</span>
             <small>{tarefa.situacao === 'agendada' ? `Começa ${formatarAbertura(tarefa.comeca_em)}` : rotuloSituacao(tarefa.situacao)}</small>
           </div> },
@@ -66,6 +68,8 @@ export function TurmaTarefasTab({ escopo, turmaId, ativa: turmaAtiva }: { escopo
         ]}
         rows={resultado.items}
         rowKey={(tarefa) => tarefa.id}
+        ordenacao={ordenacao}
+        onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }}
         loading={query.loading}
         error={query.error ? 'Não foi possível carregar as tarefas.' : undefined}
         onRetry={query.refetch}

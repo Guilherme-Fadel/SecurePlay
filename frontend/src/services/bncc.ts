@@ -20,8 +20,8 @@ export type DadosHabilidade = Partial<Omit<HabilidadeBncc, 'id'>>;
 /** Até 10 habilidades por aula ou por plano de aula (o backend confere de novo). */
 export const BNCC_POR_AULA = 10;
 
-export const listarHabilidades = async (busca: string, page: number, situacao: 'ativas' | 'todas' = 'ativas'): Promise<Pagina<HabilidadeBncc>> =>
-  (await api.get(BASE, { params: { ...(busca.trim() ? { busca: busca.trim() } : {}), page, situacao } })).data;
+export const listarHabilidades = async (busca: string, page: number, situacao: 'ativas' | 'todas' = 'ativas', ordenacao?: { coluna: string; direcao: 'asc' | 'desc' } | null): Promise<Pagina<HabilidadeBncc>> =>
+  (await api.get(BASE, { params: { ...(busca.trim() ? { busca: busca.trim() } : {}), page, situacao, ...(ordenacao ? { ordenar: ordenacao.coluna, direcao: ordenacao.direcao } : {}) } })).data;
 
 /** Catálogo (só ativas) para quem adapta o plano de aula da turma: professor, coordenação, direção. */
 export const criarHabilidade = async (dados: DadosHabilidade): Promise<HabilidadeBncc> => (await api.post(BASE, dados)).data;

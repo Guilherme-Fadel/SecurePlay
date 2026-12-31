@@ -82,7 +82,7 @@ function mudou(empresaId?: number) {
   invalidateAdminResources(empresaId, 'classes');
 }
 
-export async function listarTarefas(turmaId: number, filtros: { situacao?: FiltroTarefas; page?: number; pageSize?: number }): Promise<Paginado<TarefaResumo>> {
+export async function listarTarefas(turmaId: number, filtros: { situacao?: FiltroTarefas; page?: number; pageSize?: number; ordenar?: string; direcao?: 'asc' | 'desc' }): Promise<Paginado<TarefaResumo>> {
   return (await api.get(base(turmaId), { params: filtros })).data;
 }
 

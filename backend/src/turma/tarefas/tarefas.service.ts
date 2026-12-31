@@ -42,6 +42,7 @@ import {
   ListarTarefasDto,
 } from './tarefas.dto';
 import { TarefasAvisosService } from './tarefas-avisos.service';
+import { ordenacaoDaGrid } from '../../common/utils/ordenacao-grid';
 
 export type { OpcoesDeTarefa, TarefaResumo } from './tarefas-leitura';
 
@@ -94,13 +95,19 @@ export class TarefasService {
             status: 'aberta' as const,
             prazo: emAndamento ? MoreThan(agora) : LessThanOrEqual(agora),
           };
+    const pedida = ordenacaoDaGrid(filtros, {
+      tarefa: 'titulo',
+      prazo: 'prazo',
+    });
     const [tarefas, total] = await this.dataSource
       .getRepository(TurmaTarefa)
       .findAndCount({
         where,
-        order: emAndamento
-          ? { prazo: 'ASC', id: 'ASC' }
-          : { prazo: 'DESC', id: 'DESC' },
+        order: pedida
+          ? { [pedida.expressoes[0]]: pedida.direcao, id: pedida.direcao }
+          : emAndamento
+            ? { prazo: 'ASC', id: 'ASC' }
+            : { prazo: 'DESC', id: 'DESC' },
         skip: (page - 1) * pageSize,
         take: pageSize,
       });

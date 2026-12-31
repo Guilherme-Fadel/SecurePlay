@@ -1,3 +1,7 @@
+import {
+  aplicarOrdenacaoDaGrid,
+  ULTIMO_ACESSO_SQL,
+} from '../common/utils/ordenacao-grid';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityTarget, ObjectLiteral } from 'typeorm';
 import { Usuario } from '../usuario/usuario.entity';
@@ -20,6 +24,39 @@ export function platformPage(
   return Math.min(parsed, maximum);
 }
 
+/** Colunas que a grid da plataforma pode ordenar pelo cabeçalho, por lista (chaves iguais às do front). */
+function colunasOrdenaveis(resource: string): Record<string, string> {
+  const empresa = { company: 'company.nome' };
+  if (resource === 'users')
+    return {
+      ...empresa,
+      name: 'r.name',
+      nickname: 'r.nickname',
+      username: 'r.username',
+      email: 'r.email',
+      level: 'r.level',
+      acesso: ULTIMO_ACESSO_SQL('r'),
+      status: '(r.active = 0)',
+    };
+  if (resource === 'nicknames')
+    return { ...empresa, title: 'r.nickname_pending' };
+  if (resource === 'invitations')
+    return {
+      ...empresa,
+      title: 'r.email',
+      status:
+        'CASE WHEN r.revoked = :revoked THEN 2 WHEN r.expires_at <= :now THEN 1 WHEN r.uses >= r.max_uses THEN 3 ELSE 0 END',
+    };
+  if (resource === 'pilots')
+    return { ...empresa, title: 'r.objective', status: 'r.status' };
+  return {
+    ...empresa,
+    title: 'actor.name',
+    date: 'r.created_at',
+    ...(resource === 'audit-events' ? { detail: 'r.acao' } : {}),
+  };
+}
+
 @Injectable()
 export class PlatformRecordsService {
   constructor(@Inject('DATA_SOURCE') private readonly source: DataSource) {}
@@ -33,6 +70,8 @@ export class PlatformRecordsService {
       search?: string;
       status?: string;
       sort?: string;
+      ordenar?: string;
+      direcao?: string;
     },
   ) {
     const entities: Record<string, EntityTarget<ObjectLiteral>> = {
@@ -153,21 +192,30 @@ export class PlatformRecordsService {
         `(${[...searchFields, 'company.nome'].map((field) => `${field} LIKE :search ${CLAUSULA_ESCAPE_LIKE}`).join(' OR ')})`,
         { search: padraoLike(search) },
       );
-    const namedSort = filters.sort === 'asc' || filters.sort === 'desc';
-    const sortField = namedSort
-      ? resource === 'nicknames'
-        ? 'r.nickname_pending'
-        : resource === 'users'
-          ? 'r.name'
-          : resource === 'invitations'
-            ? 'r.email'
-            : resource === 'pilots'
-              ? 'r.objective'
-              : 'actor.name'
-      : 'r.id';
-    query
-      .orderBy(sortField, filters.sort === 'asc' ? 'ASC' : 'DESC')
-      .addOrderBy('r.id', 'DESC');
+    if (
+      !aplicarOrdenacaoDaGrid(
+        query,
+        filters,
+        colunasOrdenaveis(resource),
+        'r.id',
+      )
+    ) {
+      const namedSort = filters.sort === 'asc' || filters.sort === 'desc';
+      const sortField = namedSort
+        ? resource === 'nicknames'
+          ? 'r.nickname_pending'
+          : resource === 'users'
+            ? 'r.name'
+            : resource === 'invitations'
+              ? 'r.email'
+              : resource === 'pilots'
+                ? 'r.objective'
+                : 'actor.name'
+        : 'r.id';
+      query
+        .orderBy(sortField, filters.sort === 'asc' ? 'ASC' : 'DESC')
+        .addOrderBy('r.id', 'DESC');
+    }
     const [raw, total] = await Promise.all([
       query
         .clone()

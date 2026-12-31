@@ -87,8 +87,13 @@ function empresaPath(empresaId?: number) {
     : '/admin/empresa';
 }
 
+/** Ordenação pelo cabeçalho da grid (`ordenar` + `direcao`), quando escolhida. */
+function definirOrdenacao(params: URLSearchParams, options: { ordenar?: string; direcao?: string }) {
+  if (options.ordenar && options.direcao) { params.set('ordenar', options.ordenar); params.set('direcao', options.direcao); }
+}
+
 export async function listarUsuarios(
-  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma?: number | 'nenhuma' },
+  options: { page: number; pageSize?: number; search?: string; status?: 'active' | 'inactive' | 'management'; sort?: 'asc' | 'desc'; ordenar?: string; direcao?: string; papel?: 'user' | 'teacher' | 'coordinator' | 'admin' | 'support'; turma?: number | 'nenhuma' },
   empresaId?: number,
 ): Promise<UsuariosPaginados> {
   const params = new URLSearchParams({
@@ -98,6 +103,7 @@ export async function listarUsuarios(
   if (options.search?.trim()) params.set('search', options.search.trim());
   if (options.status) params.set('status', options.status);
   if (options.sort) params.set('sort', options.sort);
+  definirOrdenacao(params, options);
   if (options.papel) params.set('papel', options.papel);
   if (options.turma !== undefined) params.set('turma', String(options.turma));
   const response = await api.get(`${empresaPath(empresaId)}/usuarios?${params}`);
@@ -115,7 +121,7 @@ export async function obterResumoAdministrativo(empresaId?: number, platform = f
 }
 
 export async function listarApelidosPendentes(
-  options: { page: number; pageSize?: number; search?: string; sort?: 'default' | 'asc' | 'desc' },
+  options: { page: number; pageSize?: number; search?: string; sort?: 'default' | 'asc' | 'desc'; ordenar?: string; direcao?: string },
   empresaId?: number,
 ): Promise<ApelidosPendentesPaginados> {
   const params = new URLSearchParams({
@@ -124,6 +130,7 @@ export async function listarApelidosPendentes(
   });
   if (options.search?.trim()) params.set('search', options.search.trim());
   if (options.sort) params.set('sort', options.sort);
+  definirOrdenacao(params, options);
   const response = await api.get(`${empresaPath(empresaId)}/apelidos-pendentes?${params}`);
   return response.data;
 }
@@ -137,7 +144,7 @@ export interface ConvitesPaginados {
 }
 
 export async function listarConvites(
-  options: { page: number; pageSize?: number; search?: string; sort?: 'asc' | 'desc' },
+  options: { page: number; pageSize?: number; search?: string; sort?: 'asc' | 'desc'; ordenar?: string; direcao?: string },
   empresaId?: number,
 ): Promise<ConvitesPaginados> {
   const params = new URLSearchParams({
@@ -146,6 +153,7 @@ export async function listarConvites(
     sort: options.sort ?? 'desc',
   });
   if (options.search?.trim()) params.set('search', options.search.trim());
+  definirOrdenacao(params, options);
   const response = await api.get(`${empresaPath(empresaId)}/convites/paginados?${params}`);
   return response.data;
 }

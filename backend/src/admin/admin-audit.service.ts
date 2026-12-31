@@ -3,6 +3,10 @@ import { Brackets, DataSource, EntityManager } from 'typeorm';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
 import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { erroParaLog } from '../common/utils/erro-log';
+import {
+  aplicarOrdenacaoDaGrid,
+  type PedidoDeOrdenacao,
+} from '../common/utils/ordenacao-grid';
 
 export interface FiltrosAuditoria {
   acao?: string;
@@ -59,13 +63,24 @@ export class AdminAuditService {
     page = 1,
     pageSize = 25,
     filtros: FiltrosAuditoria = {},
+    ordenacao?: PedidoDeOrdenacao,
   ) {
     const safePage = Math.max(1, Math.floor(page));
     const safePageSize = Math.min(100, Math.max(1, Math.floor(pageSize)));
     const consulta = this.consultaDeEventos(empresaId, filtros);
+    if (
+      !aplicarOrdenacaoDaGrid(
+        consulta,
+        ordenacao,
+        { date: 'evento.created_at', actor: 'ator.name', event: 'evento.acao' },
+        'evento.id',
+        { vaziosNoFim: false },
+      )
+    )
+      consulta
+        .orderBy('evento.created_at', 'DESC')
+        .addOrderBy('evento.id', 'DESC');
     const [eventos, total] = await consulta
-      .orderBy('evento.created_at', 'DESC')
-      .addOrderBy('evento.id', 'DESC')
       .skip((safePage - 1) * safePageSize)
       .take(safePageSize)
       .getManyAndCount();

@@ -339,8 +339,8 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
       andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       addOrderBy: jest.fn().mockReturnThis(),
-      skip: jest.fn().mockReturnThis(),
-      take: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
       getManyAndCount: jest.fn().mockResolvedValue([[], 1]),
     };
     const service = new ConvitesService(
@@ -367,6 +367,59 @@ describe('ConvitesService.listarUsuariosPaginadosDaEmpresa', () => {
     await service.listarUsuariosPaginadosDaEmpresa(7, { sort: 'desc' });
     expect(query.orderBy).toHaveBeenCalledWith('usuario.name', 'DESC');
     expect(query.addOrderBy).toHaveBeenCalledWith('usuario.id', 'DESC');
+    expect(query.offset).toHaveBeenCalledWith(0);
+    expect(query.limit).toHaveBeenCalledWith(25);
+  });
+
+  it('ordena pelo cabeçalho da grid só com colunas da lista branca', async () => {
+    const query = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+    };
+    const service = new ConvitesService(
+      {} as never,
+      { createQueryBuilder: jest.fn().mockReturnValue(query) } as never,
+      {} as never,
+      {} as never,
+      { registrar: jest.fn() } as never,
+      { emit: jest.fn() } as never,
+      {} as never,
+    );
+
+    await service.listarUsuariosPaginadosDaEmpresa(7, {
+      ordenar: 'level',
+      direcao: 'desc',
+    });
+    // Sem nível no fim; depois o maior nível primeiro e o id como desempate.
+    expect(query.orderBy).toHaveBeenLastCalledWith(
+      '(usuario.level) IS NULL',
+      'ASC',
+    );
+    expect(query.addOrderBy.mock.calls.slice(-2)).toEqual([
+      ['usuario.level', 'DESC'],
+      ['usuario.id', 'DESC'],
+    ]);
+
+    await service.listarUsuariosPaginadosDaEmpresa(7, {
+      ordenar: 'acesso',
+      direcao: 'asc',
+    });
+    expect(query.addOrderBy).toHaveBeenCalledWith(
+      expect.stringContaining('GREATEST(COALESCE(usuario.last_seen_at'),
+      'ASC',
+    );
+
+    // Coluna fora da lista (ou SQL disfarçado) cai na ordem padrão por nome.
+    await service.listarUsuariosPaginadosDaEmpresa(7, {
+      ordenar: 'name; DROP TABLE usuario',
+      direcao: 'desc',
+    });
+    expect(query.orderBy).toHaveBeenLastCalledWith('usuario.name', 'ASC');
   });
 });
 
@@ -452,7 +505,7 @@ describe('ConvitesService.listarPaginadosDaEmpresa', () => {
       {} as never,
       { registrar: jest.fn() } as never,
       { emit: jest.fn() } as never,
-      {} as never,
+      {},
     );
 
     await service.listarPaginadosDaEmpresa(8, { search: 'a_b%' });
@@ -505,101 +558,118 @@ describe('ConvitesService.listarPaginadosDaEmpresa', () => {
 });
 
 describe('ConvitesService.obterResumoAdministrativoDaEmpresa', () => {
-  it.each([7, undefined])('retorna indicadores no escopo solicitado: %s', async (empresaId) => {
-    const nicknameQuery = {
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      getCount: jest.fn().mockResolvedValue(3),
-    };
-    const inviteQuery = {
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      getCount: jest.fn().mockResolvedValue(4),
-    };
-    const participationQuery = {
-      select: jest.fn().mockReturnThis(),
-      addSelect: jest.fn().mockReturnThis(),
-      setParameter: jest.fn().mockReturnThis(),
-      groupBy: jest.fn().mockReturnThis(),
-      getRawMany: jest.fn().mockResolvedValue([]),
-      from: jest.fn().mockReturnThis(),
-      innerJoin: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      getRawOne: jest.fn().mockResolvedValue({ total: '5', aulasConcluidas: '18', alunosRecentes: '2' }),
-    };
-    const userRepository = {
-      count: jest
-        .fn()
-        .mockResolvedValueOnce(12)
-        .mockResolvedValueOnce(10)
-        .mockResolvedValueOnce(2),
-      createQueryBuilder: jest.fn().mockReturnValue(nicknameQuery),
-    };
-    const service = new ConvitesService(
-      { createQueryBuilder: jest.fn().mockReturnValue(inviteQuery) } as never,
-      userRepository as never,
-      {} as never,
-      {} as never,
-      { registrar: jest.fn() } as never,
-      { emit: jest.fn() } as never,
-      {
-        createQueryBuilder: jest.fn().mockReturnValue(participationQuery),
-        getRepository: jest.fn().mockReturnValue({ count: jest.fn().mockResolvedValue(3) }),
-      } as never,
-    );
+  it.each([7, undefined])(
+    'retorna indicadores no escopo solicitado: %s',
+    async (empresaId) => {
+      const nicknameQuery = {
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getCount: jest.fn().mockResolvedValue(3),
+      };
+      const inviteQuery = {
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getCount: jest.fn().mockResolvedValue(4),
+      };
+      const participationQuery = {
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        setParameter: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([]),
+        from: jest.fn().mockReturnThis(),
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue({
+          total: '5',
+          aulasConcluidas: '18',
+          alunosRecentes: '2',
+        }),
+      };
+      const userRepository = {
+        count: jest
+          .fn()
+          .mockResolvedValueOnce(12)
+          .mockResolvedValueOnce(10)
+          .mockResolvedValueOnce(2),
+        createQueryBuilder: jest.fn().mockReturnValue(nicknameQuery),
+      };
+      const service = new ConvitesService(
+        { createQueryBuilder: jest.fn().mockReturnValue(inviteQuery) } as never,
+        userRepository as never,
+        {} as never,
+        {} as never,
+        { registrar: jest.fn() } as never,
+        { emit: jest.fn() } as never,
+        {
+          createQueryBuilder: jest.fn().mockReturnValue(participationQuery),
+          getRepository: jest
+            .fn()
+            .mockReturnValue({ count: jest.fn().mockResolvedValue(3) }),
+        } as never,
+      );
 
-    await expect(
-      empresaId === undefined ? service.obterResumoAdministrativoDaPlataforma() : service.obterResumoAdministrativoDaEmpresa(empresaId),
-    ).resolves.toEqual({
-      usuariosAtivos: 12,
-      alunosAtivos: 10,
-      usuariosInativos: 2,
-      apelidosPendentes: 3,
-      convitesAtivos: 4,
-      alunosComAulaConcluida: 5,
-      aulasConcluidas: 18,
-      alunosComConclusaoRecente: 2,
-      conclusoesPorDia: expect.arrayContaining([expect.objectContaining({ total: 0 })]),
-      atualizadoEm: expect.any(String),
-      ...(empresaId === undefined ? { empresasTotal: 3 } : {}),
-    });
-    expect(userRepository.count).toHaveBeenNthCalledWith(2, {
-      where: { ...(empresaId === undefined ? {} : { empresa_id: empresaId }), role: Role.USER, active: true },
-    });
-    expect(participationQuery.select).toHaveBeenCalledWith(
-      'COUNT(DISTINCT usuarioAula.usuario_id)',
-      'total',
-    );
-    expect(participationQuery.from).toHaveBeenCalledWith(
-      UsuarioAula,
-      'usuarioAula',
-    );
-    expect(participationQuery.innerJoin).toHaveBeenCalledWith(
-      Usuario,
-      'usuario',
-      'usuario.id = usuarioAula.usuario_id',
-    );
-    expect(participationQuery.where).toHaveBeenCalledWith(
-      empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
-      { empresaId },
-    );
-    expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
-      1,
-      'usuario.role = :role',
-      { role: Role.USER },
-    );
-    expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
-      2,
-      'usuario.active = :active',
-      { active: true },
-    );
-    expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
-      3,
-      'usuarioAula.completed = :completed',
-      { completed: true },
-    );
-  });
+      await expect(
+        empresaId === undefined
+          ? service.obterResumoAdministrativoDaPlataforma()
+          : service.obterResumoAdministrativoDaEmpresa(empresaId),
+      ).resolves.toEqual({
+        usuariosAtivos: 12,
+        alunosAtivos: 10,
+        usuariosInativos: 2,
+        apelidosPendentes: 3,
+        convitesAtivos: 4,
+        alunosComAulaConcluida: 5,
+        aulasConcluidas: 18,
+        alunosComConclusaoRecente: 2,
+        conclusoesPorDia: expect.arrayContaining([
+          expect.objectContaining({ total: 0 }),
+        ]),
+        atualizadoEm: expect.any(String),
+        ...(empresaId === undefined ? { empresasTotal: 3 } : {}),
+      });
+      expect(userRepository.count).toHaveBeenNthCalledWith(2, {
+        where: {
+          ...(empresaId === undefined ? {} : { empresa_id: empresaId }),
+          role: Role.USER,
+          active: true,
+        },
+      });
+      expect(participationQuery.select).toHaveBeenCalledWith(
+        'COUNT(DISTINCT usuarioAula.usuario_id)',
+        'total',
+      );
+      expect(participationQuery.from).toHaveBeenCalledWith(
+        UsuarioAula,
+        'usuarioAula',
+      );
+      expect(participationQuery.innerJoin).toHaveBeenCalledWith(
+        Usuario,
+        'usuario',
+        'usuario.id = usuarioAula.usuario_id',
+      );
+      expect(participationQuery.where).toHaveBeenCalledWith(
+        empresaId === undefined ? '1 = 1' : 'usuario.empresa_id = :empresaId',
+        { empresaId },
+      );
+      expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
+        1,
+        'usuario.role = :role',
+        { role: Role.USER },
+      );
+      expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
+        2,
+        'usuario.active = :active',
+        { active: true },
+      );
+      expect(participationQuery.andWhere).toHaveBeenNthCalledWith(
+        3,
+        'usuarioAula.completed = :completed',
+        { completed: true },
+      );
+    },
+  );
 });
 
 describe('ConvitesService.emitirLinkRedefinicaoAluno', () => {

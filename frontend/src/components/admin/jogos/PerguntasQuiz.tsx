@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppInput } from '@/components/ui/forms/AppInput';
 import { AppSelect } from '@/components/ui/forms/AppSelect';
@@ -13,7 +14,7 @@ const vazio = (desafio?: DesafioResumo): Rascunho => ({ challenge_id: String(des
 export function PerguntasQuiz() {
   const [desafios, setDesafios] = useState<DesafioResumo[]>([]);
   const [filtro, setFiltro] = useState('');
-  const carregar = useCallback((busca: string, page: number) => listarPerguntas(busca, page, filtro ? Number(filtro) : undefined), [filtro]);
+  const carregar = useCallback((busca: string, page: number, ordenacao: OrdenacaoGrid | null) => listarPerguntas(busca, page, filtro ? Number(filtro) : undefined, ordenacao), [filtro]);
   const lista = useConteudo(carregar);
   const [form, setForm] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function PerguntasQuiz() {
     <Campo rotulo="Explicação mostrada depois da resposta" largo><textarea className="app-text-input collectible-textarea" rows={2} maxLength={500} value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} /></Campo>
   </FormularioBase>;
 
-  return <ConteudoLista rotulo="perguntas" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage}
+  return <ConteudoLista rotulo="perguntas" ordenacao={lista.ordenacao} onOrdenacao={lista.setOrdenacao} dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage}
     onNovo={() => setForm(vazio(desafios[0]))}
     extra={<AppSelect aria-label="Filtrar por desafio" value={filtro} onChange={(e) => { setFiltro(e.target.value); lista.setPage(1); }}><option value="">Todos os desafios</option>{desafios.map((d) => <option key={d.id} value={String(d.id)}>{d.title}</option>)}</AppSelect>}
     titulo={(p: Pergunta) => p.text}

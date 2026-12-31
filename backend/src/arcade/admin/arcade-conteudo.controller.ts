@@ -37,12 +37,15 @@ export class ArcadeConteudoController {
     @Query('desafioId') desafioId?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.service.listarPerguntas(
       q,
       num(desafioId),
       num(page),
       num(pageSize),
+      { ordenar, direcao },
     );
   }
 
@@ -69,8 +72,13 @@ export class ArcadeConteudoController {
     @Query('q') q?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
-    return this.service.listarAmostras(q, num(page), num(pageSize));
+    return this.service.listarAmostras(q, num(page), num(pageSize), {
+      ordenar,
+      direcao,
+    });
   }
 
   @Post('phishing')
@@ -91,8 +99,13 @@ export class ArcadeConteudoController {
     @Query('q') q?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
-    return this.service.listarItens(q, num(page), num(pageSize));
+    return this.service.listarItens(q, num(page), num(pageSize), {
+      ordenar,
+      direcao,
+    });
   }
 
   @Post('dados')

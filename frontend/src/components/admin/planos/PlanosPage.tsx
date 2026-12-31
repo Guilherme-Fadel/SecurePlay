@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Pencil, Plus } from 'lucide-react';
 import { AdminPageHeader, AdminListToolbar } from '@/components/admin/AdminListLayout';
-import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
+import { AdminDataGrid, type AdminDataGridColumn, type OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { AdminFeedback } from '@/components/admin/console/AdminFeedback';
 import { AdminAcoesMenu } from '@/components/admin/AdminAcoesMenu';
@@ -39,7 +39,7 @@ export function PlanosPage({ gestao }: { gestao: boolean }) {
   const [de, setDe] = useState<'meus' | 'escola'>('meus');
   const [aviso, setAviso] = useState<{ erro: boolean; texto: string } | null>(null);
   const [selecionado, setSelecionado] = useState<number | null>(null);
-  const carregar = useCallback((busca: string, page: number) => listarPlanos({ tipo, de, busca, page }), [tipo, de]);
+  const carregar = useCallback((busca: string, page: number, ordenacao: OrdenacaoGrid | null) => listarPlanos({ tipo, de, busca, page, ordenacao }), [tipo, de]);
   const lista = useConteudo(carregar);
   const texto = TEXTO[tipo];
 
@@ -64,10 +64,10 @@ export function PlanosPage({ gestao }: { gestao: boolean }) {
 
   const columns: AdminDataGridColumn<PlanoResumo>[] = [
     { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (p) => <Link className="admin-grid-icon-action" to={planoPath(p.id)} aria-label={`${p.meu ? 'Editar' : 'Abrir'} ${p.titulo}`} title={p.meu ? 'Editar' : 'Abrir'}><Pencil size={16} aria-hidden="true" /></Link> },
-    { key: 'plano', label: 'Plano', render: (p) => <><strong>{p.titulo}</strong><small>{p.aula ? `${p.modulo.titulo} · ${p.aula.titulo}` : p.modulo.titulo}</small></> },
-    ...(de === 'escola' ? [{ key: 'autor', label: 'Escrito por', render: (p: PlanoResumo) => (p.meu ? 'Você' : p.autor?.nome ?? 'Conta removida') }] : []),
-    { key: 'turmas', label: 'Turmas', render: (p) => <span className={`admin-user-status ${p.turmas ? 'is-active' : 'is-inactive'}`}>{p.turmas ? (p.turmas === 1 ? '1 turma' : `${p.turmas} turmas`) : 'Sem turma'}</span> },
-    { key: 'data', label: 'Atualizado', render: (p) => dataBr(p.updated_at) },
+    { key: 'plano', label: 'Plano', ordenar: 'texto', render: (p) => <><strong>{p.titulo}</strong><small>{p.aula ? `${p.modulo.titulo} · ${p.aula.titulo}` : p.modulo.titulo}</small></> },
+    ...(de === 'escola' ? [{ key: 'autor', label: 'Escrito por', ordenar: 'texto' as const, render: (p: PlanoResumo) => (p.meu ? 'Você' : p.autor?.nome ?? 'Conta removida') }] : []),
+    { key: 'turmas', label: 'Turmas', ordenar: 'numero', render: (p) => <span className={`admin-user-status ${p.turmas ? 'is-active' : 'is-inactive'}`}>{p.turmas ? (p.turmas === 1 ? '1 turma' : `${p.turmas} turmas`) : 'Sem turma'}</span> },
+    { key: 'data', label: 'Atualizado', ordenar: 'data', render: (p) => dataBr(p.updated_at) },
     { key: 'acoes', label: 'Ações', className: 'admin-acoes-celula', render: (p) => <AdminAcoesMenu rotulo={`Ações de ${p.titulo}`} acoes={[
       { chave: 'abrir', rotulo: p.meu ? 'Editar' : 'Abrir', to: planoPath(p.id) },
       p.meu && { chave: 'turmas', rotulo: 'Turmas vinculadas', to: `${planoPath(p.id)}#turmas` },
@@ -91,6 +91,8 @@ export function PlanosPage({ gestao }: { gestao: boolean }) {
       selectedKey={selecionado}
       onSelectRow={(p) => setSelecionado(p.id)}
       onOpenRow={(p) => navigate(planoPath(p.id))}
+      ordenacao={lista.ordenacao}
+      onOrdenacaoChange={lista.setOrdenacao}
       loading={!lista.erro && !lista.dados}
       error={lista.erro ? 'Não foi possível carregar os planos. Tente novamente.' : undefined}
       onRetry={lista.recarregar}

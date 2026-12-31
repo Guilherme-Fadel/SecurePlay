@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from 'react';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { Megaphone, UserPlus } from 'lucide-react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
@@ -104,7 +105,8 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
   const pequena = useTelaPequena();
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const filtros = { page, pageSize, busca: buscaAdiada.trim() || undefined };
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`turma:${turmaId}:alunos:ordem`);
+  const filtros = { page, pageSize, busca: buscaAdiada.trim() || undefined, ...paramsDeOrdenacao(ordenacao) };
   // A7: coordenação vê os alunos e avisa a turma, sem gerir acessos; suporte só consulta.
   const estrutura = podeEstrutura(escopo);
   const gerirAlunos = podeGerirAlunos(escopo);
@@ -130,9 +132,9 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
       {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
       <AdminDataGrid
         columns={[
-          { key: 'nome', label: 'Aluno', render: (aluno) => aluno.name },
-          { key: 'apelido', label: 'Apelido', render: (aluno) => aluno.nickname ?? '—' },
-          { key: 'entrada', label: 'Na turma desde', render: (aluno) => dataCurta(aluno.entrou_em) },
+          { key: 'nome', label: 'Aluno', ordenar: 'texto', render: (aluno) => aluno.name },
+          { key: 'apelido', label: 'Apelido', ordenar: 'texto', render: (aluno) => aluno.nickname ?? '—' },
+          { key: 'entrada', label: 'Na turma desde', ordenar: 'data', render: (aluno) => dataCurta(aluno.entrou_em) },
           { key: 'acoes', label: 'Ações', className: 'admin-grid-icon-column', render: (aluno: AlunoDaTurma) => <AdminAcoesMenu rotulo={aluno.name} acoes={[
             { chave: 'atividade', rotulo: 'Atividade', onSelect: () => setAtividade(aluno) },
             { chave: 'certificados', rotulo: 'Certificados', onSelect: () => setCertificados(aluno) },
@@ -143,6 +145,8 @@ export function TurmaAlunosTab({ escopo, turmaId, turmaNome, ativa }: { escopo: 
         ]}
         rows={resultado.items}
         rowKey={(aluno) => aluno.id}
+        ordenacao={ordenacao}
+        onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }}
         loading={query.loading}
         error={query.error ? 'Não foi possível carregar os alunos.' : undefined}
         onRetry={query.refetch}

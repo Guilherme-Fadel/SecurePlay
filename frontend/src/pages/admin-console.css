@@ -198,6 +198,18 @@ html[data-admin-console='true'] body { min-width: 320px; overflow: hidden; }
 .admin-data-grid-table-wrap { min-width: 100%; }
 .admin-data-grid-table { width: 100%; border-collapse: collapse; text-align: left; }
 .admin-data-grid-table th { position: sticky; top: 0; z-index: 1; height: 40px; padding: 0 15px; color: var(--admin-console-muted); border-bottom: 1px solid var(--admin-console-border); background: var(--admin-console-soft); font-size: 10px; font-weight: 600; }
+.admin-data-grid-table th.is-sortable { padding: 0; }
+.admin-data-grid-sort { display: flex; align-items: center; gap: 6px; width: 100%; height: 100%; min-height: inherit; padding: 0 15px; border: 0; color: inherit; background: transparent; font: inherit; text-align: inherit; cursor: pointer; }
+.admin-data-grid-sort:hover, .admin-data-grid-sort.is-asc, .admin-data-grid-sort.is-desc { color: var(--admin-console-text, inherit); }
+.admin-data-grid-sort > span { font: inherit; line-height: 1.25; }
+.admin-data-grid-sort:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.admin-data-grid-sort-mark { display: inline-grid; gap: 2px; flex: none; }
+.admin-data-grid-sort-mark::before, .admin-data-grid-sort-mark::after { content: ''; width: 0; height: 0; border-inline: 4px solid transparent; opacity: .35; }
+.admin-data-grid-sort-mark::before { border-bottom: 4px solid currentColor; }
+.admin-data-grid-sort-mark::after { border-top: 4px solid currentColor; }
+.admin-data-grid-sort:hover .admin-data-grid-sort-mark::before, .admin-data-grid-sort:hover .admin-data-grid-sort-mark::after { opacity: .6; }
+.admin-data-grid-sort.is-asc .admin-data-grid-sort-mark::before, .admin-data-grid-sort.is-desc .admin-data-grid-sort-mark::after { opacity: 1; color: var(--primary); }
+.admin-data-grid-sort.is-asc .admin-data-grid-sort-mark::after, .admin-data-grid-sort.is-desc .admin-data-grid-sort-mark::before { opacity: .2; }
 .admin-data-grid-table td { height: 52px; padding: 10px 15px; border-bottom: 1px solid var(--admin-console-border); font-size: 13px; vertical-align: middle; overflow-wrap: anywhere; }
 .admin-data-grid-table td > strong, .admin-data-grid-table td > small { display: block; line-height: 1.4; }
 .admin-data-grid-table td > small { margin-top: 4px; color: var(--admin-console-muted); font-size: 12px; }

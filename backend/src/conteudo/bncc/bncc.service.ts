@@ -9,6 +9,7 @@ import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../../common/utils/like';
 import { AuditoriaAulas } from '../admin-aulas/admin-aulas.suporte';
 import { BnccHabilidade } from './bncc-habilidade.entity';
 import { HabilidadeDto, ListarHabilidadesDto } from './bncc.dto';
+import { aplicarOrdenacaoDaGrid } from '../../common/utils/ordenacao-grid';
 import { BNCC_LIMITES, limparHabilidade, termoDeBusca } from './bncc.regras';
 
 export interface HabilidadeResumo {
@@ -58,11 +59,23 @@ export class BnccService {
         `(h.codigo LIKE :termo ${CLAUSULA_ESCAPE_LIKE} OR h.descricao LIKE :termo ${CLAUSULA_ESCAPE_LIKE} OR h.eixo LIKE :termo ${CLAUSULA_ESCAPE_LIKE})`,
         { termo: padraoLike(termo) },
       );
+    // CG2 antes de CG10: códigos curtos primeiro, depois a ordem do texto.
+    if (
+      !aplicarOrdenacaoDaGrid(
+        consulta,
+        filtros,
+        {
+          item: ['CHAR_LENGTH(h.codigo)', 'h.codigo'],
+          status: '(h.ativo = 0)',
+        },
+        'h.id',
+      )
+    )
+      consulta
+        .addSelect('CHAR_LENGTH(h.codigo)', 'tamanho_codigo')
+        .orderBy('tamanho_codigo', 'ASC')
+        .addOrderBy('h.codigo', 'ASC');
     const [itens, total] = await consulta
-      // CG2 antes de CG10: códigos curtos primeiro, depois a ordem do texto.
-      .addSelect('CHAR_LENGTH(h.codigo)', 'tamanho_codigo')
-      .orderBy('tamanho_codigo', 'ASC')
-      .addOrderBy('h.codigo', 'ASC')
       .skip((pagina - 1) * BNCC_LIMITES.pagina)
       .take(BNCC_LIMITES.pagina)
       .getManyAndCount();

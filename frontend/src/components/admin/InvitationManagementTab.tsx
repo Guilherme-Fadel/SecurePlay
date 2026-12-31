@@ -20,6 +20,7 @@ import { useNotebookLayout } from '@/hooks/useNotebookLayout';
 import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import { normalizeAdminListFilters } from '@/hooks/useAdminListFilters';
+import { useOrdenacaoDaGrid, paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 
 interface InvitationManagementTabProps {
@@ -114,7 +115,8 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
     closeButtonRef.current?.focus();
   }, [linkGerado]);
 
-  const filters = { page, pageSize, search: deferredSearch, sort };
+  const [ordenacao, setOrdenacao] = useOrdenacaoDaGrid(`${sessionKey}:ordem`);
+  const filters = { page, pageSize, search: deferredSearch, sort, ...paramsDeOrdenacao(ordenacao) };
   const query = useCachedQuery(adminQueryKey('invitations', empresaId, filters), () => listarConvites(filters, empresaId), { enabled: mode !== 'new' && restoredKey === sessionKey });
   const turmas = useCachedQuery(adminQueryKey('classes', empresaId, { convite: true }), () => listarTurmas({ situacao: 'ativa', pageSize: 100 }, empresaId), { enabled: mode !== 'list' && papel === 'user' && (user?.role !== 'platform_admin' || Boolean(empresaId)) });
   const result = query.data ?? emptyResult;
@@ -171,8 +173,8 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
   };
   const ativos = useMemo(() => result.items.filter((convite) => convite.status === 'ativo').length, [result.items]);
   const columns: AdminDataGridColumn<ConvitesPaginados['items'][number]>[] = [
-    { key: 'recipient', label: 'Destinatário', render: (convite) => <><strong>{convite.email ?? (convite.registration_mode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa')}{rotuloDoPapel(convite.role) ? ` · ${rotuloDoPapel(convite.role)}` : ''}</strong><small>Expira em {formatDate(convite.expires_at)} · {convite.uses}/{convite.max_uses} usos</small></> },
-    { key: 'status', label: 'Situação', render: (convite) => <span className={`admin-invite-status is-${convite.status}`}>{STATUS_CONVITE[convite.status]}</span> },
+    { key: 'recipient', label: 'Destinatário', ordenar: 'texto', render: (convite) => <><strong>{convite.email ?? (convite.registration_mode === 'school_student' ? 'Convite escolar individual' : 'Link aberto para a empresa')}{rotuloDoPapel(convite.role) ? ` · ${rotuloDoPapel(convite.role)}` : ''}</strong><small>Expira em {formatDate(convite.expires_at)} · {convite.uses}/{convite.max_uses} usos</small></> },
+    { key: 'status', label: 'Situação', ordenar: 'texto', render: (convite) => <span className={`admin-invite-status is-${convite.status}`}>{STATUS_CONVITE[convite.status]}</span> },
     ...(somenteLeitura ? [] : [{ key: 'actions', label: 'Revogar', className: 'admin-grid-icon-column', render: (convite: ConvitesPaginados['items'][number]) => convite.status === 'ativo' ? <button type="button" className="admin-grid-icon-action" aria-label={`Revogar convite ${convite.id}`} title="Revogar convite" disabled={revoking === convite.id} onClick={() => void revogar(convite.id)}><Trash2 size={16} aria-hidden="true" /></button> : null }]),
   ];
 
@@ -195,7 +197,7 @@ export function InvitationManagementTab({ empresaId: initialCompanyId, selectCom
           {!consoleMode && <AppButton type="submit" disabled={creating || (user?.role === 'platform_admin' && !empresaId)} icon={<Link2 size={16} />}>{creating ? 'Gerando...' : 'Gerar convite'}</AppButton>}
         </form>
       </FormCard>}
-      {mode !== 'new' && <AdminDataGrid className="admin-invites-card" columns={columns} rows={result.items} rowKey={(convite) => convite.id} loading={loading} error={loadError ? 'Não foi possível carregar os convites.' : undefined} onRetry={query.refetch} empty={deferredSearch ? 'Nenhum convite corresponde à busca.' : 'Nenhum convite criado ainda.'} toolbar={<AdminListToolbar actions={mode === 'list' ? headerActions : undefined}><AppSearchInput label="Buscar convites" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por e-mail" /><AppSelect aria-label="Ordenar convites por data" value={sort} onChange={(event) => { setSort(event.target.value as 'asc' | 'desc'); setPage(1); }}><option value="desc">Mais recentes</option><option value="asc">Mais antigos</option></AppSelect>{!consoleMode && <span className="admin-invites-total" aria-label="Total de convites">{loading || loadError ? '—' : `${result.total} ${result.total === 1 ? 'convite' : 'convites'}`}</span>}</AdminListToolbar>} footer={!loading && !loadError ? consoleMode
+      {mode !== 'new' && <AdminDataGrid className="admin-invites-card" ordenacao={ordenacao} onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }} columns={columns} rows={result.items} rowKey={(convite) => convite.id} loading={loading} error={loadError ? 'Não foi possível carregar os convites.' : undefined} onRetry={query.refetch} empty={deferredSearch ? 'Nenhum convite corresponde à busca.' : 'Nenhum convite criado ainda.'} toolbar={<AdminListToolbar actions={mode === 'list' ? headerActions : undefined}><AppSearchInput label="Buscar convites" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por e-mail" /><AppSelect aria-label="Ordenar convites por data" value={ordenacao ? 'coluna' : sort} onChange={(event) => { setSort(event.target.value === 'asc' ? 'asc' : 'desc'); setOrdenacao(null); setPage(1); }}>{ordenacao && <option value="coluna" hidden>Pela coluna</option>}<option value="desc">Mais recentes</option><option value="asc">Mais antigos</option></AppSelect>{!consoleMode && <span className="admin-invites-total" aria-label="Total de convites">{loading || loadError ? '—' : `${result.total} ${result.total === 1 ? 'convite' : 'convites'}`}</span>}</AdminListToolbar>} footer={!loading && !loadError ? consoleMode
         ? <AdminGridPagination page={page} pageSize={recordsPerPage} total={result.total} totalPages={result.totalPages} ariaLabel="Paginação de convites" onPageChange={setPage} onPageSizeChange={(size) => { setRecordsPerPage(size); setPage(1); }} />
         : <AdminPagination page={page} totalPages={result.totalPages} ariaLabel="Paginação de convites" disabled={loading} adjacentButtons onPageChange={setPage} /> : null} />}
     </div>

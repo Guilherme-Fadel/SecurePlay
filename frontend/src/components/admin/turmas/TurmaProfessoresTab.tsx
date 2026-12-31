@@ -46,8 +46,8 @@ export function TurmaProfessoresTab({ escopo, turmaId, ativa: turmaAtiva }: { es
       {erro && <AdminFeedback variant="error">{erro}</AdminFeedback>}
       <AdminDataGrid
         columns={[
-          { key: 'nome', label: 'Professor', render: (professor) => professor.name },
-          { key: 'email', label: 'E-mail', render: (professor) => professor.email },
+          { key: 'nome', label: 'Professor', ordenar: 'texto', valorOrdenacao: (professor) => professor.name, render: (professor) => professor.name },
+          { key: 'email', label: 'E-mail', ordenar: 'texto', valorOrdenacao: (professor) => professor.email, render: (professor) => professor.email },
           ...(edita ? [{ key: 'acoes', label: 'Desvincular', className: 'admin-grid-icon-column', render: (professor: ProfessorDaTurma) => <button type="button" className="admin-grid-icon-action" aria-label={`Desvincular ${professor.name}`} title="Desvincular" disabled={!ativa || ocupado} onClick={() => setRemover(professor)}><UserMinus size={16} aria-hidden="true" /></button> }] : []),
         ]}
         rows={vinculados.data ?? []}

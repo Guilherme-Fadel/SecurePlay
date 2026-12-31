@@ -21,9 +21,10 @@ function ConsoleGridFixture() {
     status: index % 2 === 0 ? 'Ativo' : 'Pendente',
   }));
   const columns: AdminDataGridColumn<FixtureRow>[] = [
-    { key: 'name', label: source === 'usuarios' ? 'Nome' : 'Evento', render: (row) => row.name },
-    { key: 'detail', label: source === 'usuarios' ? 'Perfil' : 'Resumo', render: (row) => row.detail },
-    { key: 'status', label: 'Estado', render: (row) => row.status },
+    { key: 'id', label: 'Código', ordenar: 'numero', valorOrdenacao: (row) => row.id, render: (row) => row.id },
+    { key: 'name', label: source === 'usuarios' ? 'Nome' : 'Evento', ordenar: 'texto', valorOrdenacao: (row) => row.name, render: (row) => row.name },
+    { key: 'detail', label: source === 'usuarios' ? 'Perfil' : 'Resumo', ordenar: 'texto', valorOrdenacao: (row) => row.detail, render: (row) => row.detail },
+    { key: 'status', label: 'Estado', ordenar: 'texto', valorOrdenacao: (row) => row.status, render: (row) => row.status },
   ];
 
   return (

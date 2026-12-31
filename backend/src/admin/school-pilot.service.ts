@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsOrder } from 'typeorm';
 import { Role } from '../auth/roles.enum';
 import { Empresa } from '../empresa/empresa.entity';
 import { Usuario } from '../usuario/usuario.entity';
@@ -12,6 +12,10 @@ import { AdminAuditEvent } from './entities/admin-audit-event.entity';
 import { SchoolPilot, SchoolPilotStatus } from './entities/school-pilot.entity';
 import { SaveSchoolPilotDto } from './dto/school-pilot.dto';
 import { CLAUSULA_ESCAPE_LIKE, padraoLike } from '../common/utils/like';
+import {
+  ordenacaoDaGrid,
+  type PedidoDeOrdenacao,
+} from '../common/utils/ordenacao-grid';
 
 type SchoolPilotView = {
   id: number;
@@ -34,6 +38,20 @@ type SchoolPilotView = {
   updatedAt: string;
 };
 
+/** Ordem da lista de pilotos: a coluna pedida no cabeçalho da grid ou os mais novos primeiro. */
+function ordemDosPilotos(
+  ordenacao?: PedidoDeOrdenacao,
+): FindOptionsOrder<SchoolPilot> {
+  const pedida = ordenacaoDaGrid(ordenacao, {
+    objective: 'objective',
+    status: 'status',
+    dates: 'start_date',
+    next: 'next_weekly_meeting_at',
+  });
+  if (!pedida) return { created_at: 'DESC', id: 'DESC' };
+  return { [pedida.expressoes[0]]: pedida.direcao, id: pedida.direcao };
+}
+
 @Injectable()
 export class SchoolPilotService {
   constructor(@Inject('DATA_SOURCE') private readonly dataSource: DataSource) {}
@@ -47,7 +65,7 @@ export class SchoolPilotService {
     return this.toView(pilot);
   }
 
-  async listPage(empresaId: number, page = 1) {
+  async listPage(empresaId: number, page = 1, ordenacao?: PedidoDeOrdenacao) {
     await this.requireCompany(this.dataSource.manager, empresaId);
     const safePage = Number.isSafeInteger(page) && page > 0 ? page : 1;
     if (!Number.isSafeInteger((safePage - 1) * 25))
@@ -57,7 +75,7 @@ export class SchoolPilotService {
       .findAndCount({
         where: { empresa_id: empresaId },
         relations: ['contact_admin'],
-        order: { created_at: 'DESC', id: 'DESC' },
+        order: ordemDosPilotos(ordenacao),
         skip: (safePage - 1) * 25,
         take: 25,
       });

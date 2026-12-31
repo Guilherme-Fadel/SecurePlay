@@ -19,6 +19,8 @@ export class PlatformRecordsController {
       search?: string;
       status?: string;
       sort?: string;
+      ordenar?: string;
+      direcao?: string;
     },
   ) {
     return this.records.list(resource, query);

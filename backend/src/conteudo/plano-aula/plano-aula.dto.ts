@@ -13,12 +13,13 @@ import {
   Min,
 } from 'class-validator';
 import { MATERIAL_TIPOS } from './plano-aula.contrato';
+import { OrdenacaoGridDto } from '../../common/validators/ordenacao-grid.dto';
 
 export const TIPOS_PLANO = ['modulo', 'aula'] as const;
 export type TipoPlano = (typeof TIPOS_PLANO)[number];
 export const TITULO_PLANO_MAX = 120;
 
-export class ListarPlanosDto {
+export class ListarPlanosDto extends OrdenacaoGridDto {
   @IsOptional()
   @IsIn(TIPOS_PLANO)
   tipo?: TipoPlano;

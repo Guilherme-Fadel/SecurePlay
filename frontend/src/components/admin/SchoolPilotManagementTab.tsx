@@ -30,7 +30,8 @@ import {
   AdminPageHeader,
   AdminPagination,
 } from '@/components/admin/AdminListLayout';
-import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
+import { AdminDataGrid, type AdminDataGridColumn, type OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
+import { paramsDeOrdenacao } from '@/hooks/useOrdenacaoDaGrid';
 import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
 
 const EMPTY_PILOTS: SchoolPilot[] = [];
@@ -141,6 +142,7 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const [page, setPage] = useState(1);
+  const [ordenacao, setOrdenacao] = useState<OrdenacaoGrid | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -163,7 +165,7 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
   const inlineRoute = location.pathname.startsWith('/admin/')
     && location.pathname.includes('/operacao/pilotos/')
     && (/\/novo\/?$/.test(location.pathname) || /\/\d+\/editar\/?$/.test(location.pathname));
-  const pilotsQuery = useCachedQuery(adminQueryKey('pilots', empresaId, { routePilotId, inlineRoute, page }), () => (inlineRoute && !isEditRoute) ? Promise.resolve({ items: EMPTY_PILOTS, contacts: EMPTY_CONTACTS, total: 0, totalPages: 0 }) : empresaId ? (inlineRoute ? (routePilotId ? obterPilotoDaEmpresa(empresaId, routePilotId).then(pilot => ({ items: [pilot], contacts: pilot.contactAdmin ? [pilot.contactAdmin] : [], total: 1, totalPages: 1 })) : Promise.resolve({ items: EMPTY_PILOTS, contacts: EMPTY_CONTACTS, total: 0, totalPages: 0 })) : listarPilotosPaginados(empresaId, page)) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) || (inlineRoute && !isEditRoute) });
+  const pilotsQuery = useCachedQuery(adminQueryKey('pilots', empresaId, { routePilotId, inlineRoute, page, ordenacao }), () => (inlineRoute && !isEditRoute) ? Promise.resolve({ items: EMPTY_PILOTS, contacts: EMPTY_CONTACTS, total: 0, totalPages: 0 }) : empresaId ? (inlineRoute ? (routePilotId ? obterPilotoDaEmpresa(empresaId, routePilotId).then(pilot => ({ items: [pilot], contacts: pilot.contactAdmin ? [pilot.contactAdmin] : [], total: 1, totalPages: 1 })) : Promise.resolve({ items: EMPTY_PILOTS, contacts: EMPTY_CONTACTS, total: 0, totalPages: 0 })) : listarPilotosPaginados(empresaId, page, paramsDeOrdenacao(ordenacao))) : Promise.reject(new Error('Empresa não selecionada')), { enabled: Boolean(empresaId) || (inlineRoute && !isEditRoute) });
   const items = pilotsQuery.data?.items ?? EMPTY_PILOTS;
   const contacts = pilotsQuery.data?.contacts ?? EMPTY_CONTACTS;
   const loading = pilotsQuery.loading;
@@ -256,10 +258,10 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
   const totalPages = Math.max(1, pilotsQuery.data?.totalPages ?? 1);
   const pageItems = items;
   const columns: AdminDataGridColumn<SchoolPilot>[] = [
-    { key: 'objective', label: 'Objetivo', render: (pilot) => <><strong>{pilot.objective}</strong><small>{pilot.contactAdmin?.name ?? 'Sem contato vinculado'}</small></> },
-    { key: 'status', label: 'Estado', render: (pilot) => <span className={`school-pilot-status is-${pilot.status}`}>{STATUS_LABELS[pilot.status]}</span> },
-    { key: 'dates', label: 'Período', render: (pilot) => `${formatDate(pilot.startDate)} – ${formatDate(pilot.agreedEndDate)}` },
-    { key: 'next', label: 'Próximo compromisso', render: (pilot) => <>{formatDateTime(pilot.nextWeeklyMeetingAt)}{pilot.nextAction && <small>{pilot.nextAction} · {formatDateTime(pilot.nextActionAt)}</small>}</> },
+    { key: 'objective', label: 'Objetivo', ordenar: 'texto', render: (pilot) => <><strong>{pilot.objective}</strong><small>{pilot.contactAdmin?.name ?? 'Sem contato vinculado'}</small></> },
+    { key: 'status', label: 'Estado', ordenar: 'texto', render: (pilot) => <span className={`school-pilot-status is-${pilot.status}`}>{STATUS_LABELS[pilot.status]}</span> },
+    { key: 'dates', label: 'Período', ordenar: 'data', render: (pilot) => `${formatDate(pilot.startDate)} – ${formatDate(pilot.agreedEndDate)}` },
+    { key: 'next', label: 'Próximo compromisso', ordenar: 'data', render: (pilot) => <>{formatDateTime(pilot.nextWeeklyMeetingAt)}{pilot.nextAction && <small>{pilot.nextAction} · {formatDateTime(pilot.nextActionAt)}</small>}</> },
     somenteLeitura
       ? { key: 'actions', label: 'Abrir', className: 'admin-grid-icon-column', render: (pilot) => <button type="button" className="admin-grid-icon-action" onClick={() => edit(pilot)} aria-label={`Abrir piloto: ${pilot.objective}`} title={`Abrir piloto: ${pilot.objective}`}><Eye size={16} aria-hidden="true" /></button> }
       : { key: 'actions', label: 'Editar', className: 'admin-grid-icon-column', render: (pilot) => <button type="button" className="admin-grid-icon-action" onClick={() => edit(pilot)} aria-label={`Editar piloto: ${pilot.objective}`} title={`Editar piloto: ${pilot.objective}`}><Pencil size={16} aria-hidden="true" /></button> },
@@ -275,7 +277,7 @@ export function SchoolPilotManagementTab({ empresaId: initialCompanyId, empresaN
       {feedback && <AdminFeedback>{feedback}</AdminFeedback>}
       {!inlineRoute && <>
         {location.pathname.startsWith('/admin/') ? <details className="admin-console-pilot-metrics"><summary>Indicadores da escola</summary><SchoolPilotMetrics empresaId={empresaId} /></details> : <SchoolPilotMetrics empresaId={empresaId} />}
-        <AdminDataGrid columns={columns} rows={pageItems} rowKey={(pilot) => pilot.id} loading={loading} error={error ? 'Não foi possível carregar os pilotos.' : undefined} onRetry={pilotsQuery.refetch} empty="Ainda não há pilotos registrados para esta escola." className="admin-pilots-grid" toolbar={<AdminCardHeading title="Acompanhamento dos pilotos" description="Consulte os objetivos, prazos e próximos passos dos pilotos desta escola." icon={<CalendarDays size={19} />} action={somenteLeitura ? undefined : <AppButton size="control" onClick={beginNew} icon={<Plus size={16} aria-hidden="true" />}>Novo</AppButton>} />} footer={!loading && !error ? <AdminPagination alwaysVisible={location.pathname.startsWith('/admin/')} page={page} totalPages={totalPages} ariaLabel="Paginação de pilotos escolares" onPageChange={setPage} detail={`${pilotsQuery.data?.total ?? 0} pilotos`} /> : null} />
+        <AdminDataGrid ordenacao={ordenacao} onOrdenacaoChange={(proxima) => { setOrdenacao(proxima); setPage(1); }} columns={columns} rows={pageItems} rowKey={(pilot) => pilot.id} loading={loading} error={error ? 'Não foi possível carregar os pilotos.' : undefined} onRetry={pilotsQuery.refetch} empty="Ainda não há pilotos registrados para esta escola." className="admin-pilots-grid" toolbar={<AdminCardHeading title="Acompanhamento dos pilotos" description="Consulte os objetivos, prazos e próximos passos dos pilotos desta escola." icon={<CalendarDays size={19} />} action={somenteLeitura ? undefined : <AppButton size="control" onClick={beginNew} icon={<Plus size={16} aria-hidden="true" />}>Novo</AppButton>} />} footer={!loading && !error ? <AdminPagination alwaysVisible={location.pathname.startsWith('/admin/')} page={page} totalPages={totalPages} ariaLabel="Paginação de pilotos escolares" onPageChange={setPage} detail={`${pilotsQuery.data?.total ?? 0} pilotos`} /> : null} />
       </>}
 
       {inlineRoute && (!dialogOpen || !editorRouteReady) && (error

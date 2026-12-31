@@ -33,7 +33,7 @@ export function ItensDados() {
     <Campo rotulo="Explicação mostrada depois da resposta" largo><textarea className="app-text-input collectible-textarea" rows={2} minLength={5} maxLength={500} required value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} /></Campo>
   </FormularioBase>;
 
-  return <ConteudoLista rotulo="itens" dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage} onNovo={() => setForm(vazio)}
+  return <ConteudoLista rotulo="itens" ordenacao={lista.ordenacao} onOrdenacao={lista.setOrdenacao} dados={lista.dados} erro={lista.erro} busca={lista.busca} onBusca={lista.setBusca} onPagina={lista.setPage} onNovo={() => setForm(vazio)}
     titulo={(i: ItemDados) => i.label}
     detalhe={(i: ItemDados) => NIVEIS[i.correct_level]}
     ativo={(i: ItemDados) => i.active}

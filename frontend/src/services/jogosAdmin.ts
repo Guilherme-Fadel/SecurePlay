@@ -20,9 +20,11 @@ const params = (busca: string, page: number, extra: Record<string, string | numb
 };
 
 export const listarDesafios = async () => (await api.get<DesafioResumo[]>(`${base}/desafios`)).data;
-export const listarPerguntas = async (busca: string, page: number, desafioId?: number) => (await api.get<Pagina<Pergunta>>(`${base}/perguntas?${params(busca, page, { desafioId })}`)).data;
-export const listarAmostras = async (busca: string, page: number) => (await api.get<Pagina<AmostraPhishing>>(`${base}/phishing?${params(busca, page)}`)).data;
-export const listarItens = async (busca: string, page: number) => (await api.get<Pagina<ItemDados>>(`${base}/dados?${params(busca, page)}`)).data;
+type Ordem = { coluna: string; direcao: 'asc' | 'desc' } | null | undefined;
+const ordem = (o: Ordem) => (o ? { ordenar: o.coluna, direcao: o.direcao } : {});
+export const listarPerguntas = async (busca: string, page: number, desafioId?: number, ordenacao?: Ordem) => (await api.get<Pagina<Pergunta>>(`${base}/perguntas?${params(busca, page, { desafioId, ...ordem(ordenacao) })}`)).data;
+export const listarAmostras = async (busca: string, page: number, ordenacao?: Ordem) => (await api.get<Pagina<AmostraPhishing>>(`${base}/phishing?${params(busca, page, ordem(ordenacao))}`)).data;
+export const listarItens = async (busca: string, page: number, ordenacao?: Ordem) => (await api.get<Pagina<ItemDados>>(`${base}/dados?${params(busca, page, ordem(ordenacao))}`)).data;
 
 type Corpo = Record<string, unknown>;
 export const salvarPergunta = async (corpo: Corpo, id?: number) => (id ? api.put(`${base}/perguntas/${id}`, corpo) : api.post(`${base}/perguntas`, corpo));

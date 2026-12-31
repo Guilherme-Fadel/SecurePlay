@@ -315,6 +315,7 @@ describe('HTTP — parâmetros institucionais', () => {
       2,
       5,
       expect.any(Object),
+      { ordenar: undefined, direcao: undefined },
     );
   });
 

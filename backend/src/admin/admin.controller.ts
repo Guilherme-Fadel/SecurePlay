@@ -64,6 +64,8 @@ export class AdminController {
     @Query('search') search?: string,
     @Query('status') status?: 'active' | 'inactive' | 'management',
     @Query('sort') sort?: 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
     @Query('papel') papel?: string,
     @Query('turma') turma?: string,
   ) {
@@ -73,6 +75,8 @@ export class AdminController {
       search,
       status,
       sort,
+      ordenar,
+      direcao,
       ...filtrosDeTurmaDaQuery(papel, turma),
     });
   }
@@ -106,12 +110,16 @@ export class AdminController {
     @Query('pageSize') pageSize?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: 'default' | 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.convitesService.listarApelidosPendentes(req.user.userId, {
       page: Number(page),
       pageSize: Number(pageSize),
       search,
       sort,
+      ordenar,
+      direcao,
     });
   }
 
@@ -127,12 +135,16 @@ export class AdminController {
     @Query('pageSize') pageSize?: string,
     @Query('search') search?: string,
     @Query('sort') sort?: 'asc' | 'desc',
+    @Query('ordenar') ordenar?: string,
+    @Query('direcao') direcao?: string,
   ) {
     return this.convitesService.listarPaginados(req.user.userId, {
       page: Number(page),
       pageSize: Number(pageSize),
       search,
       sort,
+      ordenar,
+      direcao,
     });
   }
 

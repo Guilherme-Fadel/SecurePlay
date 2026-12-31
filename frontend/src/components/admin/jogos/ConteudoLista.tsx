@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { AppButton } from '@/components/ui/buttons/AppButton';
 import { AppSearchInput } from '@/components/ui/forms/AppSearchInput';
 import { AdminListToolbar } from '@/components/admin/AdminListLayout';
-import { AdminDataGrid, type AdminDataGridColumn } from '@/components/admin/console/AdminDataGrid';
+import { AdminDataGrid, type AdminDataGridColumn, type OrdenacaoGrid } from '@/components/admin/console/AdminDataGrid';
 import { AdminGridPagination } from '@/components/admin/console/AdminGridPagination';
 import type { Pagina } from '@/services/jogosAdmin';
 
@@ -24,16 +24,19 @@ interface Props<T> {
   /** Ação de remover, só onde o conteúdo pode ser apagado. */
   onRemover?: (item: T) => void;
   extra?: ReactNode;
+  /** Ordenação pelo cabeçalho, feita no servidor. */
+  ordenacao?: OrdenacaoGrid | null;
+  onOrdenacao?: (ordenacao: OrdenacaoGrid) => void;
 }
 
 /** Busca, lista e paginação comuns às três abas, com as mesmas colunas das demais telas do console (Editar, conteúdo, situação). */
-export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, titulo, detalhe, onEditar, ativo, onRemover, extra }: Props<T>) {
+export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, busca, onBusca, onPagina, onNovo, titulo, detalhe, onEditar, ativo, onRemover, extra, ordenacao, onOrdenacao }: Props<T>) {
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const columns: AdminDataGridColumn<T>[] = [
     { key: 'edit', label: 'Editar', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label={`Editar ${titulo(item)}`} title="Editar" onClick={() => onEditar(item)}><Pencil size={16} aria-hidden="true" /></button> },
-    { key: 'item', label: 'Conteúdo', render: (item) => <><strong>{titulo(item)}</strong><small>{detalhe(item)}</small></> },
+    { key: 'item', label: 'Conteúdo', ordenar: 'texto', render: (item) => <><strong>{titulo(item)}</strong><small>{detalhe(item)}</small></> },
   ];
-  if (ativo) columns.push({ key: 'status', label: 'Situação', render: (item) => <span className={`admin-user-status ${ativo(item) ? 'is-active' : 'is-inactive'}`}>{ativo(item) ? 'Ativo' : 'Desativado'}</span> });
+  if (ativo) columns.push({ key: 'status', label: 'Situação', ordenar: 'texto', render: (item) => <span className={`admin-user-status ${ativo(item) ? 'is-active' : 'is-inactive'}`}>{ativo(item) ? 'Ativo' : 'Desativado'}</span> });
   if (onRemover) columns.push({ key: 'remove', label: 'Remover', className: 'admin-grid-icon-column', render: (item) => <button type="button" className="admin-grid-icon-action" aria-label={`Remover ${titulo(item)}`} title="Remover" onClick={() => onRemover(item)}><Trash2 size={16} aria-hidden="true" /></button> });
   return <AdminDataGrid
     className="jogos-grid"
@@ -43,6 +46,8 @@ export function ConteudoLista<T extends { id: number }>({ rotulo, dados, erro, b
     selectedKey={selecionado}
     onSelectRow={(item) => setSelecionado(item.id)}
     onOpenRow={onEditar}
+    ordenacao={ordenacao}
+    onOrdenacaoChange={onOrdenacao}
     loading={!erro && !dados}
     error={erro ? 'Não foi possível carregar. Tente novamente.' : undefined}
     empty={busca ? 'Nada encontrado para a busca.' : 'Nada cadastrado ainda.'}
