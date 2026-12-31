@@ -93,14 +93,26 @@ type Kpi = { chave: string; rotulo: string; valor: string; apoio: string; info?:
 
 const SEM_DADOS: Sinal = { nivel: 'sem', frase: 'Sem dados agora' };
 
-function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
+/** Rótulo que a API dá ao pedido para um endereço que não existe: quase sempre robô varrendo a API. */
+const SEM_ROTA = '(sem rota)';
+const ehSemRota = (rota: string) => rota.endsWith(SEM_ROTA);
+
+/** Recusas a endereços inexistentes (404 de robôs procurando /.env, /wp-login.php...). */
+function recusasSemRota(rotas: Array<{ rota: string } & TotaisSaude> | undefined): { requisicoes: number; erros4xx: number } {
+  return (rotas ?? []).filter((r) => ehSemRota(r.rota)).reduce((soma, r) => ({ requisicoes: soma.requisicoes + r.requisicoes, erros4xx: soma.erros4xx + r.erros4xx }), { requisicoes: 0, erros4xx: 0 });
+}
+
+function kpisDeRequisicoes(t: TotaisSaude | undefined, robos = { requisicoes: 0, erros4xx: 0 }): Kpi[] {
   if (!t) return [
     { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'requisições à API', sinal: SEM_DADOS },
     { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'latência p95', sinal: SEM_DADOS },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'erros 5xx', sinal: SEM_DADOS },
   ];
   return [
-    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições à API · ${numero(t.erros4xx)} recusadas (4xx)`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
+    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: robos.erros4xx > 0
+      ? `requisições à API · ${numero(t.erros4xx - robos.erros4xx)} recusadas (4xx) · ${numero(robos.erros4xx)} a endereços inexistentes`
+      : `requisições à API · ${numero(t.erros4xx)} recusadas (4xx)`,
+    sinal: sinalErrosCliente(Math.max(0, t.erros4xx - robos.erros4xx), Math.max(0, t.requisicoes - robos.requisicoes)) },
     { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: ms(t.p95), apoio: `95% das respostas abaixo disso (p95) · média ${ms(t.mediaMs)}`, sinal: sinalLatencia(t.p95) },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros 5xx · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
   ];
@@ -109,7 +121,7 @@ function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
 function Indicadores({ p }: { p: PainelSaude }) {
   const { memoria, checks } = p.servico;
   const kpis: Kpi[] = [
-    ...kpisDeRequisicoes(p.requisicoes?.total),
+    ...kpisDeRequisicoes(p.requisicoes?.total, recusasSemRota(p.requisicoes?.rotas)),
     { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis) },
     { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano · heap ${numero(memoria.heapUsadoMb)} MB`, sinal: sinalMemoria(memoria.rssMb) },
   ];
@@ -221,7 +233,7 @@ function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
   const contagem = (['critico', 'alerta', 'atencao'] as const).map((n) => [n, sinais.filter((x) => x.nivel === n).length] as const).filter(([, c]) => c > 0);
   const resumo: Sinal = contagem.length === 0 ? { nivel: r.rotas.length ? 'bom' : 'sem', frase: r.rotas.length ? 'Todas as rotas bem' : 'Sem uso' }
     : { nivel: contagem[0][0], frase: contagem.map(([n, c]) => `${c} ${NOME_NIVEL[n].toLowerCase()}`).join(' · ') };
-  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto="Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta (p95) e as falhas do sistema (5xx). Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor.">
+  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta (p95) e as falhas do sistema (5xx). Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor. "Sem rota" é pedido a um endereço que não existe, quase sempre robô procurando arquivos como /.env.'}>
     {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-rotas">
       <caption className="sr-only">Rotas nas últimas 24 horas</caption>
       <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead>

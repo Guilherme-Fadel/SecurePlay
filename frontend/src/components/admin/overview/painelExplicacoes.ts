@@ -109,7 +109,7 @@ export const EXPLICACOES = {
   saudeRequisicoes: {
     para: 'Ver o volume de requisições da API e quantas terminaram em erro.',
     dados: 'Contadores somados em memória a cada resposta e gravados no Redis a cada 30 s, por minuto e por hora (guardados por 48 h). Só a rota normalizada (padrão com :id), nunca a URL, ids, tokens ou quem chamou. Preflight e /health ficam de fora.',
-    calculo: 'Requisições: respostas no intervalo. 4xx e 5xx: respostas com esse código. Se a API reiniciar ou o Redis falhar, perde-se no máximo o lote de 30 s em andamento.',
+    calculo: 'Requisições: respostas no intervalo. 4xx e 5xx: respostas com esse código. A cor das recusas não conta os pedidos a endereços que não existem (rota "sem rota"), que são quase sempre robôs varrendo a API; eles aparecem à parte. Se a API reiniciar ou o Redis falhar, perde-se no máximo o lote de 30 s em andamento.',
   },
   saudeLatencia: {
     para: 'Acompanhar o tempo de resposta sentido por quem usa a plataforma.',
