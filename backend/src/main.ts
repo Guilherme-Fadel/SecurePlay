@@ -17,6 +17,7 @@ import {
 } from './config/origins';
 import { trustProxyFromEnv } from './config/trust-proxy';
 import { registerSecurityHeaders } from './common/security/security-headers';
+import { registrarLimiteSemRota } from './common/security/limite-sem-rota';
 import { SafeExceptionFilter } from './common/filters/safe-exception.filter';
 import {
   AppLogger,
@@ -42,6 +43,8 @@ async function bootstrap() {
   await app.register(fastifyCookie);
   registerSecurityHeaders(app.getHttpAdapter().getInstance());
   registerRequestId(app.getHttpAdapter().getInstance());
+  // Robôs que varrem endereços inexistentes: o ThrottlerGuard não roda sem rota casada.
+  registrarLimiteSemRota(app.getHttpAdapter().getInstance());
   // Painel de saúde: contadores em memória por resposta, enviados ao Redis em lote.
   const metricas = app.get(MetricasService);
   metricas.registrar(app.getHttpAdapter().getInstance());
