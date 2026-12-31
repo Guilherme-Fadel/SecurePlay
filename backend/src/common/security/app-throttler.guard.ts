@@ -59,6 +59,11 @@ export function clientIp(request: {
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
   protected getTracker(request: Record<string, any>): Promise<string> {
+    // Com sessão, o limite é da conta: uma escola inteira sai pelo mesmo IP e uma turma
+    // abrindo a mesma tela não pode dar 429. O JwtAuthGuard roda antes e já validou o usuário.
+    const userId = (request.user as { userId?: unknown } | undefined)?.userId;
+    if (typeof userId === 'number' || (typeof userId === 'string' && userId))
+      return Promise.resolve(`usuario:${userId}`);
     // Atrás do proxy da Pages, request.ip é o IP da Cloudflare (igual para todos os alunos).
     // Fastify já aplica trustProxy ao calcular ip; ips[0] é o proxy mais próximo.
     return Promise.resolve(clientIp(request));

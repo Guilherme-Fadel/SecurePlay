@@ -42,6 +42,13 @@ describe('AppThrottlerGuard — identidade calculada pelo Fastify', () => {
     }
   });
 
+  it('com sessão conta por usuário; sem sessão, pelo IP', async () => {
+    const ip = '203.0.113.9';
+    expect(await guard.tracker({ ip, user: { userId: 1 } })).toBe('usuario:1');
+    expect(await guard.tracker({ ip, user: { userId: 2 } })).toBe('usuario:2');
+    expect(await guard.tracker({ ip })).toBe(ip);
+  });
+
   describe('IP repassado pelo proxy da Pages', () => {
     const secret = 'segredo-de-teste-123';
     const headers = (ip: string, s = secret) => ({
