@@ -63,9 +63,9 @@ export function clientIp(request: {
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
   /**
-   * A biblioteca espera uma ida ao Redis por limite (três por requisição). Aqui ela roda
-   * duas vezes sem rede: a primeira só anota quais limites valem para a rota; todos vão
-   * ao Redis em um único EVAL; a segunda aplica as respostas (cabeçalhos e 429).
+   * A biblioteca espera o armazenamento uma vez por limite (três por requisição). Aqui ela
+   * roda duas vezes: a primeira só anota quais limites valem para a rota; todos são contados
+   * de uma vez; a segunda aplica as respostas (cabeçalhos e 429).
    */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const storage = this.storageService as Partial<RedisThrottlerStorage>;

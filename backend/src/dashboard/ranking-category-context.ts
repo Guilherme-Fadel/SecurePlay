@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import type { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
+import type { ParticipanteDoRanking } from './ranking-participantes';
 import type { RedisService } from '../redis/redis.service';
 import type { CharacterLook } from '../achievements/look';
 import { historicalSeason, type RankingMode } from './ranking-history';
@@ -58,7 +59,7 @@ export interface CategoryRankingContext {
   category: RankingCategory;
   unit: RankingUnit;
   datasetKey: string;
-  allStats: UsuarioStats[];
+  allStats: ParticipanteDoRanking[];
   seasonPoints: Map<number, number>;
   historicalCompanies: Map<number, string | null>;
   /** Estatísticas do próprio usuário (com `usuario`), para quem não está no conjunto. */

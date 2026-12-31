@@ -1,4 +1,3 @@
-import type { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
 import type { CharacterLook } from '../achievements/look';
 import { calcLevel } from '../common/utils/xp.utils';
 import { rankDisplayName, rankKey } from './rank-key';
@@ -78,7 +77,13 @@ async function loadStudentBoard(ctx: Ctx): Promise<StudentBoard> {
   return { rows, byId: new Map(rows.map((row) => [row.id, row])), topStats };
 }
 
-function entryName(ctx: Ctx, record: UsuarioStats | undefined, id: number) {
+function entryName(
+  ctx: Ctx,
+  record:
+    | { usuario?: { name?: string | null; nickname?: string | null } }
+    | undefined,
+  id: number,
+) {
   const nick = record?.usuario?.nickname;
   if (ctx.mode !== 'season' && id === ctx.viewerId)
     return nick ?? record?.usuario?.name ?? 'Você';

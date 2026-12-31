@@ -18,9 +18,11 @@ import { RedisModule } from './redis/redis.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AppGateway } from './gateway/app.gateway';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AquecimentoModule } from './aquecimento/aquecimento.module';
 import { RedisThrottlerStorage } from './redis/redis-throttler.storage';
 import { AchievementsModule } from './achievements/achievements.module';
 import { AppThrottlerGuard } from './common/security/app-throttler.guard';
+import { limitesDeRequisicao } from './common/security/memoria-throttler.storage';
 import { CsrfGuard } from './auth/csrf.guard';
 import { FeatureGuard } from './common/features/feature.guard';
 import { CompanyFeaturesModule } from './common/features/company-features.module';
@@ -46,7 +48,7 @@ import { PainelSaudeModule } from './saude/painel-saude.module';
       imports: [RedisModule],
       inject: [RedisThrottlerStorage],
       useFactory: (storage: RedisThrottlerStorage) => ({
-        storage,
+        storage: limitesDeRequisicao(storage),
         throttlers: [
           { name: 'short', ttl: 1000, limit: 10 },
           { name: 'medium', ttl: 10000, limit: 50 },
@@ -77,6 +79,7 @@ import { PainelSaudeModule } from './saude/painel-saude.module';
     AoVivoModule,
     SaudeModule,
     PainelSaudeModule,
+    AquecimentoModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

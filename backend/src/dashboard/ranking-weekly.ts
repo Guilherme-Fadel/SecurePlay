@@ -1,5 +1,5 @@
 import type { CharacterLook } from '../achievements/look';
-import type { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
+import type { ParticipanteDoRanking } from './ranking-participantes';
 import type { RedisService } from '../redis/redis.service';
 import { calcLevel } from '../common/utils/xp.utils';
 import { getRankingWeekStart } from './ranking-season';
@@ -101,7 +101,7 @@ export function summarizeRankingWeek(
 
 export async function loadRankingWeek(options: {
   redis: RedisService;
-  getScopedStats: () => Promise<UsuarioStats[]>;
+  getScopedStats: () => Promise<ParticipanteDoRanking[]>;
   currentUserId: number;
   seasonPoints: Map<number, number>;
   /** Visual dos ids pedidos (uma consulta só); falha deve cair em mapa vazio. */
@@ -179,9 +179,11 @@ export async function loadRankingWeek(options: {
   }
   if (highlights.length) {
     const looks = await options
-      .looks(
-        [...new Set(highlights.map((item) => userIdByRankKey.get(item.user.rankKey)!))],
-      )
+      .looks([
+        ...new Set(
+          highlights.map((item) => userIdByRankKey.get(item.user.rankKey)!),
+        ),
+      ])
       .catch(() => new Map<number, CharacterLook>());
     for (const item of highlights)
       item.user.look = looks.get(userIdByRankKey.get(item.user.rankKey)!) ?? {};

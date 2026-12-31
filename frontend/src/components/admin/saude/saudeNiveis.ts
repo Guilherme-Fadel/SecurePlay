@@ -115,9 +115,13 @@ export function sinalErrosRecentes(datas: string[], agora = Date.now()): Sinal {
   return { nivel, frase: `${n} ${n === 1 ? 'falha' : 'falhas'} nas últimas 24 h` };
 }
 
-/** Com poucas requisições, vale o tempo comum (p50): uma única resposta lenta não condena a rota. */
+/** Tempo de uma rota ou da API toda. Com poucas requisições, vale o tempo comum (p50): uma única resposta lenta não condena. */
 export function sinalTempoDaRota(r: { requisicoes: number; p50: number | null; p95: number | null }): Sinal {
-  return sinalLatencia(r.requisicoes >= MINIMO_PARA_P95 ? r.p95 : r.p50);
+  if (r.requisicoes < MINIMO_PARA_P95) return sinalLatencia(r.p50);
+  const sinal = sinalLatencia(r.p95);
+  // Só é crítico quando o comum é lento. Metade rápida e uma ponta lenta são picos.
+  if (sinal.nivel === 'critico' && sinalLatencia(r.p50).nivel === 'bom') return { nivel: 'alerta', frase: 'Rápido, com picos lentos' };
+  return sinal;
 }
 
 /** Rota: junta o tempo de resposta e as falhas do servidor; a pior das duas vence. */

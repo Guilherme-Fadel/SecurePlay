@@ -2,6 +2,10 @@ import { Injectable, Inject, Logger, NotFoundException, OnApplicationBootstrap, 
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { UsuarioStats } from '../usuario-stats/usuario-stats.entity';
 import { Usuario } from '../usuario/usuario.entity';
+import {
+  lerParticipantes,
+  type ParticipanteDoRanking,
+} from './ranking-participantes';
 import { ChallengeService } from '../challenge/challenge.service';
 import { RedisService } from '../redis/redis.service';
 import { DailyCheckinService } from './daily-checkin.service';
@@ -30,7 +34,7 @@ import { closeRankingSeason, ensurePendingRankingSeasonsClosed, historicalSeason
 import { ehDaPlataforma, ehGestao } from '../auth/permissoes';
 /** Participantes do escopo e pontos usados para ordenar o ranking. */
 interface RankingDataset {
-  allStats: UsuarioStats[];
+  allStats: ParticipanteDoRanking[];
   seasonPoints: Map<number, number>;
   historicalCompanies: Map<number, string | null>;
 }
@@ -408,19 +412,18 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
           }>)
         : [];
       return {
-        allStats: rows.map(
-          (row) =>
-            ({
-              usuario_id: row.usuario_id,
-              total_points: row.total_points,
-              usuario: {
-                nickname: row.display_name,
-                name: row.display_name,
-                profile_image_key: row.profile_image_key,
-                empresa_id: row.empresa_id,
-              },
-            }) as UsuarioStats,
-        ),
+        allStats: rows.map((row) => ({
+          usuario_id: Number(row.usuario_id),
+          total_points: row.total_points,
+          // Temporada encerrada não tem destaques da semana.
+          current_streak: 0,
+          last_checkin_date: null,
+          usuario: {
+            nickname: row.display_name,
+            name: row.display_name,
+            empresa: null,
+          },
+        })),
         seasonPoints: new Map(
           rows.map((row) => [Number(row.usuario_id), Number(row.points)]),
         ),
@@ -429,26 +432,10 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
         ),
       };
     }
-    const allStats = await options
-      .applyScope(
-        this.statsRepository
-          .createQueryBuilder('s')
-          // Só o que o placar usa: montar a ficha completa de cada aluno e da escola
-          // ocupava a CPU por segundos quando a base cresce.
-          .leftJoin('s.usuario', 'u')
-          .leftJoin('u.empresa', 'e')
-          .select([
-            's.id',
-            's.usuario_id',
-            's.total_points',
-            'u.id',
-            'u.name',
-            'u.nickname',
-            'e.id',
-            'e.nome',
-          ]),
-      )
-      .getMany();
+    const allStats = await lerParticipantes(
+      this.statsRepository.createQueryBuilder('s'),
+      options.applyScope,
+    );
     const ids = allStats.map((entry) => entry.usuario_id);
     const seasonPoints =
       options.mode === 'total'

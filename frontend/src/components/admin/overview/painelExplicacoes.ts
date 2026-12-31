@@ -114,7 +114,7 @@ export const EXPLICACOES = {
   saudeLatencia: {
     para: 'Acompanhar o tempo de resposta sentido por quem usa a plataforma.',
     dados: 'Duração de cada resposta medida pelo servidor, contada em faixas estreitas, mais a soma e a maior duração exatas. Não inclui a internet de quem usa nem pedidos de robôs.',
-    calculo: 'p50 e p95: tempo em que ficam prontas 50% e 95% das respostas, estimado dentro da faixa e nunca acima da mais lenta medida. O p95 só aparece com 20 requisições ou mais. Média: soma das durações ÷ requisições; poucas respostas muito lentas a puxam para cima.',
+    calculo: 'p50 e p95: tempo em que ficam prontas 50% e 95% das respostas, estimado dentro da faixa e nunca acima da mais lenta medida. O p95 só aparece com 20 requisições ou mais. Média: soma das durações ÷ requisições; poucas respostas muito lentas a puxam para cima. Se metade das respostas é rápida, uma ponta lenta aparece como picos, e não como problema crítico.',
   },
   saudeEmails: {
     para: 'Ver o consumo do orçamento diário de e-mails do provedor e o que ficou de fora.',

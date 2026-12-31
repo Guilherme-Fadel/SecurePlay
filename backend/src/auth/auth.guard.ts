@@ -5,15 +5,14 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
-import { RedisService } from '../redis/redis.service';
+import { SessoesRevogadasService } from './sessoes-revogadas.service';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { extractRequestToken } from '../common/utils/token.utils';
-import { sessionTokenHash } from './session';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(
-    private redisService: RedisService,
+    private sessoesRevogadas: SessoesRevogadasService,
     private reflector: Reflector,
   ) {
     super();
@@ -45,14 +44,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       throw new UnauthorizedException('Token não encontrado');
     }
 
-    const isBlacklisted = (
-      await this.redisService.mget([
-        `session-revoked:${sessionTokenHash(token)}`,
-        `blacklist:${token}`,
-      ])
-    ).some(Boolean);
-
-    if (isBlacklisted) {
+    if (await this.sessoesRevogadas.revogada(token)) {
       throw new UnauthorizedException('Token inválido');
     }
 

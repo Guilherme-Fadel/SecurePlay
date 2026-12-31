@@ -27,6 +27,7 @@ import {
   registerRequestId,
   REQUEST_ID_HEADER,
 } from './observability/request-id';
+import { AquecimentoService } from './aquecimento/aquecimento.service';
 import { MetricasService } from './saude/metricas.service';
 
 async function bootstrap() {
@@ -82,6 +83,12 @@ async function bootstrap() {
   });
 
   app.useWebSocketAdapter(new SocketIoAdapter(app));
+
+  // Em produção, a porta só abre com a API aquecida (até 20 s); ver AquecimentoService.
+  if (process.env.NODE_ENV === 'production') {
+    await app.init();
+    await app.get(AquecimentoService).aquecer();
+  }
 
   const port = Number(process.env.PORT || 3001);
   await app.listen(port, '0.0.0.0');

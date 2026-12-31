@@ -9,6 +9,7 @@ import { JwtStrategy } from './jwt.strategy';
 import { ConfigService } from '@nestjs/config';
 import { RedisModule } from 'src/redis/redis.module';
 import { RegistrationModule } from '../registration/registration.module';
+import { SessoesRevogadasService } from './sessoes-revogadas.service';
 import { SocketSessionService } from './socket-session.service';
 import { LoginAttemptsService } from './login-attempts.service';
 import { MfaController } from './mfa/mfa.controller';
@@ -49,6 +50,7 @@ import { DefinirSenhaController } from './definir-senha.controller';
     AuthService,
     JwtStrategy,
     JwtAuthGuard,
+    SessoesRevogadasService,
     SocketSessionService,
     LoginAttemptsService,
     MfaStore,
@@ -62,6 +64,12 @@ import { DefinirSenhaController } from './definir-senha.controller';
     MfaRecoveryController,
     MfaRecoveryAdminController,
   ],
-  exports: [AuthService, JwtAuthGuard, JwtModule, SocketSessionService],
+  exports: [
+    AuthService,
+    JwtAuthGuard,
+    SessoesRevogadasService,
+    JwtModule,
+    SocketSessionService,
+  ],
 })
 export class AuthModule {}

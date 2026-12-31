@@ -1,4 +1,5 @@
 import { Role } from '../auth/roles.enum';
+import { linhasDoRanking } from './ranking-participantes.fixture';
 import { resolveCompanyParameters } from '../config/features';
 import { DashboardService } from './dashboard.service';
 import { defaultRankName } from './rank-key';
@@ -108,6 +109,7 @@ function servico(viewer: Pessoa) {
       leftJoinAndSelect: jest.fn(() => query),
       leftJoin: jest.fn(() => query),
       select: jest.fn(() => query),
+      addSelect: jest.fn(() => query),
       where: jest.fn(() => query),
       andWhere: jest.fn(() => query),
       // Entrada do próprio leitor (gestão não tem estatísticas de aluno).
@@ -121,6 +123,7 @@ function servico(viewer: Pessoa) {
           : null,
       ),
       // A consulta traz a entidade completa, como o TypeORM faz no join.
+      getRawMany: jest.fn(async () => linhasDoRanking(await query.getMany())),
       getMany: jest.fn().mockResolvedValue(
         ALUNOS.map((aluno) => ({
           usuario_id: aluno.id,

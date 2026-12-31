@@ -60,7 +60,9 @@ test('rota: a pior entre tempo e falhas', () => {
 test('rota com poucas requisições: uma resposta lenta não condena, várias sim', () => {
   assert.equal(n.sinalRota({ requisicoes: 5, erros5xx: 0, p50: 400, p95: 6400 }).nivel, 'bom');
   assert.equal(n.sinalRota({ requisicoes: 5, erros5xx: 0, p50: 3200, p95: 6400 }).frase, 'Muito lento');
-  assert.equal(n.sinalRota({ requisicoes: 20, erros5xx: 0, p50: 400, p95: 6400 }).frase, 'Muito lento');
+  assert.equal(n.sinalRota({ requisicoes: 20, erros5xx: 0, p50: 400, p95: 6400 }).frase, 'Rápido, com picos lentos');
+  assert.equal(n.sinalTempoDaRota({ requisicoes: 131, p50: 249, p95: 3200 }).nivel, 'alerta');
+  assert.equal(n.sinalTempoDaRota({ requisicoes: 131, p50: 1700, p95: 3200 }).nivel, 'critico');
 });
 
 test('banco ou Redis em outra região pede atenção', () => {

@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { linhasDoRanking } from './ranking-participantes.fixture';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { DashboardService } from './dashboard.service';
 import { defaultCharacterColor } from '../achievements/character-color';
@@ -104,6 +105,7 @@ describe('DashboardService — visual equipado no ranking', () => {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
       leftJoin: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       getOne: jest.fn().mockResolvedValue({
@@ -114,6 +116,7 @@ describe('DashboardService — visual equipado no ranking', () => {
           email: 'eu@escola.com',
         },
       }),
+      getRawMany: jest.fn(async () => linhasDoRanking(await query.getMany())),
       getMany: jest.fn().mockResolvedValue([
         {
           usuario_id: 11,

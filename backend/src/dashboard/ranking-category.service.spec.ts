@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { linhasDoRanking } from './ranking-participantes.fixture';
 import { DashboardService } from './dashboard.service';
 import { rankKey, turmaKey } from './rank-key';
 import { resolveCompanyParameters } from '../config/features';
@@ -103,6 +104,7 @@ function build(
       leftJoinAndSelect: jest.fn().mockReturnThis(),
       leftJoin: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn((sql: string) => {
         recorded.push(sql);
@@ -118,6 +120,7 @@ function build(
         },
       }),
       // Reproduz o filtro do SQL: papel aluno, escola ou elegibilidade ao global.
+      getRawMany: jest.fn(async () => linhasDoRanking(await builder.getMany())),
       getMany: jest.fn(() => {
         const company = recorded.some((s) => s.includes('empresaId'));
         const global = recorded.some((s) => s.includes('globalRankingEnabled'));

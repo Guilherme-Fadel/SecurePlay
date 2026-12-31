@@ -1,4 +1,5 @@
 import { DashboardService } from './dashboard.service';
+import { linhasDoRanking } from './ranking-participantes.fixture';
 import { defaultRankName, rankDisplayName, rankKey } from './rank-key';
 import { resolveCompanyParameters } from '../config/features';
 
@@ -33,10 +34,12 @@ describe('nome padrão do ranking sem o id interno', () => {
       addOrderBy: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
       getOne: jest.fn().mockResolvedValue({
         usuario: { empresa: { id: 3, nome: 'Escola' }, role: 'user' },
       }),
+      getRawMany: jest.fn(async () => linhasDoRanking(await query.getMany())),
       getMany: jest.fn().mockResolvedValue([
         { usuario_id: 424242, total_points: 900, usuario: { empresa_id: 4 } },
         {

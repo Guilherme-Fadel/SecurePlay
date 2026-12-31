@@ -36,6 +36,6 @@ import { NivelJogoService } from './nivel/nivel-jogo.service';
     ArcadeConteudoService,
     NivelJogoService,
   ],
-  exports: [TokenService],
+  exports: [TokenService, ArcadeService],
 })
 export class ArcadeModule {}

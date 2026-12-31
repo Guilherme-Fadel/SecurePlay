@@ -1,4 +1,5 @@
 import { DashboardService } from './dashboard.service';
+import { linhasDoRanking } from './ranking-participantes.fixture';
 import { rankKey } from './rank-key';
 import { NotFoundException } from '@nestjs/common';
 import { Role } from '../auth/roles.enum';
@@ -41,10 +42,12 @@ describe('DashboardService company parameters', () => {
       addOrderBy: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
       getOne: jest
         .fn()
         .mockResolvedValue({ usuario: { empresa: company, role } }),
+      getRawMany: jest.fn(async () => linhasDoRanking(await query.getMany())),
       getMany: jest.fn().mockResolvedValue([]),
       getCount: jest.fn().mockResolvedValue(0),
       getRawOne: jest.fn().mockResolvedValue(undefined),
@@ -297,6 +300,30 @@ describe('DashboardService company parameters', () => {
     await service.handleProgressChanged({ usuarioId: 7, skipCheckin: true });
     await service.getRanking(7, 'company');
     expect(query.getMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('destaque da semana usa a sequência e o último check-in do aluno', async () => {
+    const { service, query } = buildService({ id: 3, nome: 'Escola' });
+    query.getMany.mockResolvedValue([
+      {
+        usuario_id: 1,
+        total_points: 10,
+        current_streak: 4,
+        last_checkin_date: getRankingWeekStart(),
+        usuario: { nickname: 'Constante' },
+      },
+    ]);
+    const ranking = await service.getRanking(7, 'company');
+    expect(ranking.weeklyHighlights).toEqual([
+      expect.objectContaining({ kind: 'streak', value: 1 }),
+    ]);
+    // A consulta precisa trazer todo campo que o placar e os destaques leem.
+    const pedidos = [...query.select.mock.calls, ...query.addSelect.mock.calls].map(
+      (chamada: unknown[]) => chamada[1],
+    );
+    expect(pedidos.sort()).toEqual(
+      Object.keys(linhasDoRanking([{ usuario_id: 1, total_points: 1 }])[0]).sort(),
+    );
   });
 
   it('requisições simultâneas somam uma única carga do ranking', async () => {
