@@ -10,6 +10,7 @@ import { RankingHighlights } from './RankingSide';
 import { RankingEmptyStage, RankingState } from './RankingStates';
 import { leaderboardOf, viewerOf } from './rankingModel';
 import type { ScoreboardFiltersProps } from './ScoreboardFilters';
+import { scopeChoices } from './filtersModel';
 import { scoreboardView } from './scoreboardModel';
 import { useHallSelection } from './useHallSelection';
 
@@ -162,7 +163,7 @@ export function RankingArea(props: RankingAreaProps) {
         onSelect={select}
         sceneKey={sceneKey}
         showCompany={view.showCompany}
-        subtitle={view.subtitle}
+        subtitle={scopeChoices(filters).length > 1 ? view.count : view.subtitle}
         participants={view.participants}
         listed={view.listed}
         status={status.kind === 'rows' ? null : status.kind === 'loading' ? 'loading' : status.node}

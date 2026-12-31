@@ -27,18 +27,46 @@
 .sb-refresh:hover:not(:disabled) { border-color: var(--app-heading); color: var(--rk-blue-text); }
 .sb-refresh:disabled { cursor: progress; opacity: 0.6; }
 
-/* ---------- Filtros ---------- */
-.sb-filters { display: flex; flex-direction: column; gap: 8px; }
-.sb-row1 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+/* ---------- Filtros ----------
+ * Um controle por pergunta: "Placar de" e "Período" (seletores), quem aparece (Alunos | Turmas) e a
+ * categoria em abas coladas na tabela. O cartão é o container: estreito (notebook), a chave fica na linha
+ * das abas; largo (desktop), sobe para a linha dos seletores. Sem "Placar de" (uma escola só), período e
+ * chave dividem a linha; no cartão largo vão para a linha das abas.
+ */
+.sb-card { container: sb-card / inline-size; }
+.sb-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: 'escopo periodo periodo' 'abas abas quem';
+  align-items: end;
+  gap: 12px 10px;
+  border-bottom: 3px solid var(--app-line-color);
+}
+.sb-campo { display: grid; min-width: 0; gap: 4px; }
+.sb-campo-rotulo { color: var(--rk-muted); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.sb-campo .app-select-wrap { width: 100%; font-size: 14px; font-weight: 800; }
+.sb-campo-escopo { grid-area: escopo; }
+.sb-campo-periodo { grid-area: periodo; }
+.sb-campo-quem { grid-area: quem; padding-bottom: 6px; }
+/* Na linha das abas a chave dispensa o rótulo; ele volta quando a chave sobe para a linha dos seletores. */
+.sb-campo-quem .sb-campo-rotulo { display: none; }
+.sb-filters > .sb-tabs { grid-area: abas; align-self: end; }
+.sb-filters.is-sem-escopo { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'periodo quem' 'abas abas'; }
+.sb-filters.is-sem-escopo .sb-campo-quem { padding-bottom: 0; }
+.sb-filters.is-sem-escopo .sb-campo-quem .sb-campo-rotulo { display: block; }
+@container sb-card (min-width: 760px) {
+  .sb-filters { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-areas: 'escopo periodo quem' 'abas abas abas'; }
+  .sb-campo-quem { padding-bottom: 0; }
+  .sb-campo-quem .sb-campo-rotulo { display: block; }
+  .sb-filters.is-sem-escopo { grid-template-columns: minmax(0, 1fr) minmax(200px, 260px) auto; grid-template-areas: 'abas periodo quem'; row-gap: 0; }
+  .sb-filters.is-sem-escopo .sb-campo-periodo, .sb-filters.is-sem-escopo .sb-campo-quem { padding-bottom: 6px; }
+  .sb-filters.is-sem-escopo .sb-campo-rotulo, .sb-filters.is-sem-escopo .sb-campo-quem .sb-campo-rotulo { display: none; }
+}
 .sb-seg { display: inline-flex; max-width: 100%; overflow: hidden; border: 3px solid var(--app-line-color); border-radius: 14px; background: var(--rk-card); }
 .sb-seg button { min-height: 36px; padding: 0 13px; border: 0; background: transparent; color: var(--rk-text); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .sb-seg button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--rk-row); }
-.sb-seg button[aria-pressed='true'], .sb-per button[aria-pressed='true'], .sb-tabs button[aria-pressed='true'] { background: var(--rk-text); color: var(--rk-card); }
+.sb-seg button[aria-pressed='true'], .sb-tabs button[aria-pressed='true'] { background: var(--rk-text); color: var(--rk-card); }
 .sb-seg button:disabled { cursor: not-allowed; opacity: 0.55; }
-.sb-scope-fixed { display: inline-flex; min-height: 42px; align-items: center; padding: 0 14px; border: 3px solid var(--app-line-color); border-radius: 14px; background: var(--rk-card); font-size: 13px; font-weight: 800; }
-.sb-company { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--rk-muted); font-size: 13px; font-weight: 800; }
-.sb-company .app-select-wrap { min-width: 200px; max-width: 320px; flex: 1 1 200px; }
-.sb-row2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; border-bottom: 3px solid var(--app-line-color); }
 .sb-tabs { display: flex; gap: 4px; }
 .sb-tabs button {
   min-height: 44px;
@@ -54,12 +82,6 @@
   cursor: pointer;
 }
 .sb-tabs button[aria-pressed='true'] { padding-bottom: 3px; }
-.sb-per { display: flex; gap: 4px; margin-left: auto; padding-bottom: 6px; }
-.sb-per button { min-height: 36px; padding: 0 9px; border: 2px solid var(--app-line-color); border-radius: 999px; background: var(--rk-card); color: var(--rk-text); font-size: 12px; font-weight: 800; cursor: pointer; }
-.sb-per button:disabled { cursor: not-allowed; opacity: 0.55; }
-.sb-seasons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--rk-muted); font-size: 12px; font-weight: 800; }
-.sb-seasons button { min-height: 36px; padding: 0 12px; border: 2px dashed var(--app-line-color); border-radius: 10px; background: transparent; color: var(--rk-text); font-size: 12px; font-weight: 800; cursor: pointer; }
-.sb-seasons button[aria-pressed='true'] { border-style: solid; background: var(--sp-yellow); color: var(--sp-black); }
 .sb-filters button:focus-visible { position: relative; z-index: 1; outline: var(--app-focus-ring); outline-offset: -3px; }
 
 /* ---------- Cabeçalho de colunas e linhas ---------- */
@@ -247,13 +269,10 @@
 }
 .sb-mine .app-button[aria-disabled='true'] { background: color-mix(in srgb, var(--sp-black) 8%, transparent); cursor: default; }
 
-/* ---------- Telas médias (coluna do placar estreita): abas e período ainda na mesma linha ---------- */
+/* ---------- Telas médias (coluna do placar estreita): abas e chave ainda na mesma linha ---------- */
 @container rank-v (max-width: 1100px) {
-  .sb-row2 { column-gap: 6px; }
   .sb-tabs { gap: 3px; }
-  .sb-tabs button { padding-inline: 7px; font-size: 12px; }
-  .sb-per { gap: 3px; }
-  .sb-per button { padding-inline: 6px; font-size: 11px; }
+  .sb-tabs button { padding-inline: 9px; font-size: 13px; }
 }
 
 /* ---------- Celular e telas estreitas ---------- */
@@ -263,11 +282,6 @@
   /* Título e atualizar na primeira linha; o subtítulo (escola e contagem) logo abaixo, na largura toda. */
   .sb-card .rk-card-head .rk-muted { order: 2; flex-basis: 100%; }
   .sb-card .rk-card-head { gap: 2px 8px; }
-  .sb-row1 .sb-seg, .sb-scope-fixed { flex: 1 1 100%; }
-  .sb-row1 .sb-seg button { flex: 1 1 0; padding: 0 6px; }
-  .sb-row2 { flex-wrap: wrap; }
-  .sb-per { order: -1; width: 100%; margin-left: 0; padding-top: 4px; }
-  .sb-per button { flex: 1 1 0; padding: 0 6px; }
   .sb-row { gap: 8px; padding: 4px 8px; }
   .sb-head { gap: 8px; padding-inline: 8px; }
   .sb-head span:nth-child(4), .sb-lv { display: none; }
@@ -300,13 +314,17 @@
   .sb-skel { animation: none; }
 }
 
-/* ---------- Celular: só as abas da categoria; o resto no botão Filtros (AppFiltrosCompactos) ---------- */
-.sb-filters.is-compacto .sb-row2 { flex-wrap: nowrap; align-items: flex-end; }
-.sb-filters.is-compacto .sb-tabs { flex: 1 1 auto; min-width: 0; }
-.app-filtros-botao.sb-filtros-botao { height: 36px; margin: 0 0 6px auto; padding: 0 10px; border: 2px solid var(--app-line-color); border-radius: 999px; background: var(--rk-card); color: var(--rk-text); font-size: 12px; font-weight: 800; }
+/* ---------- Celular: resumo do que está aplicado + botão Filtros; as abas na largura toda ---------- */
+.sb-filters.is-compacto { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'resumo botao' 'abas abas'; row-gap: 12px; }
+.sb-resumo { grid-area: resumo; display: grid; min-width: 0; margin: 0; gap: 1px; align-self: center; }
+.sb-resumo strong { overflow: hidden; color: var(--rk-text); font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.sb-resumo span { overflow: hidden; color: var(--rk-muted); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.sb-filters.is-compacto .sb-tabs button { flex: 1 1 0; padding-inline: 4px; }
+.app-filtros-botao.sb-filtros-botao { grid-area: botao; height: 40px; padding: 0 12px; border: 2px solid var(--app-line-color); border-radius: 12px; background: var(--rk-card); color: var(--rk-text); font-size: 13px; font-weight: 800; }
 .app-filtros-botao.sb-filtros-botao.is-active { background: var(--rk-text); color: var(--rk-card); }
 .app-filtros-botao.sb-filtros-botao .app-filtros-contagem { background: var(--sp-yellow); color: var(--sp-black); }
-.sb-filtro-campo { display: grid; gap: 6px; color: var(--rk-muted, var(--text-secondary)); font-size: 12px; font-weight: 800; }
-.app-filtros-painel .sb-seg { width: 100%; }
+/* Na janela: um campo por linha, com rótulo, e a chave na largura toda. */
+.app-filtros-painel .sb-campo-rotulo, .app-filtros-painel .sb-campo-quem .sb-campo-rotulo { display: block; color: var(--rk-muted, var(--text-secondary)); }
+.app-filtros-painel .sb-campo { grid-area: auto; padding: 0; }
+.app-filtros-painel .sb-seg { display: flex; width: 100%; }
 .app-filtros-painel .sb-seg button { flex: 1 1 0; }
-.app-filtros-painel .sb-per { order: 0; width: 100%; margin: 0; padding: 0; flex-wrap: wrap; }

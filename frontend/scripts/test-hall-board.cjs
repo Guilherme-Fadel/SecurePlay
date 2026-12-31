@@ -237,12 +237,13 @@ test('rótulo da linha pela categoria e pela turma do aluno', () => {
 
 test('cartão do placar: categoria e unidade da resposta, subtítulo e corte', () => {
   const fallback = { category: 'streak', unit: 'turmas' };
-  assert.deepEqual(plain(scoreboard.scoreboardView(null, fallback)), { category: 'streak', unit: 'turmas', showCompany: false, subtitle: 'Minha escola', participants: 0, listed: 0 });
+  assert.deepEqual(plain(scoreboard.scoreboardView(null, fallback)), { category: 'streak', unit: 'turmas', showCompany: false, subtitle: 'Minha escola', count: '', participants: 0, listed: 0 });
   const one = scoreboard.scoreboardView(data({ totalParticipants: 1, leaderboard: [student(1, 1, 5)] }), fallback);
   assert.deepEqual(plain([one.category, one.unit, one.showCompany, one.subtitle, one.listed]), ['xp', 'students', false, 'Escola · 1 participante', 1]);
   const global = scoreboard.scoreboardView(data({ scope: 'global', unit: 'turmas', category: 'challenges', totalParticipants: 3000, top: [turma(1, 1, 5)] }), fallback);
   assert.deepEqual(plain([global.category, global.unit, global.showCompany, global.subtitle, global.participants, global.listed]), ['challenges', 'turmas', true, 'Todas as escolas · 3.000 turmas', 3000, 1]);
   assert.equal(scoreboard.scoreboardView(data({ company: null, totalParticipants: 2 }), fallback).subtitle, 'Minha escola · 2 participantes');
+  assert.equal(global.count, '3.000 turmas');
 });
 
 test('palco: nome do botão de cutucar, classes do palco e trio da turma', () => {
@@ -316,4 +317,25 @@ test('rótulo da linha: nível e tendência da semana quando existem', () => {
   assert.equal(scoreboard.scoreboardRowLabel(still, { me: false, onStage: false, showCompany: true }), '2º lugar, Ana, nível 14, 4.820 XP. Levar ao palco');
   assert.equal(board.trendSpeech(up), 'subiu 2 posições na semana');
   assert.equal(board.trendSpeech(board.toBoardEntry(turma(1, 1, 5))), null);
+});
+
+const filtersModel = load('src/components/sections/HomePage/Ranking/filtersModel.ts', { './rankingModel': ranking });
+
+test('filtros do placar: "Placar de" por perfil e período num seletor só', () => {
+  const base = { scopes: ['company', 'global'], scope: 'company', companyBlocked: false, companies: [] };
+  assert.deepEqual(plain(filtersModel.scopeChoices(base).map((o) => o.label)), ['Minha escola', 'Todas as escolas']);
+  assert.equal(filtersModel.scopeChoices({ ...base, scopes: ['company'] }).length, 1);
+  assert.deepEqual(plain(filtersModel.scopeChoices({ ...base, scope: 'global', companyBlocked: true }).map((o) => o.value)), ['global']);
+  const admin = filtersModel.scopeChoices({ ...base, companies: [{ id: 3, nome: 'Escola A' }, { id: 4, nome: 'Escola B' }] });
+  assert.deepEqual(plain(admin.map((o) => o.label)), ['Todas as escolas', 'Escola A', 'Escola B']);
+  assert.equal(filtersModel.scopeValue('company', true, 4), 'empresa:4');
+  assert.deepEqual(plain(filtersModel.readScope('empresa:4')), { scope: 'company', companyId: 4 });
+  assert.deepEqual(plain(filtersModel.readScope('global')), { scope: 'global' });
+  const seasons = [{ id: 's3', name: 'Temporada 3', status: 'closed', completeness: 'complete' }, { id: 's2', name: 'Temporada 2', status: 'closed', completeness: 'partial' }];
+  assert.deepEqual(plain(filtersModel.periodChoices('Temporada 4', seasons).map((o) => o.label)), ['Temporada 4 · atual', 'Temporada 3', 'Temporada 2 · parcial', 'Desde o início']);
+  assert.equal(filtersModel.periodValue('season', 's3'), 'season:s3');
+  assert.deepEqual(plain(filtersModel.readPeriod('season:s3')), { mode: 'season', seasonId: 's3' });
+  assert.deepEqual(plain(filtersModel.readPeriod('total')), { mode: 'total' });
+  assert.equal(filtersModel.currentSeasonName([{ id: 's4', name: 'Temporada 4', status: 'active' }]), 'Temporada 4');
+  assert.equal(filtersModel.currentSeasonName([]), 'Temporada atual');
 });

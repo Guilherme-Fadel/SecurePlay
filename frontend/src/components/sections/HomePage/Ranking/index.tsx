@@ -10,6 +10,7 @@ import {
   defaultScope, hostSpeech, isManagementRole, raceModel, scopeOptions, seasonBand, type RaceModel, type RankingScope, type SeasonBand,
 } from './rankingModel';
 import { boardRanking, categoryOf, unitOf } from './boardModel';
+import { currentSeasonName } from './filtersModel';
 import { RankingBanner } from './RankingBanner';
 import { RankingArea } from './RankingArea';
 import '@/styles/ranking-ui.css';
@@ -96,6 +97,7 @@ function useRankingFilters() {
     seasonId,
     setPickedSeasonId,
     closedSeasons,
+    currentSeasonName: currentSeasonName(seasonOptions),
     selectedSeason: closedSeasons.find((option) => option.id === seasonId),
     hasCompleteClosedSeason: closedSeasons.some((option) => option.completeness === 'complete'),
     setSeasonOptions,
@@ -144,6 +146,7 @@ export function Ranking() {
             mode,
             onModeChange: filters.setMode,
             closedSeasons,
+            currentSeasonName: filters.currentSeasonName,
             selectedSeasonId: seasonId,
             onSeasonChange: filters.setPickedSeasonId,
             companies: filters.companies,

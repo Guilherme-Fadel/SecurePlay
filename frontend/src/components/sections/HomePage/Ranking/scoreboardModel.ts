@@ -97,6 +97,8 @@ export interface ScoreboardView {
   showCompany: boolean;
   /** "Escola · 3.000 participantes" (ou turmas). */
   subtitle: string;
+  /** Só a contagem ("2 participantes"), para quando a escola já aparece no seletor "Placar de". */
+  count: string;
   participants: number;
   /** Quantas linhas o backend mandou (o corte). */
   listed: number;
@@ -104,7 +106,7 @@ export interface ScoreboardView {
 
 /** O que o cartão do placar mostra: categoria e unidade da resposta (ou as dos filtros, sem resposta) e o cabeçalho. */
 export function scoreboardView(ranking: RankingData | null, fallback: { category: RankingCategory; unit: RankingUnit }): ScoreboardView {
-  if (!ranking) return { ...fallback, showCompany: false, subtitle: 'Minha escola', participants: 0, listed: 0 };
+  if (!ranking) return { ...fallback, showCompany: false, subtitle: 'Minha escola', count: '', participants: 0, listed: 0 };
   const unit = unitOf(ranking);
   const total = ranking.totalParticipants;
   const [one, many] = unit === 'turmas' ? ['turma', 'turmas'] : ['participante', 'participantes'];
@@ -114,6 +116,7 @@ export function scoreboardView(ranking: RankingData | null, fallback: { category
     unit,
     showCompany: ranking.scope === 'global',
     subtitle: `${audience} · ${formatNumber(total)} ${total === 1 ? one : many}`,
+    count: `${formatNumber(total)} ${total === 1 ? one : many}`,
     participants: total,
     listed: leaderboardOf(ranking).length,
   };
