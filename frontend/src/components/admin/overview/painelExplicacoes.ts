@@ -114,7 +114,7 @@ export const EXPLICACOES = {
   saudeLatencia: {
     para: 'Acompanhar o tempo de resposta sentido por quem usa a plataforma.',
     dados: 'Duração de cada resposta medida pelo servidor, contada em faixas estreitas, mais a soma e a maior duração exatas. Não inclui a internet de quem usa nem pedidos de robôs.',
-    calculo: 'Tempo comum: metade das respostas fica pronta até esse tempo. Demoradas: só 1 em cada 20 respostas passa desse tempo; aparece a partir de 20 requisições, porque com menos uma única resposta lenta distorce o número. A cor usa as demoradas ou, com pouco uso, o tempo comum. Se o tempo comum é bom e só as demoradas são lentas, aparece como picos, e não como problema crítico.',
+    calculo: 'Tempo comum: metade das respostas fica pronta até esse tempo. Demoradas: só 1 em cada 20 respostas passa desse tempo; aparece a partir de 20 requisições, porque com menos uma única resposta lenta distorce o número. A cor segue o tempo comum: até 0,8 s é bom, até 1,5 s é para acompanhar, até 3 s precisa de cuidado e acima disso é urgente. Se só as demoradas são lentas, a rota fica para acompanhar. No sistema todo, poucas rotas lentas são citadas pelo nome e não mudam a cor; ela só muda quando as rotas lentas somam um quarto do uso.',
   },
   saudeEmails: {
     para: 'Ver o consumo do orçamento diário de e-mails do provedor e o que ficou de fora.',

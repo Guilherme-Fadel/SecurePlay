@@ -7,13 +7,13 @@ import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero, percentual } from '@/components/admin/overview/painelFormat';
 import { obterSaudeSistema, obterSerieSaude, type BlocoSaude, type FilaSaude, type JanelaSaude, type PainelSaude, type SerieSaude, type TipoEmailSaude, type TotaisSaude } from '@/services/saudeSistema';
-import { formatarTempo, FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, sinalTempoDaRota, MINIMO_PARA_P95, type Nivel, type Sinal } from './saudeNiveis';
+import { formatarTempo, FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalMemoria, sinalRota, sinalTempoDaRota, sinalTempoGeral, rotasLentas, MINIMO_PARA_P95, type Nivel, type Sinal } from './saudeNiveis';
 import '@/components/admin/admin-overview.css';
 import './saude-sistema.css';
 
 /** Atualização automática; o useCachedQuery só busca com a aba visível e online. */
 const ATUALIZACAO_MS = 60_000;
-const DESCRICAO = 'Cada indicador tem uma bolinha de cor: verde está bom, amarelo pede atenção, laranja já atrapalha e vermelho precisa de ação. Atualiza a cada 60 s enquanto esta aba estiver visível.';
+const DESCRICAO = 'Cada indicador tem uma bolinha de cor: verde está bom, amarelo é para acompanhar, laranja precisa de cuidado e vermelho é urgente. Atualiza a cada 60 s enquanto esta aba estiver visível.';
 const FUSO = 'America/Sao_Paulo';
 
 const NOMES_BLOCO: Record<BlocoSaude, string> = { requisicoes: 'requisições', erros: 'erros recentes', emails: 'e-mails', filas: 'filas', jobs: 'envios automáticos' };
@@ -57,7 +57,7 @@ function pontosDeAtencao(p: PainelSaude): Array<{ rotulo: string; sinal: Sinal }
   const t = p.requisicoes?.total;
   return [
     { rotulo: 'Banco e Redis', sinal: sinalDependencias(servico.checks.database, servico.checks.redis, servico.latencia) },
-    { rotulo: 'Tempo de resposta', sinal: t ? sinalTempoDaRota(t) : sinalLatencia(null) },
+    { rotulo: 'Tempo de resposta', sinal: p.requisicoes ? sinalTempoGeral(p.requisicoes.total, p.requisicoes.rotas) : { nivel: 'sem' as Nivel, frase: '' } },
     { rotulo: 'Falhas do sistema', sinal: t ? sinalErrosServidor(t.erros5xx, t.requisicoes) : { nivel: 'sem' as Nivel, frase: '' } },
     { rotulo: 'Memória', sinal: sinalMemoria(servico.memoria.rssMb) },
     { rotulo: 'E-mails', sinal: p.emails ? sinalEmails(p.emails.orcamento.usados, p.emails.orcamento.limite, p.emails.porTipo.reduce((n, e) => n + e.falhas, 0)) : { nivel: 'sem' as Nivel, frase: '' } },
@@ -93,17 +93,23 @@ type Kpi = { chave: string; rotulo: string; valor: string; apoio: string; info?:
 
 const SEM_DADOS: Sinal = { nivel: 'sem', frase: 'Sem dados agora' };
 
-function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
-  if (!t) return [
+/** "GET /notification/buscar" vira "/notification/buscar"; no máximo duas, para caber no cartão. */
+function nomesDasLentas(rotas: Array<{ rota: string }>) {
+  const nomes = rotas.slice(0, 2).map((r) => r.rota.replace(/^[A-Z]+ /, '')).join(' e ');
+  return rotas.length > 2 ? `${nomes}, e mais ${rotas.length - 2}` : nomes;
+}
+
+function kpisDeRequisicoes(req: PainelSaude['requisicoes']): Kpi[] {
+  if (!req) return [
     { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'requisições à API', sinal: SEM_DADOS },
     { chave: 'tempo', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'quanto a plataforma demora para responder', sinal: SEM_DADOS },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'pedidos que deram erro por nossa causa', sinal: SEM_DADOS },
   ];
+  const t: TotaisSaude = req.total;
+  const lentas = rotasLentas(req.rotas);
   return [
     { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições de quem usa · ${numero(t.erros4xx)} recusadas, como senha errada${t.robos ? `. Fora da conta: ${numero(t.robos)} de robôs` : ''}`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
-    { chave: 'tempo', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: formatarTempo(t.p50), apoio: t.requisicoes >= MINIMO_PARA_P95
-      ? `é o tempo comum · 1 em cada 20 respostas passa de ${formatarTempo(t.p95)}`
-      : 'é o tempo comum · ainda há pouco uso para medir as demoradas', sinal: sinalTempoDaRota(t) },
+    { chave: 'tempo', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: formatarTempo(t.p50), apoio: `é o tempo comum${t.requisicoes >= MINIMO_PARA_P95 ? ` · 1 em cada 20 respostas passa de ${formatarTempo(t.p95)}` : ''}${lentas.length ? `. Para acompanhar: ${nomesDasLentas(lentas)}` : ''}`, sinal: sinalTempoGeral(t, req.rotas) },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros nossos · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
   ];
 }
@@ -111,7 +117,7 @@ function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
 function Indicadores({ p }: { p: PainelSaude }) {
   const { memoria, checks, latencia, cpuSeguradaPct } = p.servico;
   const kpis: Kpi[] = [
-    ...kpisDeRequisicoes(p.requisicoes?.total),
+    ...kpisDeRequisicoes(p.requisicoes),
     { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: latencia ? `demora para responder: banco ${ms(latencia.database)} · Redis ${ms(latencia.redis)}` : 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis, latencia) },
     { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano${typeof cpuSeguradaPct === 'number' ? ` · processador no limite em ${numero(cpuSeguradaPct)}% do tempo de uso` : ''}`, sinal: sinalMemoria(memoria.rssMb) },
   ];
@@ -219,15 +225,18 @@ function Jobs({ j }: { j: NonNullable<PainelSaude['jobs']> }) {
 }
 
 function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
-  const sinais = r.rotas.map((rota) => sinalRota(rota));
-  const contagem = (['critico', 'alerta', 'atencao'] as const).map((n) => [n, sinais.filter((x) => x.nivel === n).length] as const).filter(([, c]) => c > 0);
-  const resumo: Sinal = contagem.length === 0 ? { nivel: r.rotas.length ? 'bom' : 'sem', frase: r.rotas.length ? 'Todas as rotas bem' : 'Sem uso' }
-    : { nivel: contagem[0][0], frase: contagem.map(([n, c]) => `${c} ${NOME_NIVEL[n].toLowerCase()}`).join(' · ') };
-  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). Tempo comum é o que se espera na maioria das vezes. Demoradas mostra o tempo que só 1 em cada 20 respostas ultrapassa. A situação junta esses tempos e as falhas do sistema. Recusadas, como senha errada ou sessão expirada, são normais e não mudam a cor.'}>
+  // As que pedem algo vêm primeiro; o resto segue na ordem de uso.
+  const peso = { critico: 0, alerta: 1, atencao: 2, bom: 3, sem: 3 };
+  const rotas = [...r.rotas].sort((a, b) => peso[sinalRota(a).nivel] - peso[sinalRota(b).nivel]);
+  const sinais = rotas.map((rota) => sinalRota(rota));
+  const acompanhar = sinais.filter((x) => x.nivel !== 'bom' && x.nivel !== 'sem').length;
+  const resumo: Sinal = acompanhar > 0 ? { nivel: pior(...sinais.map((x) => x.nivel)), frase: `${acompanhar} de ${rotas.length} rotas para acompanhar` }
+    : rotas.length ? { nivel: 'bom', frase: 'Nenhuma rota lenta ou com falhas' } : { nivel: 'sem', frase: 'Sem uso' };
+  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). Tempo comum é o que se espera na maioria das vezes. Demoradas mostra o tempo que só 1 em cada 20 respostas ultrapassa. A cor segue o tempo comum e as falhas do sistema; com menos de 5 requisições, a rota fica sem avaliação. Recusadas, como senha errada ou sessão expirada, são normais e não mudam a cor.'}>
     {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-rotas">
       <caption className="sr-only">Rotas nas últimas 24 horas</caption>
       <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">Recusadas</th><th scope="col">Falhas</th><th scope="col">Tempo comum</th><th scope="col">Demoradas</th></tr></thead>
-      <tbody>{r.rotas.map((rota, index) => {
+      <tbody>{rotas.map((rota, index) => {
         const lat = sinalTempoDaRota(rota);
         const temP95 = rota.requisicoes >= MINIMO_PARA_P95;
         const err = sinalErrosServidor(rota.erros5xx, rota.requisicoes);

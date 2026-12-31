@@ -6,15 +6,15 @@
 export type Nivel = 'bom' | 'atencao' | 'alerta' | 'critico' | 'sem';
 
 export const NOME_NIVEL: Record<Nivel, string> = {
-  bom: 'Bom', atencao: 'Atenção', alerta: 'Preocupante', critico: 'Crítico', sem: 'Sem dados',
+  bom: 'Bom', atencao: 'Acompanhar', alerta: 'Precisa de cuidado', critico: 'Urgente', sem: 'Sem avaliação',
 };
 
 export const LEGENDA_NIVEIS: Array<{ nivel: Nivel; texto: string }> = [
   { nivel: 'bom', texto: 'funcionando como deveria' },
-  { nivel: 'atencao', texto: 'vale acompanhar' },
-  { nivel: 'alerta', texto: 'já atrapalha quem usa' },
-  { nivel: 'critico', texto: 'precisa de ação agora' },
-  { nivel: 'sem', texto: 'ainda não há dados' },
+  { nivel: 'atencao', texto: 'nada urgente, só observar' },
+  { nivel: 'alerta', texto: 'pode ser sentido por quem usa' },
+  { nivel: 'critico', texto: 'falha ou lentidão geral, agir agora' },
+  { nivel: 'sem', texto: 'sem uso suficiente para avaliar' },
 ];
 
 export type Sinal = { nivel: Nivel; frase: string };
@@ -37,8 +37,12 @@ export const LIMITES_LATENCIA_MS: [number, number, number] = [800, 1500, 3000];
 export const MEMORIA_TOTAL_MB = 512;
 /** Abaixo disso, "95% das respostas" é só a mais lenta de todas: não serve para julgar. */
 export const MINIMO_PARA_P95 = 20;
-/** Ida e volta até o banco ou o Redis acima disso (ms) indica servidor em outra região. */
-export const LIMITE_IDA_E_VOLTA_MS = 40;
+/** Com menos requisições do que isso, a rota aparece sem cor de alerta. */
+export const MINIMO_PARA_JULGAR = 5;
+/** Ida e volta até o banco ou o Redis acima disso (ms) já pesa em quem usa. */
+export const LIMITE_IDA_E_VOLTA_MS = 150;
+
+export type TemposDaRota = { requisicoes: number; p50: number | null; p95: number | null };
 
 /** Tempo em segundos, como se fala: "0,25 s", "3,2 s". */
 export function formatarTempo(valorMs: number | null): string {
@@ -47,11 +51,11 @@ export function formatarTempo(valorMs: number | null): string {
   return `${segundos.toLocaleString('pt-BR', { maximumFractionDigits: segundos < 0.995 ? 2 : 1 })} s`;
 }
 
-/** Tempo de resposta (p95): quanto 95% das respostas levam, no máximo. */
-export function sinalLatencia(p95: number | null): Sinal {
-  if (p95 === null) return { nivel: 'sem', frase: 'Sem respostas para medir' };
-  const nivel = faixa(p95, LIMITES_LATENCIA_MS);
-  const frases = { bom: 'Respostas rápidas', atencao: 'Um pouco lento', alerta: 'Lento para quem usa', critico: 'Muito lento' };
+/** Faixa de um tempo de resposta, em ms. */
+export function sinalLatencia(valorMs: number | null): Sinal {
+  if (valorMs === null) return { nivel: 'sem', frase: 'Sem respostas para medir' };
+  const nivel = faixa(valorMs, LIMITES_LATENCIA_MS);
+  const frases = { bom: 'Respostas rápidas', atencao: 'Um pouco lento', alerta: 'Lento', critico: 'Muito lento' };
   return { nivel, frase: frases[nivel] };
 }
 
@@ -59,6 +63,8 @@ export function sinalLatencia(p95: number | null): Sinal {
 export function sinalErrosServidor(erros: number, total: number): Sinal {
   if (total === 0 && erros === 0) return { nivel: 'sem', frase: 'Sem uso no período' };
   if (erros === 0) return { nivel: 'bom', frase: 'Nenhuma falha do sistema' };
+  // Uma ou duas falhas são casos isolados, mesmo que a rota tenha pouco uso.
+  if (erros < 3) return { nivel: 'atencao', frase: erros === 1 ? 'Uma falha isolada' : 'Duas falhas isoladas' };
   const taxa = (erros / Math.max(total, erros)) * 100;
   const nivel = taxa < 1 ? 'atencao' : taxa < 5 ? 'alerta' : 'critico';
   const frases = { atencao: 'Falhas raras', alerta: 'Falhas frequentes', critico: 'Muitas falhas' };
@@ -78,14 +84,14 @@ export function sinalDependencias(database: 'ok' | 'falha', redis: 'ok' | 'falha
   if (database === 'falha') return { nivel: 'critico', frase: 'Banco de dados fora do ar' };
   if (redis === 'falha') return { nivel: 'critico', frase: 'Redis fora do ar' };
   const longe = [(latencia?.database ?? 0) > LIMITE_IDA_E_VOLTA_MS && 'Banco', (latencia?.redis ?? 0) > LIMITE_IDA_E_VOLTA_MS && 'Redis'].filter(Boolean);
-  if (longe.length) return { nivel: 'atencao', frase: `${longe.join(' e ')} longe do servidor` };
+  if (longe.length) return { nivel: 'atencao', frase: `${longe.join(' e ')} demorando para responder` };
   return { nivel: 'bom', frase: 'Os dois respondendo' };
 }
 
 /** Memória usada pelo servidor, frente aos 512 MB do plano. */
 export function sinalMemoria(rssMb: number): Sinal {
   const nivel = faixa((rssMb / MEMORIA_TOTAL_MB) * 100, [60, 75, 90]);
-  const frases = { bom: 'Folga de memória', atencao: 'Memória enchendo', alerta: 'Pouca memória livre', critico: 'Perto de travar' };
+  const frases = { bom: 'Folga de memória', atencao: 'Memória enchendo', alerta: 'Pouca memória livre', critico: 'Memória quase esgotada' };
   return { nivel, frase: frases[nivel] };
 }
 
@@ -122,29 +128,50 @@ export function sinalErrosRecentes(datas: string[], agora = Date.now()): Sinal {
   return { nivel, frase: `${n} ${n === 1 ? 'falha' : 'falhas'} nas últimas 24 h` };
 }
 
-/** Tempo de uma rota ou da API toda. Com poucas requisições, vale o tempo comum (p50): uma única resposta lenta não condena. */
-export function sinalTempoDaRota(r: { requisicoes: number; p50: number | null; p95: number | null }): Sinal {
-  if (r.requisicoes < MINIMO_PARA_P95) return sinalLatencia(r.p50);
-  const sinal = sinalLatencia(r.p95);
-  // Só é crítico quando o comum é lento. Metade rápida e uma ponta lenta são picos.
-  if (sinal.nivel === 'critico' && sinalLatencia(r.p50).nivel === 'bom') return { nivel: 'alerta', frase: 'Rápido, com picos lentos' };
-  return sinal;
+/**
+ * Tempo de uma rota. A cor segue o tempo comum (p50); as demoradas (p95), a partir de 20
+ * requisições, só pedem para acompanhar. Com menos de 5 requisições não há o que julgar.
+ */
+export function sinalTempoDaRota(r: TemposDaRota): Sinal {
+  if (r.requisicoes < MINIMO_PARA_JULGAR || r.p50 === null) return { nivel: 'sem', frase: 'Pouco uso para avaliar' };
+  const comum = sinalLatencia(r.p50);
+  if (comum.nivel === 'bom' && r.requisicoes >= MINIMO_PARA_P95 && (r.p95 ?? 0) > LIMITES_LATENCIA_MS[1]) return { nivel: 'atencao', frase: 'Rápida, às vezes demora' };
+  return comum;
+}
+
+/** Rotas com uso suficiente para avaliar cujo tempo não está bom, da mais lenta para a menos lenta. */
+export function rotasLentas<T extends TemposDaRota>(rotas: T[]): T[] {
+  return rotas
+    .filter((r) => !['bom', 'sem'].includes(sinalTempoDaRota(r).nivel))
+    .sort((a, b) => ORDEM.indexOf(sinalTempoDaRota(b).nivel) - ORDEM.indexOf(sinalTempoDaRota(a).nivel) || (b.p95 ?? 0) - (a.p95 ?? 0));
+}
+
+/**
+ * Tempo do sistema todo: vale o tempo comum. Poucas rotas lentas não mudam a cor geral;
+ * só quando as de tempo comum lento somam um quarto do uso ou mais.
+ */
+export function sinalTempoGeral(total: TemposDaRota, rotas: TemposDaRota[]): Sinal {
+  if (total.requisicoes < MINIMO_PARA_JULGAR || total.p50 === null) return { nivel: 'sem', frase: 'Pouco uso para avaliar' };
+  const comum = sinalLatencia(total.p50);
+  if (comum.nivel !== 'bom') return comum;
+  const usoLento = rotas.filter((r) => r.requisicoes >= MINIMO_PARA_JULGAR && (r.p50 ?? 0) > LIMITES_LATENCIA_MS[0]).reduce((n, r) => n + r.requisicoes, 0);
+  return usoLento / total.requisicoes >= 0.25 ? { nivel: 'atencao', frase: 'Parte do sistema está lenta' } : comum;
 }
 
 /** Rota: junta o tempo de resposta e as falhas do servidor; a pior das duas vence. */
-export function sinalRota(r: { requisicoes: number; erros5xx: number; p50: number | null; p95: number | null }): Sinal {
+export function sinalRota(r: TemposDaRota & { erros5xx: number }): Sinal {
   const lat = sinalTempoDaRota(r);
   const err = sinalErrosServidor(r.erros5xx, r.requisicoes);
   const nivel = pior(lat.nivel, err.nivel);
+  if (lat.nivel === 'sem' && err.nivel === 'bom') return lat;
   if (nivel === 'bom') return { nivel, frase: 'Rápida e sem falhas' };
-  if (nivel === 'sem') return { nivel, frase: 'Sem uso' };
-  return { nivel, frase: err.nivel === nivel ? err.frase : lat.frase };
+    return { nivel, frase: err.nivel === nivel ? err.frase : lat.frase };
 }
 
 export const FRASE_GERAL: Record<Nivel, string> = {
   bom: 'Tudo funcionando bem',
-  atencao: 'Funcionando, com pontos de atenção',
-  alerta: 'Funcionando, mas com problemas',
-  critico: 'Problema sério agora',
+  atencao: 'Funcionando, com itens para acompanhar',
+  alerta: 'No ar, com um ponto que precisa de cuidado',
+  critico: 'Há um problema que precisa de ação',
   sem: 'Ainda sem dados suficientes',
 };
