@@ -32,7 +32,9 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  // Uma turma inteira entra junto pelo mesmo IP da escola. Quem segura adivinhação de
+  // senha é o bloqueio por conta (LoginAttemptsService, a partir da 5ª falha).
+  @Throttle({ short: { limit: 60, ttl: 60000 } })
   async signIn(
     @Body() dto: LoginDto,
     @Response({ passthrough: true }) res: FastifyReply,
