@@ -2,7 +2,11 @@ import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import type { FastifyInstance } from 'fastify';
 import { RedisService } from '../redis/redis.service';
 import { faixaDe, TOTAL_FAIXAS } from './metricas-histograma';
-import { ignorarNasMetricas, normalizarRota } from './metricas-rota';
+import {
+  ignorarNasMetricas,
+  normalizarRota,
+  ROTA_DESCONHECIDA,
+} from './metricas-rota';
 
 /**
  * Métricas próprias do painel de saúde, baratas de propósito (Render Free, uma
@@ -15,8 +19,11 @@ import { ignorarNasMetricas, normalizarRota } from './metricas-rota';
  * - se o Redis falhar, o lote é descartado em silêncio (perde-se no máximo um
  *   intervalo de métricas; nada se acumula sem limite).
  *
- * Chaves (TTL de 48 h): `saude:m:<minuto>` com os totais do minuto e
- * `saude:h:<hora>` com os totais e o recorte por rota da hora. Rota é sempre a
+ * Pedido a endereço que não existe (404 sem rota, quase sempre robô) só soma em `robos`:
+ * não é uso da plataforma e, por responder rápido, puxaria os tempos para baixo.
+ *
+ * Chaves (TTL de 48 h): `saude:m2:<minuto>` com os totais do minuto e
+ * `saude:h2:<hora>` com os totais e o recorte por rota da hora. Rota é sempre a
  * normalizada (ver `normalizarRota`); nada de URL, id, usuário ou IP.
  */
 export const INTERVALO_ENVIO_MS = 30_000;
@@ -32,16 +39,18 @@ const MINUTO_MS = 60_000;
 const HORA_MS = 60 * MINUTO_MS;
 
 export const chaveDoMinuto = (instante: number) =>
-  `saude:m:${Math.floor(instante / MINUTO_MS)}`;
+  `saude:m2:${Math.floor(instante / MINUTO_MS)}`;
 export const chaveDaHora = (instante: number) =>
-  `saude:h:${Math.floor(instante / HORA_MS)}`;
+  `saude:h2:${Math.floor(instante / HORA_MS)}`;
 
-/** Campos de totais de cada hash: n, 4xx, 5xx, soma de ms e as faixas. */
+/** Campos de totais de cada hash: n, 4xx, 5xx, soma e maior ms, robôs e as faixas. */
 export const CAMPOS_TOTAIS = [
   'n',
   '4xx',
   '5xx',
   'ms',
+  'max',
+  'robos',
   ...Array.from({ length: TOTAL_FAIXAS }, (_, i) => `h${i}`),
 ];
 
@@ -67,7 +76,14 @@ local ttlErros = tonumber(ARGV[3])
 local maxErros = tonumber(ARGV[4])
 local i = 5
 for _ = 1, n do
-  redis.call('HINCRBY', KEYS[tonumber(ARGV[i])], ARGV[i + 1], ARGV[i + 2])
+  local chave, campo, valor = KEYS[tonumber(ARGV[i])], ARGV[i + 1], ARGV[i + 2]
+  if campo == 'max' or string.sub(campo, -4) == '|max' then
+    if tonumber(valor) > tonumber(redis.call('HGET', chave, campo) or '-1') then
+      redis.call('HSET', chave, campo, valor)
+    end
+  else
+    redis.call('HINCRBY', chave, campo, valor)
+  end
   i = i + 3
 end
 for k = 1, #KEYS - 1 do redis.call('EXPIRE', KEYS[k], ttl) end
@@ -127,7 +143,14 @@ export class MetricasService implements OnModuleDestroy {
     agora: number = Date.now(),
   ): void {
     if (ignorarNasMetricas(metodo, padrao)) return;
+    const minuto = this.hash(chaveDoMinuto(agora));
+    const hora = this.hash(chaveDaHora(agora));
     let rota = normalizarRota(metodo, padrao);
+    if (rota.endsWith(ROTA_DESCONHECIDA)) {
+      somar(minuto, 'robos', 1);
+      somar(hora, 'robos', 1);
+      return;
+    }
     if (!this.rotasNoLote.has(rota)) {
       if (this.rotasNoLote.size >= MAX_ROTAS_POR_LOTE) rota = ROTA_EXCEDENTE;
       this.rotasNoLote.add(rota);
@@ -135,16 +158,17 @@ export class MetricasService implements OnModuleDestroy {
     const faixa = `h${faixaDe(duracaoMs)}`;
     const ms = Math.max(0, Math.round(Number(duracaoMs) || 0));
     const classe = status >= 500 ? '5xx' : status >= 400 ? '4xx' : null;
-    const minuto = this.hash(chaveDoMinuto(agora));
-    const hora = this.hash(chaveDaHora(agora));
     for (const alvo of [minuto, hora]) {
       somar(alvo, 'n', 1);
       somar(alvo, faixa, 1);
       somar(alvo, 'ms', ms);
+      maior(alvo, 'max', ms);
       if (classe) somar(alvo, classe, 1);
     }
     somar(hora, `r:${rota}|n`, 1);
     somar(hora, `r:${rota}|${faixa}`, 1);
+    somar(hora, `r:${rota}|ms`, ms);
+    maior(hora, `r:${rota}|max`, ms);
     if (classe) somar(hora, `r:${rota}|${classe}`, 1);
   }
 
@@ -218,4 +242,8 @@ export class MetricasService implements OnModuleDestroy {
 
 function somar(campos: Map<string, number>, campo: string, valor: number) {
   campos.set(campo, (campos.get(campo) ?? 0) + valor);
+}
+
+function maior(campos: Map<string, number>, campo: string, valor: number) {
+  campos.set(campo, Math.max(campos.get(campo) ?? 0, valor));
 }

@@ -16,7 +16,7 @@ function cenario(
     if (opcoes.redisFalhando)
       return Promise.reject(new Error('connect ECONNREFUSED 10.0.0.5:6379'));
     const [primeira] = chaves;
-    if (primeira.startsWith('saude:h:')) {
+    if (primeira.startsWith('saude:h2:')) {
       const rotas = Array.from({ length: 40 }, (_, i) => [
         `r:GET /rota${i}/:id|n`,
         String(i + 1),
@@ -78,7 +78,13 @@ function cenario(
   };
   const service = new PainelSaudeService(
     dataSource as never,
-    { eval: evalRedis } as never,
+    {
+      eval: evalRedis,
+      ping: () =>
+        opcoes.redisFalhando
+          ? Promise.reject(new Error('redis'))
+          : Promise.resolve(true),
+    } as never,
     health as never,
     agendador as never,
   );
@@ -107,6 +113,10 @@ describe('PainelSaudeService', () => {
       status: 'ok',
       checks: { database: 'ok', redis: 'ok' },
       commit: 'abcdef012345',
+    });
+    expect(painel.servico.latencia).toEqual({
+      database: expect.any(Number) as number,
+      redis: expect.any(Number) as number,
     });
     expect(painel.servico.uptimeSegundos).toBeGreaterThanOrEqual(0);
     expect(painel.servico.memoria.rssMb).toBeGreaterThan(0);
@@ -169,7 +179,10 @@ describe('PainelSaudeService', () => {
       pendentes: 0,
     });
     expect(painel.filas!.relatoriosProfessores.periodo).toBe('2026-11-23');
-    expect(query).toHaveBeenCalledTimes(1);
+    const contagens = (query.mock.calls as unknown[][]).filter(
+      ([sql]) => sql !== 'SELECT 1',
+    );
+    expect(contagens).toHaveLength(1);
   });
 
   it('série: 60 pontos em 1 h; Redis fora devolve vazio marcado', async () => {

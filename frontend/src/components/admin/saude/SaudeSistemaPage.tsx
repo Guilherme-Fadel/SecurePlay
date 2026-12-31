@@ -7,7 +7,7 @@ import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero, percentual } from '@/components/admin/overview/painelFormat';
 import { obterSaudeSistema, obterSerieSaude, type BlocoSaude, type FilaSaude, type JanelaSaude, type PainelSaude, type SerieSaude, type TipoEmailSaude, type TotaisSaude } from '@/services/saudeSistema';
-import { FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, type Nivel, type Sinal } from './saudeNiveis';
+import { FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, sinalTempoDaRota, MINIMO_PARA_P95, type Nivel, type Sinal } from './saudeNiveis';
 import '@/components/admin/admin-overview.css';
 import './saude-sistema.css';
 
@@ -56,8 +56,8 @@ function pontosDeAtencao(p: PainelSaude): Array<{ rotulo: string; sinal: Sinal }
   const { servico } = p;
   const t = p.requisicoes?.total;
   return [
-    { rotulo: 'Banco e Redis', sinal: sinalDependencias(servico.checks.database, servico.checks.redis) },
-    { rotulo: 'Tempo de resposta', sinal: sinalLatencia(t?.p95 ?? null) },
+    { rotulo: 'Banco e Redis', sinal: sinalDependencias(servico.checks.database, servico.checks.redis, servico.latencia) },
+    { rotulo: 'Tempo de resposta', sinal: t ? sinalTempoDaRota(t) : sinalLatencia(null) },
     { rotulo: 'Falhas do sistema', sinal: t ? sinalErrosServidor(t.erros5xx, t.requisicoes) : { nivel: 'sem' as Nivel, frase: '' } },
     { rotulo: 'Memória', sinal: sinalMemoria(servico.memoria.rssMb) },
     { rotulo: 'E-mails', sinal: p.emails ? sinalEmails(p.emails.orcamento.usados, p.emails.orcamento.limite, p.emails.porTipo.reduce((n, e) => n + e.falhas, 0)) : { nivel: 'sem' as Nivel, frase: '' } },
@@ -93,37 +93,27 @@ type Kpi = { chave: string; rotulo: string; valor: string; apoio: string; info?:
 
 const SEM_DADOS: Sinal = { nivel: 'sem', frase: 'Sem dados agora' };
 
-/** Rótulo que a API dá ao pedido para um endereço que não existe: quase sempre robô varrendo a API. */
-const SEM_ROTA = '(sem rota)';
-const ehSemRota = (rota: string) => rota.endsWith(SEM_ROTA);
-
-/** Recusas a endereços inexistentes (404 de robôs procurando /.env, /wp-login.php...). */
-function recusasSemRota(rotas: Array<{ rota: string } & TotaisSaude> | undefined): { requisicoes: number; erros4xx: number } {
-  return (rotas ?? []).filter((r) => ehSemRota(r.rota)).reduce((soma, r) => ({ requisicoes: soma.requisicoes + r.requisicoes, erros4xx: soma.erros4xx + r.erros4xx }), { requisicoes: 0, erros4xx: 0 });
-}
-
-function kpisDeRequisicoes(t: TotaisSaude | undefined, robos = { requisicoes: 0, erros4xx: 0 }): Kpi[] {
+function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
   if (!t) return [
     { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'requisições à API', sinal: SEM_DADOS },
     { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'latência p95', sinal: SEM_DADOS },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'erros 5xx', sinal: SEM_DADOS },
   ];
   return [
-    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: robos.erros4xx > 0
-      ? `requisições à API · ${numero(t.erros4xx - robos.erros4xx)} recusadas (4xx) · ${numero(robos.erros4xx)} a endereços inexistentes`
-      : `requisições à API · ${numero(t.erros4xx)} recusadas (4xx)`,
-    sinal: sinalErrosCliente(Math.max(0, t.erros4xx - robos.erros4xx), Math.max(0, t.requisicoes - robos.requisicoes)) },
-    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: ms(t.p95), apoio: `95% das respostas abaixo disso (p95) · média ${ms(t.mediaMs)}`, sinal: sinalLatencia(t.p95) },
+    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições de quem usa · ${numero(t.erros4xx)} recusadas (4xx)${t.robos ? `. Fora da conta: ${numero(t.robos)} de robôs` : ''}`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
+    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', ...(t.requisicoes >= MINIMO_PARA_P95
+      ? { valor: ms(t.p95), apoio: `95% das respostas levam até isso · metade leva até ${ms(t.p50)}` }
+      : { valor: ms(t.p50), apoio: 'metade das respostas leva até isso · ainda há poucas para o p95' }), sinal: sinalTempoDaRota(t) },
     { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros 5xx · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
   ];
 }
 
 function Indicadores({ p }: { p: PainelSaude }) {
-  const { memoria, checks } = p.servico;
+  const { memoria, checks, latencia, cpuSeguradaPct } = p.servico;
   const kpis: Kpi[] = [
-    ...kpisDeRequisicoes(p.requisicoes?.total, recusasSemRota(p.requisicoes?.rotas)),
-    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis) },
-    { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano · heap ${numero(memoria.heapUsadoMb)} MB`, sinal: sinalMemoria(memoria.rssMb) },
+    ...kpisDeRequisicoes(p.requisicoes?.total),
+    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: latencia ? `ida e volta: banco ${ms(latencia.database)} · Redis ${ms(latencia.redis)}` : 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis, latencia) },
+    { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano · heap ${numero(memoria.heapUsadoMb)} MB${typeof cpuSeguradaPct === 'number' ? ` · CPU no limite do plano em ${numero(cpuSeguradaPct)}% do tempo ativo` : ''}`, sinal: sinalMemoria(memoria.rssMb) },
   ];
   return <dl className="painel-kpis saude-kpis">{kpis.map((k) => <div key={k.chave} className={`painel-kpi${k.sinal ? ` is-${k.sinal.nivel}` : ''}`}>
     <dt>{k.rotulo}{k.info && <PainelInfo chave={k.info} rotulo={k.rotulo} />}</dt>
@@ -233,19 +223,21 @@ function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
   const contagem = (['critico', 'alerta', 'atencao'] as const).map((n) => [n, sinais.filter((x) => x.nivel === n).length] as const).filter(([, c]) => c > 0);
   const resumo: Sinal = contagem.length === 0 ? { nivel: r.rotas.length ? 'bom' : 'sem', frase: r.rotas.length ? 'Todas as rotas bem' : 'Sem uso' }
     : { nivel: contagem[0][0], frase: contagem.map(([n, c]) => `${c} ${NOME_NIVEL[n].toLowerCase()}`).join(' · ') };
-  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta (p95) e as falhas do sistema (5xx). Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor. "Sem rota" é pedido a um endereço que não existe, quase sempre robô procurando arquivos como /.env.'}>
+  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta e as falhas do sistema (5xx). Com menos de 20 requisições, a cor usa o tempo da metade das respostas (p50), porque uma única resposta lenta distorce o p95. Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor.'}>
     {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-rotas">
       <caption className="sr-only">Rotas nas últimas 24 horas</caption>
-      <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">p99</th></tr></thead>
+      <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">Média</th><th scope="col">Metade em até (p50)</th><th scope="col">95% em até (p95)</th><th scope="col">Mais lenta</th></tr></thead>
       <tbody>{r.rotas.map((rota, index) => {
-        const lat = sinalLatencia(rota.p95);
+        const lat = sinalTempoDaRota(rota);
+        const temP95 = rota.requisicoes >= MINIMO_PARA_P95;
         const err = sinalErrosServidor(rota.erros5xx, rota.requisicoes);
         return <tr key={rota.rota} className={`is-${sinais[index].nivel}`}>
           <td><SinalTag sinal={sinais[index]} /></td>
           <th scope="row"><code className="saude-mono">{rota.rota}</code></th>
           <td>{numero(rota.requisicoes)}</td><td>{numero(rota.erros4xx)}</td>
           <td className={rota.erros5xx ? 'saude-falha' : undefined}><SinalTag sinal={err} compacto />{numero(rota.erros5xx)}</td>
-          <td>{ms(rota.p50)}</td><td><SinalTag sinal={lat} compacto />{ms(rota.p95)}</td><td>{ms(rota.p99)}</td>
+          <td>{ms(rota.mediaMs)}</td><td>{!temP95 && <SinalTag sinal={lat} compacto />}{ms(rota.p50)}</td>
+          <td>{temP95 ? <><SinalTag sinal={lat} compacto />{ms(rota.p95)}</> : <span title="Menos de 20 requisições">poucas</span>}</td><td>{ms(rota.maxMs ?? null)}</td>
         </tr>;
       })}</tbody>
     </table></div>}

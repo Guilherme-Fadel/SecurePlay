@@ -35,6 +35,10 @@ function faixa(valor: number, limites: [number, number, number]): Exclude<Nivel,
 
 export const LIMITES_LATENCIA_MS: [number, number, number] = [800, 1500, 3000];
 export const MEMORIA_TOTAL_MB = 512;
+/** Abaixo disso, "95% das respostas" é só a mais lenta de todas: não serve para julgar. */
+export const MINIMO_PARA_P95 = 20;
+/** Ida e volta até o banco ou o Redis acima disso (ms) indica servidor em outra região. */
+export const LIMITE_IDA_E_VOLTA_MS = 40;
 
 /** Tempo de resposta (p95): quanto 95% das respostas levam, no máximo. */
 export function sinalLatencia(p95: number | null): Sinal {
@@ -62,10 +66,12 @@ export function sinalErrosCliente(erros: number, total: number): Sinal {
   return { nivel, frase: frases[nivel] };
 }
 
-export function sinalDependencias(database: 'ok' | 'falha', redis: 'ok' | 'falha'): Sinal {
+export function sinalDependencias(database: 'ok' | 'falha', redis: 'ok' | 'falha', latencia?: { database: number | null; redis: number | null }): Sinal {
   if (database === 'falha' && redis === 'falha') return { nivel: 'critico', frase: 'Banco e Redis fora do ar' };
   if (database === 'falha') return { nivel: 'critico', frase: 'Banco de dados fora do ar' };
   if (redis === 'falha') return { nivel: 'critico', frase: 'Redis fora do ar' };
+  const longe = [(latencia?.database ?? 0) > LIMITE_IDA_E_VOLTA_MS && 'Banco', (latencia?.redis ?? 0) > LIMITE_IDA_E_VOLTA_MS && 'Redis'].filter(Boolean);
+  if (longe.length) return { nivel: 'atencao', frase: `${longe.join(' e ')} longe do servidor` };
   return { nivel: 'bom', frase: 'Os dois respondendo' };
 }
 
@@ -109,9 +115,14 @@ export function sinalErrosRecentes(datas: string[], agora = Date.now()): Sinal {
   return { nivel, frase: `${n} ${n === 1 ? 'falha' : 'falhas'} nas últimas 24 h` };
 }
 
+/** Com poucas requisições, vale o tempo comum (p50): uma única resposta lenta não condena a rota. */
+export function sinalTempoDaRota(r: { requisicoes: number; p50: number | null; p95: number | null }): Sinal {
+  return sinalLatencia(r.requisicoes >= MINIMO_PARA_P95 ? r.p95 : r.p50);
+}
+
 /** Rota: junta o tempo de resposta e as falhas do servidor; a pior das duas vence. */
-export function sinalRota(r: { requisicoes: number; erros5xx: number; p95: number | null }): Sinal {
-  const lat = sinalLatencia(r.p95);
+export function sinalRota(r: { requisicoes: number; erros5xx: number; p50: number | null; p95: number | null }): Sinal {
+  const lat = sinalTempoDaRota(r);
   const err = sinalErrosServidor(r.erros5xx, r.requisicoes);
   const nivel = pior(lat.nivel, err.nivel);
   if (nivel === 'bom') return { nivel, frase: 'Rápida e sem falhas' };

@@ -11,6 +11,10 @@ export interface TotaisSaude {
   p50: number | null;
   p95: number | null;
   p99: number | null;
+  /** Resposta mais lenta medida. */
+  maxMs: number | null;
+  /** Pedidos a endereços inexistentes (robôs), fora de todos os outros números. */
+  robos: number;
 }
 
 export type TipoEmailSaude =
@@ -32,6 +36,9 @@ export interface PainelSaude {
     iniciadoEm: string;
     uptimeSegundos: number;
     memoria: { rssMb: number; heapUsadoMb: number; heapTotalMb: number };
+    /** Opcionais: a API pode ainda estar na versão anterior durante o deploy. */
+    latencia?: { database: number | null; redis: number | null };
+    cpuSeguradaPct?: number | null;
   };
   requisicoes: { total: TotaisSaude; rotas: Array<{ rota: string } & TotaisSaude> } | null;
   erros: { sentry: boolean; itens: Array<{ rota: string; status: number; erro: string; requestId?: string; em: string; sentryUrl: string | null }> } | null;

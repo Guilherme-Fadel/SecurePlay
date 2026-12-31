@@ -82,7 +82,9 @@ describe('Métricas no Fastify (hook + filtro)', () => {
     const tudo = JSON.stringify([chaves, args]);
     expect(tudo).toContain('GET /teste/usuarios/:id');
     expect(tudo).toContain('GET /teste/quebra/:email');
-    expect(tudo).toContain('GET (sem rota)');
+    // Endereço inexistente só soma no contador de robôs.
+    expect(tudo).not.toContain('(sem rota)');
+    expect(tudo).toContain('robos');
     for (const proibido of [
       '987654',
       'cpf',

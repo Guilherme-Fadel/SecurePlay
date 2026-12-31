@@ -85,6 +85,10 @@ comRedis('Métricas de saúde no Redis real', () => {
       AGORA,
     );
     await metricas.enviar();
-    expect((await leitura.serie('1h', AGORA))[59].requisicoes).toBe(101);
+    const depois = (await leitura.serie('1h', AGORA))[59];
+    expect(depois.requisicoes).toBe(101);
+    // O maior tempo é o máximo entre os lotes, não a soma.
+    expect(depois.maxMs).toBe(1000);
+    expect(depois.mediaMs).toBe(117);
   });
 });

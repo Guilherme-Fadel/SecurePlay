@@ -57,6 +57,18 @@ test('rota: a pior entre tempo e falhas', () => {
   assert.equal(n.sinalRota({ requisicoes: 100, erros5xx: 20, p95: 200 }).frase, 'Muitas falhas');
 });
 
+test('rota com poucas requisições: uma resposta lenta não condena, várias sim', () => {
+  assert.equal(n.sinalRota({ requisicoes: 5, erros5xx: 0, p50: 400, p95: 6400 }).nivel, 'bom');
+  assert.equal(n.sinalRota({ requisicoes: 5, erros5xx: 0, p50: 3200, p95: 6400 }).frase, 'Muito lento');
+  assert.equal(n.sinalRota({ requisicoes: 20, erros5xx: 0, p50: 400, p95: 6400 }).frase, 'Muito lento');
+});
+
+test('banco ou Redis em outra região pede atenção', () => {
+  assert.equal(n.sinalDependencias('ok', 'ok', { database: 3, redis: 95 }).frase, 'Redis longe do servidor');
+  assert.equal(n.sinalDependencias('ok', 'ok', { database: 3, redis: 2 }).nivel, 'bom');
+  assert.equal(n.sinalDependencias('ok', 'ok', { database: null, redis: null }).nivel, 'bom');
+});
+
 test('pior ignora "sem dados" e erros recentes contam só 24 h', () => {
   assert.equal(n.pior('sem', 'bom', 'atencao'), 'atencao');
   assert.equal(n.pior('sem', 'sem'), 'sem');

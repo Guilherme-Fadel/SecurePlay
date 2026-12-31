@@ -1,4 +1,5 @@
 import {
+  CAMPOS_TOTAIS,
   CHAVE_ERROS,
   chaveDaHora,
   chaveDoMinuto,
@@ -9,6 +10,7 @@ import {
   TTL_ERROS_SEGUNDOS,
   TTL_METRICAS_SEGUNDOS,
 } from './metricas.service';
+import { faixaDe } from './metricas-histograma';
 import { LeituraMetricas, totaisDe } from './metricas-leitura';
 
 /** Decodifica os argumentos do EVAL de envio em { chave: { campo: valor } }. */
@@ -72,10 +74,11 @@ describe('MetricasService (coleta)', () => {
     const minuto = hashes[chaveDoMinuto(AGORA)];
     expect(minuto).toEqual({
       n: 3,
-      h1: 1,
-      h6: 1,
-      h0: 1,
+      [`h${faixaDe(30)}`]: 1,
+      [`h${faixaDe(900)}`]: 1,
+      [`h${faixaDe(10)}`]: 1,
       ms: 940,
+      max: 900,
       '5xx': 1,
       '4xx': 1,
     });
@@ -83,8 +86,22 @@ describe('MetricasService (coleta)', () => {
     expect(hora['r:GET /turmas/:id|n']).toBe(2);
     expect(hora['r:GET /turmas/:id|5xx']).toBe(1);
     expect(hora['r:POST /login|4xx']).toBe(1);
+    expect(hora['r:GET /turmas/:id|ms']).toBe(930);
+    expect(hora['r:GET /turmas/:id|max']).toBe(900);
     // Rota só aparece no hash da hora: o do minuto guarda só os totais.
     expect(Object.keys(minuto).some((c) => c.startsWith('r:'))).toBe(false);
+  });
+
+  it('pedido sem rota conta só como robô, fora dos totais, tempos e rotas', async () => {
+    const { eval_, metricas } = montar();
+    metricas.registrarResposta(
+      { metodo: 'GET', padrao: undefined, status: 404, duracaoMs: 5 },
+      AGORA,
+    );
+    await metricas.enviar();
+    const { hashes } = lerEnvio(eval_.mock.calls[0] as unknown[]);
+    expect(hashes[chaveDoMinuto(AGORA)]).toEqual({ robos: 1 });
+    expect(hashes[chaveDaHora(AGORA)]).toEqual({ robos: 1 });
   });
 
   it('sem tráfego não toca no Redis; depois do envio o lote recomeça', async () => {
@@ -109,8 +126,8 @@ describe('MetricasService (coleta)', () => {
     await metricas.enviar();
     const { chaves } = lerEnvio(eval_.mock.calls[0] as unknown[]);
     expect(new Set(chaves).size).toBe(chaves.length);
-    expect(chaves.filter((c) => c.startsWith('saude:m:'))).toHaveLength(3);
-    expect(chaves.filter((c) => c.startsWith('saude:h:'))).toHaveLength(2);
+    expect(chaves.filter((c) => c.startsWith('saude:m2:'))).toHaveLength(3);
+    expect(chaves.filter((c) => c.startsWith('saude:h2:'))).toHaveLength(2);
   });
 
   it('falha do Redis não propaga e descarta o lote (memória não cresce)', async () => {
@@ -204,23 +221,13 @@ describe('LeituraMetricas', () => {
         Promise.resolve(
           chaves.map((c) =>
             c === chaveDoMinuto(AGORA)
-              ? [
-                  '4',
-                  null,
-                  '1',
-                  '400',
-                  '2',
-                  '2',
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                ]
-              : new Array<string | null>(14).fill(null),
+              ? CAMPOS_TOTAIS.map(
+                  (campo) =>
+                    ({ n: '4', '5xx': '1', ms: '400', max: '90', robos: '7' })[
+                      campo
+                    ] ?? null,
+                )
+              : CAMPOS_TOTAIS.map(() => null),
           ),
         ),
       );
@@ -237,6 +244,8 @@ describe('LeituraMetricas', () => {
       erros4xx: 0,
       erros5xx: 1,
       mediaMs: 100,
+      maxMs: 90,
+      robos: 7,
     });
     expect(serie[0].requisicoes).toBe(0);
     expect(serie[0].p50).toBeNull();
@@ -251,7 +260,7 @@ describe('LeituraMetricas', () => {
     expect(serie).toHaveLength(24);
     const chaves = (eval_.mock.calls[0] as unknown[])[1] as string[];
     expect(chaves[23]).toBe(chaveDaHora(AGORA));
-    expect(chaves.every((c) => c.startsWith('saude:h:'))).toBe(true);
+    expect(chaves.every((c) => c.startsWith('saude:h2:'))).toBe(true);
   });
 
   it('por rota soma as 24 horas e separa totais de rotas', async () => {
@@ -327,6 +336,8 @@ describe('LeituraMetricas', () => {
       p50: null,
       p95: null,
       p99: null,
+      maxMs: null,
+      robos: 0,
     });
   });
 });

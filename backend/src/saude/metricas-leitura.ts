@@ -21,6 +21,10 @@ export interface Totais {
   p50: number | null;
   p95: number | null;
   p99: number | null;
+  /** Maior duração medida. */
+  maxMs: number | null;
+  /** Pedidos a endereços inexistentes, fora de todos os outros números. */
+  robos: number;
 }
 
 /** HMGET de várias chaves em um só EVAL (um comando contado no Redis). */
@@ -49,24 +53,26 @@ export function totaisDe(campos: Record<string, number>): Totais {
     { length: TOTAL_FAIXAS },
     (_, i) => campos[`h${i}`] ?? 0,
   );
+  const maxMs = n > 0 ? (campos.max ?? null) : null;
   return {
     requisicoes: n,
     erros4xx: campos['4xx'] ?? 0,
     erros5xx: campos['5xx'] ?? 0,
     mediaMs: n > 0 ? Math.round((campos.ms ?? 0) / n) : null,
-    p50: percentil(faixas, 0.5),
-    p95: percentil(faixas, 0.95),
-    p99: percentil(faixas, 0.99),
+    p50: percentil(faixas, 0.5, maxMs),
+    p95: percentil(faixas, 0.95, maxMs),
+    p99: percentil(faixas, 0.99, maxMs),
+    maxMs,
+    robos: campos.robos ?? 0,
   };
 }
 
-export function somarCampos(
-  destino: Record<string, number>,
-  origem: Record<string, number>,
-): Record<string, number> {
-  for (const [campo, valor] of Object.entries(origem))
-    destino[campo] = (destino[campo] ?? 0) + valor;
-  return destino;
+/** Soma o campo; `max` fica com o maior valor. */
+function juntar(destino: Record<string, number>, campo: string, valor: number) {
+  destino[campo] =
+    campo === 'max'
+      ? Math.max(destino.max ?? 0, valor)
+      : (destino[campo] ?? 0) + valor;
 }
 
 export type JanelaSerie = '1h' | '24h';
@@ -126,7 +132,7 @@ export class LeituraMetricas {
         const campo = String(plano[i]);
         const valor = numero(plano[i + 1]);
         if (!campo.startsWith('r:')) {
-          total[campo] = (total[campo] ?? 0) + valor;
+          juntar(total, campo, valor);
           continue;
         }
         const separador = campo.lastIndexOf('|');
@@ -134,7 +140,7 @@ export class LeituraMetricas {
         const rota = campo.slice(2, separador);
         const metrica = campo.slice(separador + 1);
         const atual = porRota.get(rota) ?? {};
-        atual[metrica] = (atual[metrica] ?? 0) + valor;
+        juntar(atual, metrica, valor);
         porRota.set(rota, atual);
       }
     }

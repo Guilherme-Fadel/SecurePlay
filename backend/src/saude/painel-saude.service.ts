@@ -40,6 +40,7 @@ import {
   type RotaResumo,
   type Totais,
 } from './metricas-leitura';
+import { lerCpuSegurada, menorIdaEVolta } from './medida-servidor';
 
 /** Prazo de cada bloco do painel: Redis ou banco lento não seguram a resposta. */
 export const PRAZO_BLOCO_MS = 3000;
@@ -55,6 +56,10 @@ export interface ServicoSaude {
   iniciadoEm: string;
   uptimeSegundos: number;
   memoria: { rssMb: number; heapUsadoMb: number; heapTotalMb: number };
+  /** Ida e volta até cada dependência, em ms; null se não respondeu. */
+  latencia: { database: number | null; redis: number | null };
+  /** % do tempo ativo em que o plano segurou a CPU; null se não dá para medir. */
+  cpuSeguradaPct: number | null;
 }
 
 export type ErroDoPainel = ErroRecente & { sentryUrl: string | null };
@@ -218,7 +223,12 @@ export class PainelSaudeService {
   }
 
   private async servico(): Promise<ServicoSaude> {
-    const saude = await this.health.verificar();
+    const [saude, database, redis, cpuSeguradaPct] = await Promise.all([
+      this.health.verificar(),
+      comPrazo(() => menorIdaEVolta(() => this.dataSource.query('SELECT 1'))),
+      comPrazo(() => menorIdaEVolta(() => this.redis.ping())),
+      lerCpuSegurada(),
+    ]);
     const memoria = process.memoryUsage();
     const uptime = process.uptime();
     return {
@@ -232,6 +242,8 @@ export class PainelSaudeService {
         heapUsadoMb: Math.round(memoria.heapUsed / MB),
         heapTotalMb: Math.round(memoria.heapTotal / MB),
       },
+      latencia: { database, redis },
+      cpuSeguradaPct,
     };
   }
 

@@ -109,12 +109,12 @@ export const EXPLICACOES = {
   saudeRequisicoes: {
     para: 'Ver o volume de requisições da API e quantas terminaram em erro.',
     dados: 'Contadores somados em memória a cada resposta e gravados no Redis a cada 30 s, por minuto e por hora (guardados por 48 h). Só a rota normalizada (padrão com :id), nunca a URL, ids, tokens ou quem chamou. Preflight e /health ficam de fora.',
-    calculo: 'Requisições: respostas no intervalo. 4xx e 5xx: respostas com esse código. A cor das recusas não conta os pedidos a endereços que não existem (rota "sem rota"), que são quase sempre robôs varrendo a API; eles aparecem à parte. Se a API reiniciar ou o Redis falhar, perde-se no máximo o lote de 30 s em andamento.',
+    calculo: 'Requisições: respostas no intervalo. 4xx e 5xx: respostas com esse código. Pedidos a endereços que não existem, quase sempre robôs varrendo a API, ficam fora de todos os números, tempos e gráficos; só a quantidade aparece à parte. Se a API reiniciar ou o Redis falhar, perde-se no máximo o lote de 30 s em andamento.',
   },
   saudeLatencia: {
     para: 'Acompanhar o tempo de resposta sentido por quem usa a plataforma.',
-    dados: 'Duração de cada resposta medida pelo servidor, contada em faixas fixas (até 25 ms, 50 ms, 100 ms e assim por diante).',
-    calculo: 'p50, p95 e p99: valor abaixo do qual ficam 50%, 95% e 99% das respostas, interpolado dentro da faixa. Média: soma das durações ÷ requisições.',
+    dados: 'Duração de cada resposta medida pelo servidor, contada em faixas estreitas, mais a soma e a maior duração exatas. Não inclui a internet de quem usa nem pedidos de robôs.',
+    calculo: 'p50 e p95: tempo em que ficam prontas 50% e 95% das respostas, estimado dentro da faixa e nunca acima da mais lenta medida. O p95 só aparece com 20 requisições ou mais. Média: soma das durações ÷ requisições; poucas respostas muito lentas a puxam para cima.',
   },
   saudeEmails: {
     para: 'Ver o consumo do orçamento diário de e-mails do provedor e o que ficou de fora.',
