@@ -226,7 +226,9 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
   .lesson-main { display: grid; min-height: 0; grid-row: 1 / span 2; grid-template-rows: subgrid; }
   .lesson-aside { display: flex; min-height: 0; flex-direction: column; grid-row: 1; contain: size; }
   .lesson-aside > * { min-height: 0; flex: 1 1 auto; }
-  .lesson-box { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* A caixa mantém a borda e o raio; quem rola é o corpo, com a barra por dentro. */
+  .lesson-box { display: flex; flex-direction: column; overflow: hidden; }
+  .lesson-box-body { flex: 1 1 auto; min-height: 0; margin-right: -10px; padding-right: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--lv-rule) transparent; }
 }
 
 .lesson-pane { overflow: hidden; border: var(--app-line); border-radius: 30px; background: var(--lv-pane); box-shadow: 0 8px 0 var(--app-shadow-color, #000000); }
@@ -388,8 +390,8 @@ button.lesson-step:hover .lesson-step-label { text-decoration: underline; text-u
 /* ---------- Aside ---------- */
 .lesson-box { padding: 20px; border: var(--app-line); border-radius: 26px; background: var(--lv-pane); }
 .lesson-box h2 { margin-bottom: 6px; color: var(--lv-heading); font-size: 32px; }
-.lesson-box > p { margin-bottom: 14px; color: var(--lv-muted); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
-.lesson-box > .lesson-box-count { margin: 12px 0 0; }
+.lesson-box-body > p { margin-bottom: 14px; color: var(--lv-muted); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.lesson-box-body > .lesson-box-count { margin: 12px 0 0; }
 .lesson-mini-list { display: flex; flex-direction: column; gap: 8px; }
 .lesson-mini-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 3px solid transparent; border-radius: 18px; background: transparent; color: var(--lv-text); text-align: left; }
 button.lesson-mini-row { cursor: pointer; }

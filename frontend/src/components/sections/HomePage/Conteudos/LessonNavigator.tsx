@@ -51,16 +51,18 @@ export function LessonNavigator({ modulo, activeAulaId, onSelectAula }: LessonNa
 
   return (
     <section className="lesson-box">
-      <h2 className="lesson-display">Aulas do módulo</h2>
-      <p>{chapter ? `${modulo.title} · ${chapter}` : modulo.title}</p>
-      <ol className="lesson-mini-list">
-        {rows.map(({ aula, slot, number: rowNumber }) => aula
-          ? <LessonRow key={aula.id} aula={aula} number={rowNumber} slot={slot} onSelect={onSelectAula} />
-          : null)}
-      </ol>
-      <p className="lesson-box-count">
-        {modulo.progress === 100 ? 'Módulo concluído' : `${modulo.completedAulas} de ${modulo.totalAulas} aulas concluídas`}
-      </p>
+      <div className="lesson-box-body">
+        <h2 className="lesson-display">Aulas do módulo</h2>
+        <p>{chapter ? `${modulo.title} · ${chapter}` : modulo.title}</p>
+        <ol className="lesson-mini-list">
+          {rows.map(({ aula, slot, number: rowNumber }) => aula
+            ? <LessonRow key={aula.id} aula={aula} number={rowNumber} slot={slot} onSelect={onSelectAula} />
+            : null)}
+        </ol>
+        <p className="lesson-box-count">
+          {modulo.progress === 100 ? 'Módulo concluído' : `${modulo.completedAulas} de ${modulo.totalAulas} aulas concluídas`}
+        </p>
+      </div>
     </section>
   );
 }
