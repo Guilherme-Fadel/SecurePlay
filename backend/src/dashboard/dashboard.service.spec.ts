@@ -102,6 +102,8 @@ describe('DashboardService — visual equipado no ranking', () => {
     const parameters = resolveCompanyParameters({ globalRankingEnabled: true });
     const query = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       getOne: jest.fn().mockResolvedValue({

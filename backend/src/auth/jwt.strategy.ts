@@ -51,6 +51,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     number,
     { expiresAt: number; usuario: Usuario }
   >();
+  /** Leituras em andamento: a home pede várias rotas juntas e todas usam a mesma consulta. */
+  private readonly leituras = new Map<number, Promise<Usuario | undefined>>();
 
   constructor(
     private readonly usuarioService: UsuarioService,
@@ -79,8 +81,38 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   @OnEvent('usuario.reativado')
   @OnEvent(ACCOUNT_CHANGED_EVENT)
   forgetAccount(payload: { userId?: number }): void {
-    if (typeof payload?.userId === 'number')
-      this.accountCache.delete(payload.userId);
+    if (typeof payload?.userId === 'number') this.esquecer(payload.userId);
+  }
+
+  private esquecer(userId: number): void {
+    this.accountCache.delete(userId);
+    this.leituras.delete(userId);
+  }
+
+  /** Lê a conta; pedidos simultâneos dividem a consulta. Com cache desligado, cada um lê. */
+  private lerConta(userId: number, ttl: number): Promise<Usuario | undefined> {
+    if (!ttl) return this.usuarioService.getUsuarioById(userId);
+    const emAndamento = this.leituras.get(userId);
+    if (emAndamento) return emAndamento;
+    const leitura: Promise<Usuario | undefined> = this.usuarioService
+      .getUsuarioById(userId)
+      .then((usuario) => {
+        // Se a conta mudou durante a leitura, `esquecer` já a tirou do mapa: não guarda.
+        if (usuario && this.leituras.get(userId) === leitura) {
+          if (this.accountCache.size >= USER_CACHE_MAX_ENTRIES)
+            this.accountCache.clear();
+          this.accountCache.set(userId, {
+            expiresAt: Date.now() + ttl,
+            usuario,
+          });
+        }
+        return usuario;
+      })
+      .finally(() => {
+        if (this.leituras.get(userId) === leitura) this.leituras.delete(userId);
+      });
+    this.leituras.set(userId, leitura);
+    return leitura;
   }
 
   async validate(payload: {
@@ -97,17 +129,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       cached && cached.expiresAt > Date.now() ? cached.usuario : undefined;
     if (!usuario || !activeAccountSession(usuario, sessionVersion)) {
       this.accountCache.delete(payload.sub);
-      usuario = await this.usuarioService.getUsuarioById(payload.sub);
+      usuario = await this.lerConta(payload.sub, ttl);
       if (!activeAccountSession(usuario, sessionVersion)) {
+        this.accountCache.delete(payload.sub);
         throw new UnauthorizedException('Ocorreu um erro inesperado');
-      }
-      if (ttl) {
-        if (this.accountCache.size >= USER_CACHE_MAX_ENTRIES)
-          this.accountCache.clear();
-        this.accountCache.set(payload.sub, {
-          expiresAt: Date.now() + ttl,
-          usuario,
-        });
       }
     }
     this.acessos?.registrarUso(usuario.id);
@@ -116,6 +141,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: usuario.email,
       role: usuario.role,
       sessionVersion,
+      // Evita que o TrialAccessGuard leia a mesma conta de novo no banco.
+      trialEndsAt: usuario.trial_ends_at ?? null,
     };
   }
 }

@@ -28,16 +28,22 @@ export class TrialAccessGuard implements CanActivate {
       ])
     )
       return true;
-    const request = context
-      .switchToHttp()
-      .getRequest<{ user?: { userId?: number } }>();
+    const request = context.switchToHttp().getRequest<{
+      user?: { userId?: number; trialEndsAt?: Date | string | null };
+    }>();
     const userId = request.user?.userId;
     if (!userId) return true;
-    const user = await this.dataSource
-      .getRepository(Usuario)
-      .findOne({ where: { id: userId } });
-    if (!user) throw new ForbiddenException('Conta indisponível');
-    if (user.trial_ends_at && new Date(user.trial_ends_at) <= new Date()) {
+    // O JwtStrategy acabou de carregar a conta; só consulta o banco se ele não informou.
+    let fim = request.user?.trialEndsAt;
+    if (fim === undefined) {
+      const user = await this.dataSource.getRepository(Usuario).findOne({
+        select: { id: true, trial_ends_at: true },
+        where: { id: userId },
+      });
+      if (!user) throw new ForbiddenException('Conta indisponível');
+      fim = user.trial_ends_at;
+    }
+    if (fim && new Date(fim) <= new Date()) {
       throw new ForbiddenException('Seu teste gratuito terminou');
     }
     return true;

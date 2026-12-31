@@ -50,9 +50,11 @@ export function createDatabaseDataSource(): DataSource {
       keepAliveInitialDelay: 10000,
       // Fecha conexões ociosas antes do corte do provedor (o TiDB Cloud derruba
       // conexões paradas há ~340 s no endpoint público): sem isso o pool entrega
-      // uma conexão morta e a primeira consulta falha.
-      maxIdle: envInt('DB_POOL_MAX_IDLE', Math.min(poolSize, 4), 0, poolSize),
-      idleTimeout: envInt('DB_POOL_IDLE_TIMEOUT_MS', 60_000, 1_000, 300_000),
+      // uma conexão morta e a primeira consulta falha. O prazo fica perto do corte e o
+      // pool inteiro pode ficar ocioso: reabrir conexões (TLS) a cada pausa de um minuto
+      // deixava a primeira tela lenta com a CPU do plano gratuito.
+      maxIdle: envInt('DB_POOL_MAX_IDLE', poolSize, 0, poolSize),
+      idleTimeout: envInt('DB_POOL_IDLE_TIMEOUT_MS', 240_000, 1_000, 300_000),
     },
   });
 

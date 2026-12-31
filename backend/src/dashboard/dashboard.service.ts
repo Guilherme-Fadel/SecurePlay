@@ -433,8 +433,20 @@ export class DashboardService implements OnApplicationBootstrap, OnModuleDestroy
       .applyScope(
         this.statsRepository
           .createQueryBuilder('s')
-          .leftJoinAndSelect('s.usuario', 'u')
-          .leftJoinAndSelect('u.empresa', 'e'),
+          // Só o que o placar usa: montar a ficha completa de cada aluno e da escola
+          // ocupava a CPU por segundos quando a base cresce.
+          .leftJoin('s.usuario', 'u')
+          .leftJoin('u.empresa', 'e')
+          .select([
+            's.id',
+            's.usuario_id',
+            's.total_points',
+            'u.id',
+            'u.name',
+            'u.nickname',
+            'e.id',
+            'e.nome',
+          ]),
       )
       .getMany();
     const ids = allStats.map((entry) => entry.usuario_id);

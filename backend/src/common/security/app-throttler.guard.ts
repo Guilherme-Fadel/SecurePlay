@@ -1,7 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ThrottlerGuard, type ThrottlerStorage } from '@nestjs/throttler';
 import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
+import type {
+  PedidoDeLimite,
+  RedisThrottlerStorage,
+} from '../../redis/redis-throttler.storage';
 
 export const PROXY_SECRET_HEADER = 'x-secureplay-proxy';
 export const PROXY_CLIENT_IP_HEADER = 'x-secureplay-client-ip';
@@ -58,6 +62,59 @@ export function clientIp(request: {
 
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
+  /**
+   * A biblioteca espera uma ida ao Redis por limite (três por requisição). Aqui ela roda
+   * duas vezes sem rede: a primeira só anota quais limites valem para a rota; todos vão
+   * ao Redis em um único EVAL; a segunda aplica as respostas (cabeçalhos e 429).
+   */
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const storage = this.storageService as Partial<RedisThrottlerStorage>;
+    if (typeof storage.incrementarVarios !== 'function')
+      return super.canActivate(context);
+
+    const pedidos: PedidoDeLimite[] = [];
+    await this.avaliarCom(
+      context,
+      {
+        increment: (key, ttl, limit, blockDuration, throttlerName) => {
+          pedidos.push({ key, ttl, limit, blockDuration, throttlerName });
+          return Promise.resolve({
+            totalHits: 0,
+            timeToExpire: 0,
+            isBlocked: false,
+            timeToBlockExpire: 0,
+          });
+        },
+      },
+      false,
+    );
+    if (!pedidos.length) return true;
+
+    const respostas = await storage.incrementarVarios(pedidos);
+    let proxima = 0;
+    return this.avaliarCom(
+      context,
+      { increment: () => Promise.resolve(respostas[proxima++]) },
+      true,
+    );
+  }
+
+  private avaliarCom(
+    context: ExecutionContext,
+    storageService: ThrottlerStorage,
+    comCabecalhos: boolean,
+  ): Promise<boolean> {
+    const visao = Object.create(this, {
+      storageService: { value: storageService },
+      commonOptions: {
+        value: comCabecalhos
+          ? this.commonOptions
+          : { ...this.commonOptions, setHeaders: false },
+      },
+    }) as ThrottlerGuard;
+    return super.canActivate.call(visao, context) as Promise<boolean>;
+  }
+
   protected getTracker(request: Record<string, any>): Promise<string> {
     // Com sessão, o limite é da conta: uma escola inteira sai pelo mesmo IP e uma turma
     // abrindo a mesma tela não pode dar 429. O JwtAuthGuard roda antes e já validou o usuário.

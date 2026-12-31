@@ -106,6 +106,8 @@ function servico(viewer: Pessoa) {
   const builder = () => {
     const query: Record<string, jest.Mock> = {
       leftJoinAndSelect: jest.fn(() => query),
+      leftJoin: jest.fn(() => query),
+      select: jest.fn(() => query),
       where: jest.fn(() => query),
       andWhere: jest.fn(() => query),
       // Entrada do próprio leitor (gestão não tem estatísticas de aluno).

@@ -76,6 +76,39 @@ describe('JwtStrategy — invalidação do cache de conta no próprio processo (
     await module.close();
   });
 
+  it('requisições simultâneas dividem a mesma leitura da conta', async () => {
+    const getUsuarioById = jest.fn().mockResolvedValue(account(5));
+    const strategy = new JwtStrategy({ getUsuarioById } as never);
+    const token = {
+      sub: 4,
+      sessionVersion: 5,
+      exp: Math.floor(Date.now() / 1000) + 60,
+    };
+    await Promise.all([1, 2, 3].map(() => strategy.validate(token)));
+    expect(getUsuarioById).toHaveBeenCalledTimes(1);
+  });
+
+  it('conta alterada durante a leitura não fica guardada', async () => {
+    let responder!: (conta: object) => void;
+    const getUsuarioById = jest
+      .fn()
+      .mockReturnValueOnce(new Promise((resolve) => (responder = resolve)))
+      .mockResolvedValue(account(6));
+    const strategy = new JwtStrategy({ getUsuarioById } as never);
+    const token = {
+      sub: 4,
+      sessionVersion: 5,
+      exp: Math.floor(Date.now() / 1000) + 60,
+    };
+    const primeira = strategy.validate(token);
+    strategy.forgetAccount({ userId: 4 });
+    responder(account(5));
+    await primeira;
+    await expect(strategy.validate(token)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
   it('evento de outra conta não afeta o cache', async () => {
     const { strategy, events, token, module } = await setup(account(6));
     events.emit(ACCOUNT_CHANGED_EVENT, { userId: 99 });

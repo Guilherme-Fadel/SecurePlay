@@ -101,6 +101,8 @@ function build(
     const recorded: string[] = [];
     const builder: Record<string, jest.Mock> = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn((sql: string) => {
         recorded.push(sql);

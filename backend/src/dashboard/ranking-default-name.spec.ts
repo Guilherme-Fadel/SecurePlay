@@ -25,6 +25,7 @@ describe('nome padrão do ranking sem o id interno', () => {
     const parameters = resolveCompanyParameters({ globalRankingEnabled: true });
     const query = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
       innerJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),

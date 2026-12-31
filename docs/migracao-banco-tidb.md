@@ -7,7 +7,7 @@ Faça tudo **antes de 21/12** e, de preferência, num horário sem uso. Tempo to
 ## O que já foi ajustado no código
 
 - `FOR SHARE` / `LOCK IN SHARE MODE` viraram `FOR UPDATE` (o TiDB recusa trava compartilhada por padrão). No MySQL o comportamento continua correto, só mais serializado.
-- Pool de conexões fecha conexões ociosas em 60 s (`DB_POOL_IDLE_TIMEOUT_MS`), antes do corte de ~340 s do TiDB Cloud. Também dá para ajustar `DB_POOL_SIZE` (padrão 10) e `DB_POOL_MAX_IDLE` (padrão 4).
+- Pool de conexões fecha conexões ociosas em 240 s (`DB_POOL_IDLE_TIMEOUT_MS`), antes do corte de ~340 s do TiDB Cloud. Também dá para ajustar `DB_POOL_SIZE` (padrão 10) e `DB_POOL_MAX_IDLE` (padrão igual ao `DB_POOL_SIZE`).
 - TLS com a CA pública do sistema quando `DB_CA_CERT_BASE64` está vazio, verificando o certificado.
 - `DB_SYNCHRONIZE` passa a `false` no `render.yaml`: schema só por migração.
 - Ferramenta `npm run db:migrar-banco` (`backend/scripts/migrar-banco.cjs`): `previa`, `copiar` e `conferir`. Copia o schema exatamente como está no banco atual (`SHOW CREATE TABLE`, preservando a tabela `migrations` e o `AUTO_INCREMENT`), acrescenta `AUTO_ID_CACHE=1` no TiDB para os ids continuarem sequenciais, copia os dados em lotes de 500 pela chave primária e confere contagem + SHA-256 de cada tabela. Recusa destino que não esteja vazio e origem igual ao destino. Não imprime senhas.
