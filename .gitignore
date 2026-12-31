@@ -20,6 +20,7 @@ brand-exploration
 !frontend/src/assets/dashboard/mission-page-tab-pixel-v1.png
 !frontend/src/assets/dashboard/digital-key-pixel-v5.png
 !frontend/src/assets/static/**/*.png
+!backend/src/common/pdf/recursos/*.png
 *.mp4
 !frontend/src/assets/
 !frontend/src/assets/kids/
