@@ -266,20 +266,12 @@
 }
 @keyframes rk-pop-small { 0% { transform: rotate(-3deg) scale(0.6); } 70% { transform: rotate(-3deg) scale(1.08); } }
 
-/* ---------- Desktop: faixa baixa e palco que cabe na altura útil ----------
- * A partir de 1100 × 700 px a faixa fica baixa (título, texto e prazo lado a lado,
- * fala à esquerda do pet) e o palco é limitado pela altura útil (--sp-fit-h do <main>);
- * a classificação e a coluna lateral rolam com a página.
+/* ---------- Desktop e notebook: faixa baixa ----------
+ * A partir de 1100 px de largura a faixa fica baixa (título, texto e prazo lado a lado,
+ * fala à esquerda do pet) em qualquer altura: em notebooks a janela útil costuma ter
+ * menos de 700 px e a faixa alta tomava um terço da tela.
  */
-@media (min-width: 1100px) and (min-height: 700px) {
-  .rank-v {
-    display: flex;
-    min-height: var(--sp-fit-h);
-    flex-direction: column;
-    padding: 0 0 8px;
-  }
-  .rank-v > * { flex: 0 0 auto; }
-
+@media (min-width: 1100px) {
   .rk-band {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -318,6 +310,20 @@
   }
   .rk-say.is-pop-a, .rk-say.is-pop-b { animation-name: rk-pop-small; }
   .rk-host-btn { width: clamp(46px, 5.6vh, 60px); border-radius: 20px; }
+}
+
+/* ---------- Desktop: palco que cabe na altura útil ----------
+ * A partir de 1100 × 700 px o palco é limitado pela altura útil (--sp-fit-h do <main>);
+ * a classificação e a coluna lateral rolam com a página.
+ */
+@media (min-width: 1100px) and (min-height: 700px) {
+  .rank-v {
+    display: flex;
+    min-height: var(--sp-fit-h);
+    flex-direction: column;
+    padding: 0 0 8px;
+  }
+  .rank-v > * { flex: 0 0 auto; }
 
   .rk-notice { margin-bottom: 10px; padding: 8px 14px; }
 
