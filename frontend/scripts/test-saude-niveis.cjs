@@ -78,3 +78,11 @@ test('pior ignora "sem dados" e erros recentes contam só 24 h', () => {
   assert.equal(n.sinalErrosRecentes(['2026-12-01T12:00:00Z'], agora).nivel, 'bom');
   assert.equal(n.sinalErrosRecentes(['2026-12-08T11:00:00Z', '2026-12-08T10:00:00Z'], agora).frase, '2 falhas nas últimas 24 h');
 });
+
+test('tempo em segundos, sem sigla nem milissegundos', () => {
+  assert.equal(n.formatarTempo(null), '—');
+  assert.equal(n.formatarTempo(2), '0,01 s');
+  assert.equal(n.formatarTempo(249), '0,25 s');
+  assert.equal(n.formatarTempo(999), '1 s');
+  assert.equal(n.formatarTempo(3200), '3,2 s');
+});

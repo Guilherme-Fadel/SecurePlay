@@ -7,7 +7,7 @@ import { PainelColunas, PainelSecao, type PontoColuna } from '@/components/admin
 import { PainelInfo } from '@/components/admin/overview/PainelInfo';
 import { numero, percentual } from '@/components/admin/overview/painelFormat';
 import { obterSaudeSistema, obterSerieSaude, type BlocoSaude, type FilaSaude, type JanelaSaude, type PainelSaude, type SerieSaude, type TipoEmailSaude, type TotaisSaude } from '@/services/saudeSistema';
-import { FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, sinalTempoDaRota, MINIMO_PARA_P95, type Nivel, type Sinal } from './saudeNiveis';
+import { formatarTempo, FRASE_GERAL, LEGENDA_NIVEIS, NOME_NIVEL, pior, sinalAgendador, sinalDependencias, sinalEmails, sinalErrosCliente, sinalErrosRecentes, sinalErrosServidor, sinalJob, sinalLatencia, sinalMemoria, sinalRota, sinalTempoDaRota, MINIMO_PARA_P95, type Nivel, type Sinal } from './saudeNiveis';
 import '@/components/admin/admin-overview.css';
 import './saude-sistema.css';
 
@@ -96,15 +96,15 @@ const SEM_DADOS: Sinal = { nivel: 'sem', frase: 'Sem dados agora' };
 function kpisDeRequisicoes(t: TotaisSaude | undefined): Kpi[] {
   if (!t) return [
     { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: '—', apoio: 'requisições à API', sinal: SEM_DADOS },
-    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'latência p95', sinal: SEM_DADOS },
-    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'erros 5xx', sinal: SEM_DADOS },
+    { chave: 'tempo', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: '—', apoio: 'quanto a plataforma demora para responder', sinal: SEM_DADOS },
+    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: '—', apoio: 'pedidos que deram erro por nossa causa', sinal: SEM_DADOS },
   ];
   return [
-    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições de quem usa · ${numero(t.erros4xx)} recusadas (4xx)${t.robos ? `. Fora da conta: ${numero(t.robos)} de robôs` : ''}`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
-    { chave: 'p95', rotulo: 'Tempo de resposta', info: 'saudeLatencia', ...(t.requisicoes >= MINIMO_PARA_P95
-      ? { valor: ms(t.p95), apoio: `95% das respostas levam até isso · metade leva até ${ms(t.p50)}` }
-      : { valor: ms(t.p50), apoio: 'metade das respostas leva até isso · ainda há poucas para o p95' }), sinal: sinalTempoDaRota(t) },
-    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros 5xx · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
+    { chave: 'req', rotulo: 'Uso em 24 h', info: 'saudeRequisicoes', valor: numero(t.requisicoes), apoio: `requisições de quem usa · ${numero(t.erros4xx)} recusadas, como senha errada${t.robos ? `. Fora da conta: ${numero(t.robos)} de robôs` : ''}`, sinal: sinalErrosCliente(t.erros4xx, t.requisicoes) },
+    { chave: 'tempo', rotulo: 'Tempo de resposta', info: 'saudeLatencia', valor: formatarTempo(t.p50), apoio: t.requisicoes >= MINIMO_PARA_P95
+      ? `é o tempo comum · 1 em cada 20 respostas passa de ${formatarTempo(t.p95)}`
+      : 'é o tempo comum · ainda há pouco uso para medir as demoradas', sinal: sinalTempoDaRota(t) },
+    { chave: '5xx', rotulo: 'Falhas do sistema em 24 h', valor: numero(t.erros5xx), apoio: `erros nossos · ${percentual(t.erros5xx, t.requisicoes)}% das requisições`, sinal: sinalErrosServidor(t.erros5xx, t.requisicoes) },
   ];
 }
 
@@ -112,8 +112,8 @@ function Indicadores({ p }: { p: PainelSaude }) {
   const { memoria, checks, latencia, cpuSeguradaPct } = p.servico;
   const kpis: Kpi[] = [
     ...kpisDeRequisicoes(p.requisicoes?.total),
-    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: latencia ? `ida e volta: banco ${ms(latencia.database)} · Redis ${ms(latencia.redis)}` : 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis, latencia) },
-    { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano · heap ${numero(memoria.heapUsadoMb)} MB${typeof cpuSeguradaPct === 'number' ? ` · CPU no limite do plano em ${numero(cpuSeguradaPct)}% do tempo ativo` : ''}`, sinal: sinalMemoria(memoria.rssMb) },
+    { chave: 'dep', rotulo: 'Banco e Redis', valor: p.servico.status === 'ok' ? 'OK' : 'Falha', apoio: latencia ? `demora para responder: banco ${ms(latencia.database)} · Redis ${ms(latencia.redis)}` : 'onde ficam os dados e as sessões', sinal: sinalDependencias(checks.database, checks.redis, latencia) },
+    { chave: 'mem', rotulo: 'Memória do servidor', valor: `${numero(memoria.rssMb)} MB`, apoio: `de 512 MB do plano${typeof cpuSeguradaPct === 'number' ? ` · processador no limite em ${numero(cpuSeguradaPct)}% do tempo de uso` : ''}`, sinal: sinalMemoria(memoria.rssMb) },
   ];
   return <dl className="painel-kpis saude-kpis">{kpis.map((k) => <div key={k.chave} className={`painel-kpi${k.sinal ? ` is-${k.sinal.nivel}` : ''}`}>
     <dt>{k.rotulo}{k.info && <PainelInfo chave={k.info} rotulo={k.rotulo} />}</dt>
@@ -135,9 +135,9 @@ function pontosDaSerie(serie: SerieSaude): PontoColuna[] {
       partes: [{ classe: 'is-ok', valor: ok }, { classe: 'is-4xx', valor: ponto.erros4xx }, { classe: 'is-5xx', valor: ponto.erros5xx }],
       dica: [
         { classe: 'is-ok', rotulo: 'Sucesso', valor: numero(ok) },
-        { classe: 'is-4xx', rotulo: 'Recusadas (4xx)', valor: numero(ponto.erros4xx) },
-        { classe: 'is-5xx', rotulo: 'Falhas (5xx)', valor: numero(ponto.erros5xx) },
-        { rotulo: 'Tempo (p95)', valor: ms(ponto.p95) },
+        { classe: 'is-4xx', rotulo: 'Recusadas', valor: numero(ponto.erros4xx) },
+        { classe: 'is-5xx', rotulo: 'Falhas do sistema', valor: numero(ponto.erros5xx) },
+        { rotulo: 'Tempo comum', valor: formatarTempo(ponto.p50) },
       ],
     };
   });
@@ -155,7 +155,7 @@ function Serie({ janela, onJanela, query }: { janela: JanelaSaude; onJanela: (ja
     {!serie ? (query.error ? <AdminListState kind="error" onRetry={query.refetch}>Não foi possível carregar a série.</AdminListState> : <AdminListState kind="loading">Carregando a série...</AdminListState>)
       : serie.indisponivel ? <p className="painel-nota is-alerta" role="status">Sem dados da série agora: o Redis não respondeu a tempo.</p>
         : <>
-          <PainelColunas className="saude-colunas" pontos={pontosDaSerie(serie)} max={max} densoAcima={24} legenda={[{ classe: 'is-ok', rotulo: 'Sucesso' }, { classe: 'is-4xx', rotulo: 'Recusadas (4xx)' }, { classe: 'is-5xx', rotulo: 'Falhas do sistema (5xx)' }]} />
+          <PainelColunas className="saude-colunas" pontos={pontosDaSerie(serie)} max={max} densoAcima={24} legenda={[{ classe: 'is-ok', rotulo: 'Sucesso' }, { classe: 'is-4xx', rotulo: 'Recusadas' }, { classe: 'is-5xx', rotulo: 'Falhas do sistema' }]} />
           {serie.pontos.every((p) => p.requisicoes === 0) && <p className="painel-nota">Nenhuma requisição registrada nesta janela. Com a API hibernada no Render, isso é esperado.</p>}
         </>}
   </PainelSecao>;
@@ -212,7 +212,7 @@ function Jobs({ j }: { j: NonNullable<PainelSaude['jobs']> }) {
         <td><SinalTag sinal={sinalJob(job.ok)} />{job.ok === false && job.erro && <small className="saude-mono">{job.erro}</small>}</td>
         <th scope="row">{NOMES_JOB[job.nome] ?? job.nome}</th>
         <td>{job.ultimaExecucao ? dataHora(job.ultimaExecucao) : '—'}</td>
-        <td>{ms(job.duracaoMs)}</td>
+        <td>{formatarTempo(job.duracaoMs)}</td>
       </tr>)}</tbody>
     </table></div>}
   </PainelSecao>;
@@ -223,10 +223,10 @@ function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
   const contagem = (['critico', 'alerta', 'atencao'] as const).map((n) => [n, sinais.filter((x) => x.nivel === n).length] as const).filter(([, c]) => c > 0);
   const resumo: Sinal = contagem.length === 0 ? { nivel: r.rotas.length ? 'bom' : 'sem', frase: r.rotas.length ? 'Todas as rotas bem' : 'Sem uso' }
     : { nivel: contagem[0][0], frase: contagem.map(([n, c]) => `${c} ${NOME_NIVEL[n].toLowerCase()}`).join(' · ') };
-  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). A situação junta o tempo de resposta e as falhas do sistema (5xx). Com menos de 20 requisições, a cor usa o tempo da metade das respostas (p50), porque uma única resposta lenta distorce o p95. Recusas 4xx, como senha errada ou sessão expirada, são normais e não mudam a cor.'}>
+  return <PainelSecao titulo="Rotas nas últimas 24 h" info="saudeLatencia" acao={<SinalTag sinal={resumo} />} texto={'Cada rota é uma parte da API (login, jogos, aulas...). Tempo comum é o que se espera na maioria das vezes. Demoradas mostra o tempo que só 1 em cada 20 respostas ultrapassa. A situação junta esses tempos e as falhas do sistema. Recusadas, como senha errada ou sessão expirada, são normais e não mudam a cor.'}>
     {r.rotas.length === 0 ? <p className="painel-nota">Nenhuma requisição registrada nas últimas 24 horas.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-rotas">
       <caption className="sr-only">Rotas nas últimas 24 horas</caption>
-      <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">4xx</th><th scope="col">5xx</th><th scope="col">Média</th><th scope="col">Metade em até (p50)</th><th scope="col">95% em até (p95)</th><th scope="col">Mais lenta</th></tr></thead>
+      <thead><tr><th scope="col">Situação</th><th scope="col">Rota</th><th scope="col">Requisições</th><th scope="col">Recusadas</th><th scope="col">Falhas</th><th scope="col">Tempo comum</th><th scope="col">Demoradas</th></tr></thead>
       <tbody>{r.rotas.map((rota, index) => {
         const lat = sinalTempoDaRota(rota);
         const temP95 = rota.requisicoes >= MINIMO_PARA_P95;
@@ -236,8 +236,8 @@ function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
           <th scope="row"><code className="saude-mono">{rota.rota}</code></th>
           <td>{numero(rota.requisicoes)}</td><td>{numero(rota.erros4xx)}</td>
           <td className={rota.erros5xx ? 'saude-falha' : undefined}><SinalTag sinal={err} compacto />{numero(rota.erros5xx)}</td>
-          <td>{ms(rota.mediaMs)}</td><td>{!temP95 && <SinalTag sinal={lat} compacto />}{ms(rota.p50)}</td>
-          <td>{temP95 ? <><SinalTag sinal={lat} compacto />{ms(rota.p95)}</> : <span title="Menos de 20 requisições">poucas</span>}</td><td>{ms(rota.maxMs ?? null)}</td>
+          <td>{!temP95 && <SinalTag sinal={lat} compacto />}{formatarTempo(rota.p50)}</td>
+          <td>{temP95 ? <><SinalTag sinal={lat} compacto />{formatarTempo(rota.p95)}</> : <span title="Precisa de pelo menos 20 requisições">pouco uso</span>}</td>
         </tr>;
       })}</tbody>
     </table></div>}
@@ -245,9 +245,9 @@ function Rotas({ r }: { r: NonNullable<PainelSaude['requisicoes']> }) {
 }
 
 function Erros({ e }: { e: NonNullable<PainelSaude['erros']> }) {
-  return <PainelSecao titulo="Últimas falhas do sistema (5xx)" acao={<SinalTag sinal={sinalErrosRecentes(e.itens.map((x) => x.em))} />} texto={`Até 50, do mais recente ao mais antigo, só com a rota, o tipo do erro e o request id.${e.sentry ? ' O link abre os eventos do mesmo request id no Sentry.' : ''}`}>
-    {e.itens.length === 0 ? <p className="painel-nota">Nenhum erro 5xx registrado nos últimos 7 dias.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-erros">
-      <caption className="sr-only">Últimos erros 5xx</caption>
+  return <PainelSecao titulo="Últimas falhas do sistema" acao={<SinalTag sinal={sinalErrosRecentes(e.itens.map((x) => x.em))} />} texto={`Até 50, do mais recente ao mais antigo, só com a rota, o tipo do erro e o request id.${e.sentry ? ' O link abre os eventos do mesmo request id no Sentry.' : ''}`}>
+    {e.itens.length === 0 ? <p className="painel-nota">Nenhuma falha registrada nos últimos 7 dias.</p> : <div className="painel-tabela-wrap"><table className="painel-tabela saude-erros">
+      <caption className="sr-only">Últimas falhas do sistema</caption>
       <thead><tr><th scope="col">Horário</th><th scope="col">Rota</th><th scope="col">Status</th><th scope="col">Erro</th><th scope="col">Request id</th></tr></thead>
       <tbody>{e.itens.map((erro, index) => <tr key={`${erro.em}:${erro.requestId ?? index}`}>
         <th scope="row">{dataHora(erro.em)}</th>
@@ -273,7 +273,7 @@ function Conteudo({ p, janela, onJanela, serie }: { p: PainelSaude; janela: Jane
       {p.filas ? <Filas f={p.filas} /> : <PainelSecao titulo="Filas pendentes"><Indisponivel bloco="filas" /></PainelSecao>}
       {p.jobs ? <Jobs j={p.jobs} /> : <PainelSecao titulo="Envios automáticos"><Indisponivel bloco="jobs" /></PainelSecao>}
     </div>
-    {p.erros ? <Erros e={p.erros} /> : <PainelSecao titulo="Últimas falhas do sistema (5xx)"><Indisponivel bloco="erros" /></PainelSecao>}
+    {p.erros ? <Erros e={p.erros} /> : <PainelSecao titulo="Últimas falhas do sistema"><Indisponivel bloco="erros" /></PainelSecao>}
     {p.requisicoes ? <Rotas r={p.requisicoes} /> : <PainelSecao titulo="Rotas nas últimas 24 h"><Indisponivel bloco="requisicoes" /></PainelSecao>}
     <p className="painel-nota">Métricas próprias da API, gravadas em lote no Redis (sem dados pessoais nem URLs). Com o serviço hibernado no Render, minutos sem tráfego aparecem vazios.</p>
   </>;

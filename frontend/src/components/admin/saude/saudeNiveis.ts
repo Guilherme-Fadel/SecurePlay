@@ -40,6 +40,13 @@ export const MINIMO_PARA_P95 = 20;
 /** Ida e volta até o banco ou o Redis acima disso (ms) indica servidor em outra região. */
 export const LIMITE_IDA_E_VOLTA_MS = 40;
 
+/** Tempo em segundos, como se fala: "0,25 s", "3,2 s". */
+export function formatarTempo(valorMs: number | null): string {
+  if (valorMs === null) return '—';
+  const segundos = Math.max(valorMs / 1000, 0.01);
+  return `${segundos.toLocaleString('pt-BR', { maximumFractionDigits: segundos < 0.995 ? 2 : 1 })} s`;
+}
+
 /** Tempo de resposta (p95): quanto 95% das respostas levam, no máximo. */
 export function sinalLatencia(p95: number | null): Sinal {
   if (p95 === null) return { nivel: 'sem', frase: 'Sem respostas para medir' };
